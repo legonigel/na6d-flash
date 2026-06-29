@@ -133,7 +133,14 @@ async function runBuild() {
 
   // 3. Minify JS and CSS using esbuild (without bundling to preserve individual global scopes)
   await esbuild.build({
-    entryPoints: ['src/app.js', 'src/dfu.js', 'src/dfuse.js', 'src/FileSaver.js', 'src/index.css'],
+    entryPoints: [
+      'src/app.js',
+      'src/dfu.js',
+      'src/dfuse.js',
+      'src/FileSaver.js',
+      'src/test-util.js',
+      'src/index.css',
+    ],
     bundle: false,
     minify: !isDev,
     sourcemap: true,

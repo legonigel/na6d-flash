@@ -1903,12 +1903,30 @@ document.addEventListener('DOMContentLoaded', () => {
 
       tab.classList.add('active');
       tab.setAttribute('aria-selected', 'true');
-      document.querySelector(`#${tab.dataset.tab}`).classList.add('active');
-      currentModule = tab.dataset.tab === 'hid-panel' ? 'hid' : 'dfu';
-      logDebug(`Switched to tab: ${tab.dataset.tab}`);
+      const targetPanelId = tab.dataset.tab;
+      document.querySelector(`#${targetPanelId}`).classList.add('active');
+
+      const grid = document.querySelector('.layout-grid');
+      if (grid) {
+        if (targetPanelId === 'test-panel') {
+          grid.classList.add('layout-wide');
+        } else {
+          grid.classList.remove('layout-wide');
+        }
+      }
+
+      currentModule =
+        targetPanelId === 'hid-panel' ? 'hid' : targetPanelId === 'test-panel' ? 'test' : 'dfu';
+      logDebug(`Switched to tab: ${targetPanelId}`);
 
       // Update URL hash without adding multiple duplicate items to history stack
-      const newHash = tab.dataset.tab === 'hid-panel' ? '#config' : '#flash';
+      let newHash = '#flash';
+      if (targetPanelId === 'hid-panel') {
+        newHash = '#config';
+      } else if (targetPanelId === 'test-panel') {
+        newHash = '#test';
+      }
+
       if (window.location.hash !== newHash) {
         history.replaceState(null, null, newHash);
       }
@@ -1922,6 +1940,11 @@ document.addEventListener('DOMContentLoaded', () => {
       const tabConfig = document.querySelector('#tab-config');
       if (tabConfig && !tabConfig.classList.contains('active')) {
         tabConfig.click();
+      }
+    } else if (hash === '#test' || hash === '#test-panel') {
+      const tabTest = document.querySelector('#tab-test');
+      if (tabTest && !tabTest.classList.contains('active')) {
+        tabTest.click();
       }
     } else if (hash === '#flash' || hash === '#dfu-panel') {
       const tabFlash = document.querySelector('#tab-flash');
