@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const esbuild = require('esbuild');
+const { minify } = require('html-minifier-terser');
 
 // Helper to recursively copy directories (ensures compatibility across OS versions)
 function copyRecursiveSync(src, dest) {
@@ -21,6 +22,14 @@ function copyRecursiveSync(src, dest) {
 
 async function runBuild() {
   console.log('Building and minifying assets...');
+
+  const isDev =
+    process.env.WRANGLER_COMMAND === 'dev' ||
+    process.argv.includes('--dev') ||
+    process.env.NODE_ENV === 'development';
+  if (isDev) {
+    console.log('Running in development mode: Minification disabled, source maps enabled.');
+  }
 
   // 1. Clean dist/ contents without deleting the folder itself (prevents Windows EPERM watch issues)
   if (fs.existsSync('dist')) {
@@ -49,7 +58,7 @@ async function runBuild() {
     const layoutTemplate = fs.readFileSync(layoutPath, 'utf8');
     const pageFiles = fs.readdirSync(pagesDir).filter((file) => file.endsWith('.html'));
 
-    pageFiles.forEach((file) => {
+    for (const file of pageFiles) {
       const pagePath = path.join(pagesDir, file);
       const pageRawContent = fs.readFileSync(pagePath, 'utf8');
 
@@ -91,10 +100,32 @@ async function runBuild() {
       // Replace version commit hash
       pageHtml = pageHtml.replace(/%%COMMIT_HASH%%/g, commitHash);
 
+      // Minify HTML if in production mode
+      if (!isDev) {
+        try {
+          pageHtml = await minify(pageHtml, {
+            collapseWhitespace: true,
+            removeComments: true,
+            minifyJS: true,
+            minifyCSS: true,
+            removeAttributeQuotes: false,
+            removeRedundantAttributes: true,
+            useShortDoctype: true,
+            removeEmptyAttributes: true,
+            removeOptionalTags: false,
+          });
+        } catch (minError) {
+          console.warn(
+            `Failed to minify HTML for ${file}, writing unminified instead:`,
+            minError.message
+          );
+        }
+      }
+
       // Write to dist/
       fs.writeFileSync(path.join('dist', file), pageHtml, 'utf8');
       console.log(`Assembled page: ${file}`);
-    });
+    }
   } else {
     console.warn('Layout template or pages directory not found, skipping HTML assembly.');
   }
@@ -121,14 +152,6 @@ async function runBuild() {
   const firmwareDir = path.join('src', 'firmware');
   if (fs.existsSync(firmwareDir)) {
     copyRecursiveSync(firmwareDir, path.join('dist', 'firmware'));
-  }
-
-  const isDev =
-    process.env.WRANGLER_COMMAND === 'dev' ||
-    process.argv.includes('--dev') ||
-    process.env.NODE_ENV === 'development';
-  if (isDev) {
-    console.log('Running in development mode: Minification disabled, source maps enabled.');
   }
 
   // 3. Minify JS and CSS using esbuild (without bundling to preserve individual global scopes)
