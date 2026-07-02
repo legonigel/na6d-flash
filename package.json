@@ -9,13 +9,18 @@
     "start": "wrangler dev",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "lint": "eslint src",
-    "lint:fix": "eslint src --fix",
+    "lint": "eslint src && npm run lint:css && npm run lint:html",
+    "lint:fix": "eslint src --fix && npm run lint:css:fix",
+    "lint:css": "stylelint \"src/**/*.css\"",
+    "lint:css:fix": "stylelint \"src/**/*.css\" --fix",
+    "lint:html": "htmlhint \"src/**/*.html\"",
     "prepare": "husky"
   },
   "lint-staged": {
     "*.{js,css,html,json,jsonc}": "prettier --write",
-    "src/**/*.js": "eslint --fix"
+    "src/**/*.js": "eslint --fix",
+    "src/**/*.css": "stylelint --fix",
+    "src/**/*.html": "htmlhint"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -23,9 +28,12 @@
     "eslint": "^10.5.0",
     "eslint-config-prettier": "^10.1.8",
     "globals": "^17.6.0",
+    "htmlhint": "^1.9.2",
     "husky": "^9.1.7",
     "lint-staged": "^17.0.7",
     "prettier": "^3.8.4",
+    "stylelint": "^17.14.0",
+    "stylelint-config-standard": "^40.0.0",
     "wrangler": "^4.98.0"
   }
 }
