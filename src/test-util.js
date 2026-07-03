@@ -76,6 +76,7 @@ let rxAudioConnected = false;
 let vuMeterActive = false;
 let peakLevel = 0;
 let peakHoldFrames = 0;
+let audioDevicesEnumerated = false;
 
 // Page elements mapping
 let els = {};
@@ -329,8 +330,34 @@ function initEventListeners() {
     els.serialTerminal.innerHTML = '';
   });
 
-  // Enumerate Audio Devices on load
-  enumerateAudioDevices();
+  // Enumerate Audio Devices on load only if permission is already granted.
+  // Otherwise, delay to avoid prompting microphone permissions immediately.
+  if (navigator.permissions && navigator.permissions.query) {
+    navigator.permissions
+      .query({ name: 'microphone' })
+      .then((permissionStatus) => {
+        if (permissionStatus.state === 'granted') {
+          enumerateAudioDevices();
+        }
+        permissionStatus.onchange = () => {
+          if (permissionStatus.state === 'granted') {
+            enumerateAudioDevices();
+          }
+        };
+      })
+      .catch((err) => {
+        console.warn('Could not query microphone permission:', err);
+      });
+  }
+
+  // Enumerate devices on focus of audio select dropdowns (only once)
+  const handleAudioSelectFocus = () => {
+    if (!audioDevicesEnumerated) {
+      enumerateAudioDevices();
+    }
+  };
+  els.selectAudioInput.addEventListener('focus', handleAudioSelectFocus);
+  els.selectAudioOutput.addEventListener('focus', handleAudioSelectFocus);
 }
 
 /* ==========================================================================
@@ -760,6 +787,7 @@ async function enumerateAudioDevices() {
     if (stream) {
       stream.getTracks().forEach((track) => track.stop());
     }
+    audioDevicesEnumerated = true;
   } catch (err) {
     console.warn('Could not enumerate audio devices:', err.message);
   }
@@ -774,6 +802,10 @@ async function connectRxAudio() {
   els.btnConnectRxAudio.disabled = true;
 
   try {
+    if (!audioDevicesEnumerated) {
+      await enumerateAudioDevices();
+    }
+
     const inputId = els.selectAudioInput.value;
     if (!inputId) {
       throw new Error('Please select an audio input device.');
