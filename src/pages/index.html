@@ -882,6 +882,22 @@ canonical: https://flash.na6d.com/
               </select>
             </div>
 
+            <!-- Dynamic Release Notes Box -->
+            <div id="firmware-release-notes" class="release-notes-box">
+              <div class="release-notes-header">
+                <span class="release-notes-version">v1.4.1</span>
+                <span class="release-notes-date">September 27, 2025</span>
+              </div>
+              <ul class="release-notes-list">
+                <li>Fixes incorrect status LED blinking speed.</li>
+                <li>
+                  Reduces LED interrupt priority to prevent CPU starvation and interference with
+                  core functionality.
+                </li>
+                <li>Recommended version for all hardware revisions.</li>
+              </ul>
+            </div>
+
             <div class="upload-zone disabled" id="drop-zone" hidden>
               <span class="upload-icon" aria-hidden="true">⤓</span>
               <div id="file-info">Drag & drop your firmware file or click to browse</div>

@@ -2194,6 +2194,86 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelector('#btn-upload').addEventListener('click', startUpload);
   document.querySelector('#btn-leave-dfu').addEventListener('click', leaveDFUMode);
 
+  // Firmware Release Notes Data
+  const FIRMWARE_RELEASE_NOTES = {
+    'firmware/aioc-v1.4.1.bin': {
+      version: 'v1.4.1',
+      date: 'September 27, 2025',
+      highlights: [
+        'Fixes incorrect status LED blinking speed.',
+        'Reduces LED interrupt priority to prevent CPU starvation and interference with core functionality.',
+        'Recommended version for all hardware revisions.',
+      ],
+    },
+    'firmware/aioc-v1.4.0.bin': {
+      version: 'v1.4.0',
+      date: 'September 26, 2025',
+      highlights: [
+        '<strong>Standalone Morse Beacon (Foxhunt mode)</strong>: Transmit Morse code messages at configurable intervals/WPM directly from the device.',
+        '<strong>Volume/Gain Controls</strong>: Added digital TX/RX audio gain adjustments (requires Hardware Rev >= 1.2).',
+        '<strong>macOS Compatibility</strong>: Fixed USB driver enumeration issues.',
+        '<strong>Performance</strong>: Increased serial buffer sizes.',
+        '<strong>Hardware Support</strong>: Added support for Hardware Revision 1.2.',
+      ],
+    },
+    'firmware/aioc-v1.3.0.bin': {
+      version: 'v1.3.0',
+      date: 'Mid-2025',
+      highlights: [
+        '<strong>WebHID Configuration Support</strong>: Introduced support for configuring the device directly from the browser.',
+        '<strong>CM108 Emulation</strong>: Added CM108-compatible HID endpoint for PTT (Push-to-Talk) control, offering driver-less compatibility with Direwolf, AllStarLink, etc.',
+        '<strong>Stability</strong>: Improved USB descriptor compatibility and resolved buffer bugs.',
+      ],
+    },
+    'firmware/aioc-v1.2.0.bin': {
+      version: 'v1.2.0',
+      date: 'Early 2023',
+      highlights: [
+        '<strong>CM108 PTT</strong>: Initial support for CM108 emulation.',
+        '<strong>CHIRP Programming Fix</strong>: Resolved a bug where the radio would remain stuck in PTT transmit mode after programming with CHIRP.',
+        '<strong>Audio Stability</strong>: Improved sound card clock synchronization.',
+      ],
+    },
+    custom: {
+      version: 'Custom Firmware',
+      date: 'Local Upload',
+      highlights: [
+        'Use this option to flash a locally compiled firmware binary file (.bin).',
+        'Please ensure it is compatible with your AIOC hardware revision.',
+      ],
+    },
+  };
+
+  function updateReleaseNotes(value) {
+    const notesContainer = document.querySelector('#firmware-release-notes');
+    if (!notesContainer) return;
+
+    const notes = FIRMWARE_RELEASE_NOTES[value];
+    if (!notes) {
+      notesContainer.style.display = 'none';
+      return;
+    }
+
+    const highlightsHtml = notes.highlights.map((highlight) => `<li>${highlight}</li>`).join('');
+
+    notesContainer.innerHTML = `
+      <div class="release-notes-header">
+        <span class="release-notes-version">${notes.version}</span>
+        <span class="release-notes-date">${notes.date}</span>
+      </div>
+      <ul class="release-notes-list">
+        ${highlightsHtml}
+      </ul>
+    `;
+
+    notesContainer.style.display = 'block';
+
+    // Trigger transition
+    notesContainer.classList.remove('updated');
+    void notesContainer.offsetWidth; // Force layout reflow
+    notesContainer.classList.add('updated');
+  }
+
   // Handle Firmware selection changes
   const firmwareSelect = document.querySelector('#firmware-select');
   const dropZone = document.querySelector('#drop-zone');
@@ -2203,6 +2283,8 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelector('#step-write')?.classList.add('inactive');
 
     trackPostHog('select_firmware_version', { firmware_version: firmwareSelect.value });
+
+    updateReleaseNotes(firmwareSelect.value);
 
     if (firmwareSelect.value === 'custom') {
       dropZone.hidden = false;
@@ -2219,6 +2301,11 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
   });
+
+  // Initialize release notes
+  if (firmwareSelect) {
+    updateReleaseNotes(firmwareSelect.value);
+  }
 
   // 5. Console clearing (Removed since event log console panel was removed)
 

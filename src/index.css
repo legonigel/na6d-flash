@@ -909,6 +909,86 @@ summary:hover {
   margin-bottom: 1.5rem;
 }
 
+/* Firmware Release Notes Box */
+.release-notes-box {
+  margin-top: 1rem;
+  margin-bottom: 1.5rem;
+  padding: 1.2rem 1.5rem;
+  background: var(--bg-terminal);
+  border: var(--border-width-thin) solid var(--color-charcoal);
+  box-shadow: 3px 3px 0 var(--color-charcoal);
+  display: block;
+}
+
+.release-notes-box.updated {
+  animation: fadeIn var(--transition-normal) forwards;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.release-notes-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  border-bottom: var(--border-width-thin) solid var(--color-charcoal);
+  padding-bottom: 0.6rem;
+  margin-bottom: 0.8rem;
+}
+
+.release-notes-version {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 1.05rem;
+  color: var(--color-orange);
+}
+
+.release-notes-date {
+  font-family: var(--font-sans);
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.release-notes-list {
+  list-style-type: none;
+  padding-left: 0;
+  margin: 0;
+}
+
+.release-notes-list li {
+  position: relative;
+  padding-left: 1.25rem;
+  margin-bottom: 0.6rem;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: var(--text-primary);
+}
+
+.release-notes-list li::before {
+  content: '▪';
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: var(--color-blue);
+  font-size: 0.9rem;
+}
+
+.release-notes-list li:last-child {
+  margin-bottom: 0;
+}
+
 /* Stepper Styles for Flashing Wizard */
 .stepper-step {
   border: var(--border-width-thin) solid var(--color-charcoal);
