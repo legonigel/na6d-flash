@@ -694,10 +694,6 @@ async function connectHID() {
     hidDevice = devices[0];
     await hidDevice.open();
     logSuccess(`Connected to HID: ${hidDevice.productName}`);
-    trackPostHog('connect_device_success', {
-      mode: 'hid',
-      device_name: hidDevice.productName,
-    });
 
     // Validate if this interface supports feature reports (i.e. is the AIOC configuration interface)
     const hasFeatureReports =
@@ -756,6 +752,11 @@ async function connectHID() {
       logInfo('Applied URL configurations on top of connected device settings.');
       updateSettingsStatus(true);
     }
+
+    trackPostHog('connect_device_success', {
+      mode: 'hid',
+      device_name: hidDevice.productName,
+    });
   } catch (err) {
     const isUserCancel =
       err.name === 'NotFoundError' &&
@@ -1033,7 +1034,6 @@ async function writeAllSettings(store = false) {
     logError('Device not connected.');
     return;
   }
-  trackPostHog('write_settings_attempt', { persistent: store });
 
   // Check if USB ID has been modified from original value read from device
   const vidStr = document.querySelector('#usb-vid').value.trim();
@@ -1062,6 +1062,8 @@ async function writeAllSettings(store = false) {
       }
     }
   }
+
+  trackPostHog('write_settings_attempt', { persistent: store });
 
   try {
     logInfo('Writing settings to registers...');
@@ -1296,14 +1298,16 @@ async function trySoftwareRebootToDFU() {
   return false;
 }
 
-async function connectDFU() {
+async function connectDFU(isAutoRetry = false) {
   disconnectHID(); // Prevent concurrent USB access conflicts
   const btn = document.querySelector('#btn-connect-dfu');
   if (btn) btn.disabled = true;
   try {
     logInfo('Scanning for USB DFU interfaces...');
-    trackPostHog('connect_device_attempt', { mode: 'dfu' });
-    trackGA('connect_dfu_attempt');
+    if (!isAutoRetry) {
+      trackPostHog('connect_device_attempt', { mode: 'dfu' });
+      trackGA('connect_dfu_attempt');
+    }
     let dfu_devices = await dfu.findAllDfuInterfaces();
 
     // Filter to match DFU bootloader (0483:df11) AND normal-mode AIOC DFU runtime interface (1209:7388)
@@ -1472,7 +1476,7 @@ async function connectDFU() {
 
       // Re-trigger connection!
       if (btn) btn.disabled = false;
-      await connectDFU();
+      await connectDFU(true);
       return;
     }
 
