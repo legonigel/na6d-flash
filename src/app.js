@@ -991,8 +991,8 @@ function checkMatchingPreset() {
 
   // 4. AllStarLink preset
   const isASL =
-    ptt1Val === PTTSource.CM108GPIO1 &&
-    ptt2Val === 0 &&
+    ptt1Val === (PTTSource.CM108GPIO3 | PTTSource.SERIALDTRNRTS) &&
+    ptt2Val === PTTSource.CM108GPIO4 &&
     rxGain === 0 &&
     !txBoost &&
     vcosLvl === 256 &&
@@ -2105,7 +2105,9 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelector('#preset-asl').addEventListener('click', () => {
     applyBaseDefaults();
     // AllStarLink (CM108 Emulation) preset
-    document.querySelector('#ptt1-cm108gpio1').checked = true;
+    document.querySelector('#ptt1-cm108gpio3').checked = true;
+    document.querySelector('#ptt1-serialdtrnrts').checked = true;
+    document.querySelector('#ptt2-cm108gpio4').checked = true;
     document.querySelector('#vcos-timeout').value = '1500';
     document.querySelector('#usb-vid').value = '0x0D8C';
     document.querySelector('#usb-pid').value = '0x000C';
