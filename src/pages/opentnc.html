@@ -1,0 +1,378 @@
+---
+title: NA6D OpenTNC Web Flasher
+description: Flash firmware onto your NA6D OpenTNC (RP2040) or compatible RP2040, RP2350, and BlackPill OpenTNC hardware directly from your web browser.
+canonical: https://flash.na6d.com/opentnc
+---
+
+<template id="head">
+  <!-- Async Load Premium Stylesheet -->
+  <link rel="stylesheet" href="index.css" media="print" onload="this.media = 'all'" />
+  <noscript><link rel="stylesheet" href="index.css" /></noscript>
+
+  <!-- External libraries copied locally -->
+  <script src="dfu.js" defer></script>
+  <script src="dfuse.js" defer></script>
+  <script src="FileSaver.js" defer></script>
+
+  <!-- Main App Logic -->
+  <script src="shared.js" defer></script>
+  <script src="opentnc.js" defer></script>
+</template>
+
+<template id="content">
+  <!-- Page Title Section -->
+  <div class="page-title-section">
+    <h1 class="page-title">OpenTNC Web Flasher</h1>
+    <p class="page-subtitle">
+      Update firmware on your NA6D OpenTNC and compatible hardware.
+      <a href="https://gitlab.com/davidplatt/opentnc" target="_blank" rel="noopener noreferrer"
+        >View OpenTNC on GitLab ↗</a
+      >
+    </p>
+  </div>
+
+  <!-- Tab navigation (structured for future Configure OpenTNC tab) -->
+  <div class="tab-nav" role="tablist" aria-label="OpenTNC Utility Tabs">
+    <button
+      class="tab-btn active"
+      role="tab"
+      aria-selected="true"
+      aria-controls="opentnc-flash-panel"
+      data-tab="opentnc-flash-panel"
+      id="tab-opentnc-flash"
+    >
+      Update Firmware
+    </button>
+  </div>
+
+  <!-- Main Layout Grid -->
+  <div class="layout-grid">
+    <main>
+      <div
+        id="opentnc-flash-panel"
+        class="panel active"
+        role="tabpanel"
+        aria-labelledby="tab-opentnc-flash"
+      >
+        <!-- BlackPill WebUSB Warning (shown only when BlackPill is selected in unsupported browsers) -->
+        <div
+          id="opentnc-dfu-browser-warning"
+          class="warning-banner"
+          style="margin-bottom: 0"
+          hidden
+        >
+          Your browser does not support WebUSB. BlackPill DFU flashing requires Google Chrome,
+          Microsoft Edge, or another Chromium-based browser on desktop or Android (Brave users may
+          need to disable Shields).
+        </div>
+
+        <div class="card glass">
+          <h2 class="card-title">
+            <span>OpenTNC Firmware Updater</span>
+            <span
+              id="opentnc-status"
+              class="status-pill status-ready"
+              role="status"
+              aria-live="polite"
+              >Ready</span
+            >
+          </h2>
+
+          <!-- Status Alert Box -->
+          <div id="opentnc-alert" class="alert-box" role="alert" aria-live="assertive" hidden></div>
+
+          <!-- Step 1: Select Hardware & Enter Update Mode -->
+          <div class="stepper-step" id="opentnc-step-hardware">
+            <div class="stepper-header">
+              <span class="stepper-badge">1</span>
+              <h3 class="stepper-title">Select Hardware &amp; Enter Bootloader</h3>
+            </div>
+
+            <!-- Flagship Hardware -->
+            <button type="button" class="board-card active" data-board="na6d" aria-pressed="true">
+              <div>
+                <div class="board-card-title">NA6D OpenTNC</div>
+                <div class="board-card-meta">RP2040 · UF2 Bootloader (Pico build)</div>
+              </div>
+              <span class="board-badge board-badge-flagship">Flagship</span>
+            </button>
+
+            <!-- Other Supported Hardware -->
+            <details id="opentnc-other-boards" style="margin-top: 1rem">
+              <summary style="font-weight: 700; cursor: pointer">
+                See more supported hardware (Pico, Pico 2, KF7PSM, BlackPill)
+              </summary>
+              <div class="board-grid">
+                <button type="button" class="board-card" data-board="pico" aria-pressed="false">
+                  <div>
+                    <div class="board-card-title">Raspberry Pi Pico</div>
+                    <div class="board-card-meta">RP2040 · .uf2</div>
+                  </div>
+                  <span class="board-badge">RP2040</span>
+                </button>
+                <button type="button" class="board-card" data-board="pico-w" aria-pressed="false">
+                  <div>
+                    <div class="board-card-title">Raspberry Pi Pico W</div>
+                    <div class="board-card-meta">RP2040 + Wi-Fi · .uf2</div>
+                  </div>
+                  <span class="board-badge">RP2040</span>
+                </button>
+                <button type="button" class="board-card" data-board="pico2" aria-pressed="false">
+                  <div>
+                    <div class="board-card-title">Raspberry Pi Pico 2</div>
+                    <div class="board-card-meta">RP2350 · .uf2</div>
+                  </div>
+                  <span class="board-badge">RP2350</span>
+                </button>
+                <button type="button" class="board-card" data-board="pico2-w" aria-pressed="false">
+                  <div>
+                    <div class="board-card-title">Raspberry Pi Pico 2 W</div>
+                    <div class="board-card-meta">RP2350 + Wi-Fi · .uf2</div>
+                  </div>
+                  <span class="board-badge">RP2350</span>
+                </button>
+                <button type="button" class="board-card" data-board="kf7psm" aria-pressed="false">
+                  <div>
+                    <div class="board-card-title">KF7PSM OpenTNC</div>
+                    <div class="board-card-meta">RP2040 · .uf2</div>
+                  </div>
+                  <span class="board-badge">RP2040</span>
+                </button>
+                <button
+                  type="button"
+                  class="board-card"
+                  data-board="blackpill"
+                  aria-pressed="false"
+                >
+                  <div>
+                    <div class="board-card-title">BlackPill (STM32)</div>
+                    <div class="board-card-meta">WebUSB DFU · Chromium only</div>
+                  </div>
+                  <span class="board-badge">DFU</span>
+                </button>
+              </div>
+            </details>
+
+            <!-- UF2 Bootloader Entry Controls (shown for RP2040 / RP2350 boards) -->
+            <div id="uf2-bootloader-section" style="margin-top: 1.5rem">
+              <div id="serial-reboot-row" class="form-row" style="margin-bottom: 1rem">
+                <div class="form-group">
+                  <button id="btn-serial-bootloader" class="btn btn-primary" type="button">
+                    Reboot OpenTNC into Update Mode (USB Serial)
+                  </button>
+                </div>
+              </div>
+
+              <div
+                id="uf2-connect-guide"
+                class="device-info-box"
+                style="margin-bottom: 0; white-space: normal"
+              >
+                <p style="margin-bottom: 0.5rem"><strong>How to enter bootloader mode:</strong></p>
+                <ul style="margin-left: 1.25rem; font-size: 0.85rem; line-height: 1.5">
+                  <li id="serial-guide-item" style="margin-bottom: 0.45rem">
+                    <strong>Automatic (Chromium Desktop):</strong> Plug in your OpenTNC and click
+                    <em>Reboot OpenTNC into Update Mode (USB Serial)</em> above to automatically
+                    switch out of active modes and reboot into the USB bootloader drive.
+                  </li>
+                  <li style="margin-bottom: 0.45rem">
+                    <strong>Manual (Any Browser / Unresponsive Device):</strong> Unplug USB, hold
+                    down the <strong>BOOT / BOOTSEL</strong> button on the board, plug the USB cable
+                    back in, then release. A drive named <code>RPI-RP2</code> (RP2040) or
+                    <code>RP2350</code> will appear.
+                  </li>
+                  <li>
+                    <strong>Already in bootloader mode?</strong> If the <code>RPI-RP2</code> or
+                    <code>RP2350</code> drive is already mounted, skip Step 1 and go to Step 2 or
+                    Step 3.
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            <!-- BlackPill DFU Connect Controls (hidden unless BlackPill is selected) -->
+            <div id="blackpill-dfu-section" style="margin-top: 1.5rem" hidden>
+              <div class="form-row" style="margin-bottom: 1rem">
+                <div class="form-group">
+                  <button id="btn-connect-blackpill" class="btn btn-primary" type="button">
+                    Connect BlackPill (DFU)
+                  </button>
+                </div>
+              </div>
+              <div
+                id="blackpill-device-info"
+                class="device-info-box"
+                style="display: none; margin-bottom: 1rem"
+              ></div>
+              <div class="device-info-box" style="margin-bottom: 0; white-space: normal">
+                <p style="margin-bottom: 0.5rem">
+                  <strong>BlackPill DFU Mode (Chromium only):</strong>
+                </p>
+                <p style="font-size: 0.85rem; line-height: 1.5">
+                  Hold <strong>BOOT0</strong>, press and release <strong>NRST</strong> (or plug in
+                  USB while holding BOOT0), then release BOOT0 and click
+                  <em>Connect BlackPill (DFU)</em>. Windows users may need the WinUSB driver via
+                  <a href="https://zadig.akeo.ie/" target="_blank" rel="noopener noreferrer"
+                    >Zadig</a
+                  >
+                  for <code>STM32 BOOTLOADER</code>.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 2: Select Firmware -->
+          <div class="stepper-step" id="opentnc-step-select">
+            <div class="stepper-header">
+              <span class="stepper-badge">2</span>
+              <h3 class="stepper-title">Select Firmware Version</h3>
+            </div>
+
+            <div class="form-group firmware-select-group">
+              <label for="opentnc-firmware-select">Select Firmware Version</label>
+              <select id="opentnc-firmware-select">
+                <option value="v8.2.1">OpenTNC V8.2.1 (2026-11-19) — Recommended</option>
+                <option value="custom">Upload Local File...</option>
+              </select>
+            </div>
+
+            <!-- Release Notes -->
+            <div id="opentnc-release-notes" class="release-notes-box">
+              <div class="release-notes-header">
+                <span class="release-notes-version">V8.2.1</span>
+                <span class="release-notes-date">November 19, 2026</span>
+              </div>
+              <ul class="release-notes-list">
+                <li>
+                  Target build:
+                  <strong id="selected-build-label">OpenTNC-Pico-V8.2.1-20261119.uf2</strong>
+                </li>
+                <li>
+                  See full changelog and source code on
+                  <a
+                    href="https://gitlab.com/davidplatt/opentnc"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    >GitLab</a
+                  >.
+                </li>
+              </ul>
+            </div>
+
+            <!-- Local Upload Zone -->
+            <div class="upload-zone" id="opentnc-drop-zone" hidden>
+              <span class="upload-icon" aria-hidden="true">⤓</span>
+              <div id="opentnc-file-info">
+                Drag &amp; drop your .uf2 firmware file or click to browse
+              </div>
+              <input
+                type="file"
+                id="opentnc-file-input"
+                aria-labelledby="opentnc-file-info"
+                accept=".uf2"
+              />
+            </div>
+
+            <div
+              id="uf2-validation-warning"
+              class="alert-box warning"
+              role="alert"
+              style="margin-top: 1rem"
+              hidden
+            ></div>
+          </div>
+
+          <!-- Step 3: Flash Firmware -->
+          <div class="stepper-step" id="opentnc-step-write">
+            <div class="stepper-header">
+              <span class="stepper-badge">3</span>
+              <h3 class="stepper-title">Write Firmware to OpenTNC</h3>
+            </div>
+
+            <!-- UF2 Flash Actions -->
+            <div id="uf2-actions-section">
+              <div class="form-row dfu-actions-row">
+                <div id="uf2-picker-col" class="form-group btn-primary-col">
+                  <button id="btn-flash-uf2-drive" class="btn btn-accent" type="button">
+                    Select RPI-RP2 / RP2350 Drive &amp; Flash
+                  </button>
+                </div>
+                <div class="form-group btn-secondary-col">
+                  <button id="btn-download-uf2" class="btn btn-secondary" type="button">
+                    Download .uf2 File
+                  </button>
+                </div>
+              </div>
+
+              <div
+                id="uf2-fallback-note"
+                class="device-info-box"
+                style="margin-top: 1rem; margin-bottom: 0; white-space: normal"
+                hidden
+              >
+                Your browser does not support direct drive writing. Click
+                <strong>Download .uf2 File</strong> above, then drag and drop the downloaded file
+                onto your <code>RPI-RP2</code> or <code>RP2350</code> USB drive.
+              </div>
+
+              <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.75rem">
+                Note: The bootloader drive will automatically disconnect when flashing finishes. On
+                macOS, you can safely ignore any &ldquo;Disk Not Ejected Properly&rdquo; alert.
+              </p>
+
+              <div
+                id="uf2-drive-info"
+                class="device-info-box"
+                style="display: none; margin-top: 1rem; margin-bottom: 0"
+              ></div>
+            </div>
+
+            <!-- BlackPill DFU Flash Actions -->
+            <div id="blackpill-actions-section" hidden>
+              <div class="form-row dfu-actions-row">
+                <div class="form-group btn-primary-col">
+                  <button id="btn-flash-blackpill" class="btn btn-accent" type="button" disabled>
+                    Write Firmware
+                  </button>
+                </div>
+                <div class="form-group btn-secondary-col">
+                  <button
+                    id="btn-leave-blackpill-dfu"
+                    class="btn btn-danger"
+                    type="button"
+                    disabled
+                  >
+                    Exit Update Mode
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Progress Section -->
+            <div id="opentnc-progress-container" style="display: none; margin-top: 1.25rem">
+              <div
+                id="opentnc-progress-status"
+                role="status"
+                aria-live="polite"
+                style="
+                  font-size: 0.95rem;
+                  font-weight: 700;
+                  text-transform: uppercase;
+                  margin-bottom: 0.75rem;
+                  letter-spacing: 0.05em;
+                  color: var(--text-secondary);
+                "
+              ></div>
+              <progress
+                id="opentnc-progress"
+                aria-describedby="opentnc-progress-status"
+                value="0"
+                max="100"
+              ></progress>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</template>

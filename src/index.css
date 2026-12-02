@@ -17,7 +17,7 @@
   --color-shadow: #625f55; /* Slate-taupe shadow color */
   --text-primary: #2a2b2a;
   --text-secondary: #575857;
-  --text-muted: #808180;
+  --text-muted: #5e5f5e;
   --status-success: #10b981;
   --status-warning: #f59e0b;
   --status-error: #ef4444;
@@ -732,6 +732,7 @@ button:disabled {
 }
 
 .upload-zone:hover:not(.disabled),
+.upload-zone.dragover:not(.disabled),
 .upload-zone:focus-within:not(.disabled) {
   background: rgb(75 154 210 / 5%);
   border-style: solid;
@@ -768,7 +769,8 @@ button:disabled {
   display: block;
 }
 
-#file-info {
+#file-info,
+#opentnc-file-info {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -1142,9 +1144,16 @@ summary:focus-visible,
 .tab-btn:focus-visible,
 .btn:focus-visible,
 .btn-preset:focus-visible,
-.tooltip-icon-btn:focus-visible {
+.tooltip-icon-btn:focus-visible,
+.board-card:focus-visible,
+.device-switch-btn:focus-visible {
   outline: var(--border-width-thick) solid var(--color-blue);
   outline-offset: 4px;
+}
+
+.status-ready {
+  background: var(--bg-base);
+  color: var(--text-primary);
 }
 
 input[type='text']:focus-visible,
@@ -1487,4 +1496,108 @@ select:focus-visible {
   background-color: var(--status-success);
   color: var(--color-charcoal);
   box-shadow: 2px 2px 0 var(--color-charcoal);
+}
+
+/* Device Switcher (Header) */
+.device-switcher {
+  display: flex;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.device-switch-btn {
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 0.5rem 1.35rem;
+  background: #fff;
+  border: var(--border-width-thin) solid var(--color-charcoal);
+  color: var(--text-primary);
+  text-decoration: none;
+  border-radius: 0;
+  transition: var(--transition-fast);
+  box-shadow: 3px 3px 0 var(--color-charcoal);
+}
+
+.device-switch-btn:hover {
+  background: var(--color-blue);
+  color: #fff;
+}
+
+.device-switch-btn.active {
+  background: var(--color-orange);
+  color: #fff;
+}
+
+/* OpenTNC Hardware Selector */
+.board-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  padding: 0.9rem 1.15rem;
+  background: #fff;
+  border: var(--border-width-thin) solid var(--color-charcoal);
+  box-shadow: 3px 3px 0 var(--color-charcoal);
+  cursor: pointer;
+  font-family: var(--font-sans);
+  text-align: left;
+  transition: var(--transition-fast);
+}
+
+.board-card:hover {
+  background: #fffdf9;
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--color-charcoal);
+}
+
+.board-card.active {
+  background: rgb(75 154 210 / 14%);
+  border-width: var(--border-width-thick);
+}
+
+.board-card-title {
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--text-primary);
+}
+
+.board-card-meta {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.board-badge {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 0.2rem 0.55rem;
+  border: var(--border-width-thin) solid var(--color-charcoal);
+  background: var(--bg-base);
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.board-badge-flagship {
+  background: var(--color-orange);
+  color: #fff;
+}
+
+.board-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+@media (width <= 640px) {
+  .board-grid {
+    grid-template-columns: 1fr;
+  }
 }

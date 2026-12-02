@@ -91,51 +91,17 @@ let appliedSettings = null;
 let matchStatus = { state: null, msg: '' };
 let currentFlashPhase = '';
 let progressHideTimeout = null;
+let defaultFirmwareFile = 'firmware/aioc-v1.4.1.bin';
 
-// Analytics Event Tracking Helpers
-function trackPostHog(eventName, params = {}) {
-  if (typeof posthog !== 'undefined' && typeof posthog.capture === 'function') {
-    posthog.capture(eventName, params);
-  }
-}
-
-function trackException(err, extraParams = {}) {
-  const errMsg = err?.message || String(err);
-  if (
-    err?.name === 'NotFoundError' &&
-    (errMsg.includes('No device selected') || errMsg.includes('requestDevice'))
-  ) {
-    return;
-  }
-
-  if (typeof posthog !== 'undefined' && typeof posthog.captureException === 'function') {
-    let errorObj;
-    if (err instanceof Error) {
-      errorObj = err;
-    } else if (err && typeof err === 'object' && err.stack) {
-      errorObj = new Error(err.message || String(err));
-      errorObj.stack = err.stack;
-      if (err.name) {
-        errorObj.name = err.name;
-      }
-    } else {
-      errorObj = new Error(String(err));
-    }
-
-    const properties = {
-      ...extraParams,
-      error_stack: errorObj.stack || '',
-    };
-
-    posthog.captureException(errorObj, properties);
-  }
-}
-
-function trackGA(eventName, params = {}) {
-  if (typeof gtag === 'function') {
-    gtag('event', eventName, params);
-  }
-}
+const CUSTOM_RELEASE_NOTES = {
+  version: 'Custom Firmware',
+  date: 'Local Upload',
+  highlights: [
+    'Use this option to flash a locally compiled firmware binary file (.bin).',
+    'Please ensure it is compatible with your AIOC hardware revision.',
+  ],
+};
+let firmwareReleaseNotesMap = { custom: CUSTOM_RELEASE_NOTES };
 
 function normalizeHex(str) {
   if (!str) return '';
@@ -150,7 +116,7 @@ function applyUrlParameters() {
   // 1. Preset
   const preset = params.get('preset');
   if (preset) {
-    const presetBtn = document.querySelector(`#preset-${preset}`);
+    const presetBtn = document.getElementById(`preset-${preset}`);
     if (presetBtn) {
       const wasDisabled = presetBtn.disabled;
       presetBtn.disabled = false;
@@ -276,7 +242,7 @@ function generateShareableLink() {
 
   // 2. Firmware
   const fwSelect = document.querySelector('#firmware-select');
-  if (fwSelect && fwSelect.value && fwSelect.value !== 'firmware/aioc-v1.4.1.bin') {
+  if (fwSelect && fwSelect.value && fwSelect.value !== defaultFirmwareFile) {
     url.searchParams.set('fw', fwSelect.value);
   }
 
@@ -504,7 +470,7 @@ function log(type, msg, module = null) {
   const alertEl = document.querySelector(`#${targetModule}-alert`);
   if (alertEl) {
     alertEl.className = `alert-box ${type}`;
-    alertEl.innerHTML = msg;
+    alertEl.textContent = msg;
     alertEl.hidden = false;
   }
 }
@@ -1845,7 +1811,55 @@ async function leaveDFUMode() {
    Main Event Listeners & Bootstrapping
    ========================================================================== */
 
-document.addEventListener('DOMContentLoaded', () => {
+async function loadAiocManifest() {
+  const firmwareSelect = document.querySelector('#firmware-select');
+  if (!firmwareSelect) return;
+
+  try {
+    const response = await fetch('firmware/manifest.json', { cache: 'no-cache' });
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+    const manifest = await response.json();
+    const entries = Array.isArray(manifest?.aioc) ? manifest.aioc : [];
+    if (entries.length === 0) return;
+
+    firmwareSelect.innerHTML = '';
+    const nextNotes = { custom: CUSTOM_RELEASE_NOTES };
+    let recommendedFile = entries[0].file;
+
+    for (const entry of entries) {
+      const opt = document.createElement('option');
+      opt.value = entry.file;
+      opt.textContent = `AIOC Firmware ${entry.tag}${entry.recommended ? ' (Recommended)' : ''}`;
+      firmwareSelect.appendChild(opt);
+
+      if (entry.recommended) {
+        recommendedFile = entry.file;
+      }
+
+      nextNotes[entry.file] = {
+        version: entry.tag,
+        date: entry.date || '',
+        highlights: Array.isArray(entry.highlights) ? entry.highlights : [],
+        releaseUrl: entry.releaseUrl || '',
+      };
+    }
+
+    const customOpt = document.createElement('option');
+    customOpt.value = 'custom';
+    customOpt.textContent = 'Upload Local File...';
+    firmwareSelect.appendChild(customOpt);
+
+    defaultFirmwareFile = recommendedFile;
+    firmwareSelect.value = recommendedFile;
+    firmwareReleaseNotesMap = nextNotes;
+  } catch (err) {
+    console.warn('Failed to load firmware/manifest.json, using static HTML options:', err);
+  }
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
   // Log and register version/commit info
   const versionMeta = document.querySelector('meta[name="version"]');
   const commitHash = versionMeta ? versionMeta.content : 'unknown';
@@ -1963,6 +1977,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Initial check on load
   handleHashRouting();
+
+  // Load firmware manifest before applying URL parameters
+  await loadAiocManifest();
 
   // Apply URL parameters if present
   if (window.location.search) {
@@ -2200,67 +2217,24 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelector('#btn-upload').addEventListener('click', startUpload);
   document.querySelector('#btn-leave-dfu').addEventListener('click', leaveDFUMode);
 
-  // Firmware Release Notes Data
-  const FIRMWARE_RELEASE_NOTES = {
-    'firmware/aioc-v1.4.1.bin': {
-      version: 'v1.4.1',
-      date: 'September 27, 2025',
-      highlights: [
-        'Fixes incorrect status LED blinking speed.',
-        'Reduces LED interrupt priority to prevent CPU starvation and interference with core functionality.',
-        'Recommended version for all hardware revisions.',
-      ],
-    },
-    'firmware/aioc-v1.4.0.bin': {
-      version: 'v1.4.0',
-      date: 'September 26, 2025',
-      highlights: [
-        '<strong>Standalone Morse Beacon (Foxhunt mode)</strong>: Transmit Morse code messages at configurable intervals/WPM directly from the device.',
-        '<strong>Volume/Gain Controls</strong>: Added digital TX/RX audio gain adjustments (requires Hardware Rev >= 1.2).',
-        '<strong>macOS Compatibility</strong>: Fixed USB driver enumeration issues.',
-        '<strong>Performance</strong>: Increased serial buffer sizes.',
-        '<strong>Hardware Support</strong>: Added support for Hardware Revision 1.2.',
-      ],
-    },
-    'firmware/aioc-v1.3.0.bin': {
-      version: 'v1.3.0',
-      date: 'Mid-2025',
-      highlights: [
-        '<strong>WebHID Configuration Support</strong>: Introduced support for configuring the device directly from the browser.',
-        '<strong>CM108 Emulation</strong>: Added CM108-compatible HID endpoint for PTT (Push-to-Talk) control, offering driver-less compatibility with Direwolf, AllStarLink, etc.',
-        '<strong>Stability</strong>: Improved USB descriptor compatibility and resolved buffer bugs.',
-      ],
-    },
-    'firmware/aioc-v1.2.0.bin': {
-      version: 'v1.2.0',
-      date: 'Early 2023',
-      highlights: [
-        '<strong>CM108 PTT</strong>: Initial support for CM108 emulation.',
-        '<strong>CHIRP Programming Fix</strong>: Resolved a bug where the radio would remain stuck in PTT transmit mode after programming with CHIRP.',
-        '<strong>Audio Stability</strong>: Improved sound card clock synchronization.',
-      ],
-    },
-    custom: {
-      version: 'Custom Firmware',
-      date: 'Local Upload',
-      highlights: [
-        'Use this option to flash a locally compiled firmware binary file (.bin).',
-        'Please ensure it is compatible with your AIOC hardware revision.',
-      ],
-    },
-  };
-
   function updateReleaseNotes(value) {
     const notesContainer = document.querySelector('#firmware-release-notes');
     if (!notesContainer) return;
 
-    const notes = FIRMWARE_RELEASE_NOTES[value];
+    const notes = firmwareReleaseNotesMap[value];
     if (!notes) {
       notesContainer.style.display = 'none';
       return;
     }
 
-    const highlightsHtml = notes.highlights.map((highlight) => `<li>${highlight}</li>`).join('');
+    const highlights = [...notes.highlights];
+    if (highlights.length === 0 && notes.releaseUrl) {
+      highlights.push(
+        `See full changelog on <a href="${notes.releaseUrl}" target="_blank" rel="noopener noreferrer">GitHub</a>.`
+      );
+    }
+
+    const highlightsHtml = highlights.map((highlight) => `<li>${highlight}</li>`).join('');
 
     notesContainer.innerHTML = `
       <div class="release-notes-header">

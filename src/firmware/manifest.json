@@ -1,0 +1,77 @@
+{
+  "aioc": [
+    {
+      "version": "1.4.1",
+      "tag": "v1.4.1",
+      "file": "firmware/aioc-v1.4.1.bin",
+      "date": "September 27, 2025",
+      "recommended": true,
+      "releaseUrl": "https://github.com/skuep/AIOC/releases/tag/v1.4.1",
+      "highlights": [
+        "Fixes incorrect status LED blinking speed.",
+        "Reduces LED interrupt priority to prevent CPU starvation and interference with core functionality.",
+        "Recommended version for all hardware revisions."
+      ]
+    },
+    {
+      "version": "1.4.0",
+      "tag": "v1.4.0",
+      "file": "firmware/aioc-v1.4.0.bin",
+      "date": "September 26, 2025",
+      "recommended": false,
+      "releaseUrl": "https://github.com/skuep/AIOC/releases/tag/v1.4.0",
+      "highlights": [
+        "<strong>Standalone Morse Beacon (Foxhunt mode)</strong>: Transmit Morse code messages at configurable intervals/WPM directly from the device.",
+        "<strong>Volume/Gain Controls</strong>: Added digital TX/RX audio gain adjustments (requires Hardware Rev >= 1.2).",
+        "<strong>macOS Compatibility</strong>: Fixed USB driver enumeration issues.",
+        "<strong>Performance</strong>: Increased serial buffer sizes.",
+        "<strong>Hardware Support</strong>: Added support for Hardware Revision 1.2."
+      ]
+    },
+    {
+      "version": "1.3.0",
+      "tag": "v1.3.0",
+      "file": "firmware/aioc-v1.3.0.bin",
+      "date": "Mid-2025",
+      "recommended": false,
+      "releaseUrl": "https://github.com/skuep/AIOC/releases/tag/v1.3.0",
+      "highlights": [
+        "<strong>WebHID Configuration Support</strong>: Introduced support for configuring the device directly from the browser.",
+        "<strong>CM108 Emulation</strong>: Added CM108-compatible HID endpoint for PTT (Push-to-Talk) control, offering driver-less compatibility with Direwolf, AllStarLink, etc.",
+        "<strong>Stability</strong>: Improved USB descriptor compatibility and resolved buffer bugs."
+      ]
+    },
+    {
+      "version": "1.2.0",
+      "tag": "v1.2.0",
+      "file": "firmware/aioc-v1.2.0.bin",
+      "date": "Early 2023",
+      "recommended": false,
+      "releaseUrl": "https://github.com/skuep/AIOC/releases/tag/v1.2.0",
+      "highlights": [
+        "<strong>CM108 PTT</strong>: Initial support for CM108 emulation.",
+        "<strong>CHIRP Programming Fix</strong>: Resolved a bug where the radio would remain stuck in PTT transmit mode after programming with CHIRP.",
+        "<strong>Audio Stability</strong>: Improved sound card clock synchronization."
+      ]
+    }
+  ],
+  "opentnc": [
+    {
+      "version": "v8.2.1",
+      "tag": "V8.2.1",
+      "date": "November 19, 2026",
+      "isoDate": "2026-11-19",
+      "recommended": true,
+      "releaseUrl": "https://gitlab.com/davidplatt/opentnc",
+      "boards": {
+        "na6d": "firmware/opentnc/OpenTNC-Pico-V8.2.1-20261119.uf2",
+        "pico": "firmware/opentnc/OpenTNC-Pico-V8.2.1-20261119.uf2",
+        "pico-w": "firmware/opentnc/OpenTNC-Pico-w-V8.2.1-20261119.uf2",
+        "pico2": "firmware/opentnc/OpenTNC-Pico2-V8.2.1-20261119.uf2",
+        "pico2-w": "firmware/opentnc/OpenTNC-Pico2-w-V8.2.1-20261119.uf2",
+        "kf7psm": "firmware/opentnc/OpenTNC-KF7PSM-V8.2.1-20261119.uf2",
+        "blackpill": "firmware/opentnc/OpenTNC-BlackPill-V8.2.1-20261119.dfu"
+      }
+    }
+  ]
+}

@@ -89,16 +89,28 @@ async function runBuild() {
       const head = headMatch ? headMatch[1].trim() : '';
       const pageContent = contentMatch ? contentMatch[1].trim() : '';
 
-      // Assemble page
+      // Assemble page (use replacer functions so '$' in content is never treated as a backreference)
       let pageHtml = layoutTemplate;
-      pageHtml = pageHtml.replace(/\{\{title\}\}/g, meta.title || 'NA6D');
-      pageHtml = pageHtml.replace(/\{\{description\}\}/g, meta.description || '');
-      pageHtml = pageHtml.replace(/\{\{canonical\}\}/g, meta.canonical || '');
-      pageHtml = pageHtml.replace(/\{\{head\}\}/g, head || '');
-      pageHtml = pageHtml.replace(/\{\{content\}\}/g, pageContent || '');
+      pageHtml = pageHtml.replace(/\{\{title\}\}/g, () => meta.title || 'NA6D');
+      pageHtml = pageHtml.replace(/\{\{description\}\}/g, () => meta.description || '');
+      pageHtml = pageHtml.replace(/\{\{canonical\}\}/g, () => meta.canonical || '');
+      pageHtml = pageHtml.replace(/\{\{head\}\}/g, () => head || '');
+      pageHtml = pageHtml.replace(/\{\{content\}\}/g, () => pageContent || '');
+      pageHtml = pageHtml.replace(/\{\{active_aioc\}\}/g, () =>
+        file === 'index.html' ? ' active' : ''
+      );
+      pageHtml = pageHtml.replace(/\{\{active_opentnc\}\}/g, () =>
+        file === 'opentnc.html' ? ' active' : ''
+      );
+      pageHtml = pageHtml.replace(/\{\{aria_current_aioc\}\}/g, () =>
+        file === 'index.html' ? ' aria-current="page"' : ''
+      );
+      pageHtml = pageHtml.replace(/\{\{aria_current_opentnc\}\}/g, () =>
+        file === 'opentnc.html' ? ' aria-current="page"' : ''
+      );
 
       // Replace version commit hash
-      pageHtml = pageHtml.replace(/%%COMMIT_HASH%%/g, commitHash);
+      pageHtml = pageHtml.replace(/%%COMMIT_HASH%%/g, () => commitHash);
 
       // Minify HTML if in production mode
       if (!isDev) {
@@ -157,7 +169,9 @@ async function runBuild() {
   // 3. Minify JS and CSS using esbuild (without bundling to preserve individual global scopes)
   await esbuild.build({
     entryPoints: [
+      'src/shared.js',
       'src/app.js',
+      'src/opentnc.js',
       'src/dfu.js',
       'src/dfuse.js',
       'src/FileSaver.js',
@@ -241,11 +255,8 @@ function generateSitemapAndRobots() {
     const stats = fs.statSync(filePath);
     const lastmod = stats.mtime.toISOString().split('T')[0];
 
-    // Map filename to URL path. index.html -> /, other.html -> /other.html (or worker route)
-    let urlPath = '/' + file;
-    if (file === 'index.html') {
-      urlPath = '/';
-    }
+    // Map filename to clean URL path matching Cloudflare Static Assets html_handling
+    const urlPath = file === 'index.html' ? '/' : '/' + file.replace(/\.html$/, '');
 
     const url = `${baseUrl}${urlPath}`;
     const priority = file === 'index.html' ? '1.0' : '0.8';

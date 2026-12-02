@@ -1,0 +1,1031 @@
+// OpenTNC Web Flasher Logic
+// Supports RP2040 / RP2350 UF2 flashing (Web Serial bootloader trigger + File System Access API / download fallback)
+// and BlackPill STM32 WebUSB DFU flashing.
+
+const OPENTNC_USB_FILTERS = [{ usbVendorId: 0x1209, usbProductId: 0xae6e }];
+
+const UF2_MAGIC_START0 = 0x0a324655;
+const UF2_MAGIC_START1 = 0x9e5d5157;
+const UF2_MAGIC_END = 0x0ab16f30;
+const UF2_FAMILY_FLAG = 0x00002000;
+
+const UF2_FAMILIES = {
+  0xe48bff56: 'RP2040',
+  0xe48bff57: 'RP2350 (Absolute)',
+  0xe48bff58: 'RP2350 (Data)',
+  0xe48bff59: 'RP2350 (ARM-S)',
+  0xe48bff5a: 'RP2350 (RISC-V)',
+  0xe48bff5b: 'RP2350 (ARM-NS)',
+};
+
+const BOARDS = {
+  na6d: {
+    id: 'na6d',
+    name: 'NA6D OpenTNC',
+    chip: 'RP2040',
+    mode: 'uf2',
+    files: {
+      'v8.2.1': 'firmware/opentnc/OpenTNC-Pico-V8.2.1-20261119.uf2',
+    },
+  },
+  pico: {
+    id: 'pico',
+    name: 'Raspberry Pi Pico',
+    chip: 'RP2040',
+    mode: 'uf2',
+    files: {
+      'v8.2.1': 'firmware/opentnc/OpenTNC-Pico-V8.2.1-20261119.uf2',
+    },
+  },
+  'pico-w': {
+    id: 'pico-w',
+    name: 'Raspberry Pi Pico W',
+    chip: 'RP2040',
+    mode: 'uf2',
+    files: {
+      'v8.2.1': 'firmware/opentnc/OpenTNC-Pico-w-V8.2.1-20261119.uf2',
+    },
+  },
+  pico2: {
+    id: 'pico2',
+    name: 'Raspberry Pi Pico 2',
+    chip: 'RP2350',
+    mode: 'uf2',
+    files: {
+      'v8.2.1': 'firmware/opentnc/OpenTNC-Pico2-V8.2.1-20261119.uf2',
+    },
+  },
+  'pico2-w': {
+    id: 'pico2-w',
+    name: 'Raspberry Pi Pico 2 W',
+    chip: 'RP2350',
+    mode: 'uf2',
+    files: {
+      'v8.2.1': 'firmware/opentnc/OpenTNC-Pico2-w-V8.2.1-20261119.uf2',
+    },
+  },
+  kf7psm: {
+    id: 'kf7psm',
+    name: 'KF7PSM OpenTNC',
+    chip: 'RP2040',
+    mode: 'uf2',
+    files: {
+      'v8.2.1': 'firmware/opentnc/OpenTNC-KF7PSM-V8.2.1-20261119.uf2',
+    },
+  },
+  blackpill: {
+    id: 'blackpill',
+    name: 'BlackPill (STM32)',
+    chip: 'STM32',
+    mode: 'dfu',
+    files: {
+      'v8.2.1': 'firmware/opentnc/OpenTNC-BlackPill-V8.2.1-20261119.dfu',
+    },
+  },
+};
+
+let selectedBoardId = 'na6d';
+let customFirmwareFile = null;
+let blackpillDfuDevice = null;
+let blackpillXferSize = 1024;
+let isBusy = false;
+let openTncReleases = {};
+
+function showAlert(type, message) {
+  const el = document.getElementById('opentnc-alert');
+  if (!el) return;
+  el.className = `alert-box ${type}`;
+  el.textContent = message;
+  el.hidden = false;
+}
+
+function hideAlert() {
+  const el = document.getElementById('opentnc-alert');
+  if (el) el.hidden = true;
+}
+
+function setStatusPill(text, state) {
+  const pill = document.getElementById('opentnc-status');
+  if (!pill) return;
+  pill.textContent = text;
+  const cls =
+    state === 'connected'
+      ? 'status-connected'
+      : state === 'disconnected'
+        ? 'status-disconnected'
+        : 'status-ready';
+  pill.className = `status-pill ${cls}`;
+}
+
+function setProgress(percent, statusText) {
+  const container = document.getElementById('opentnc-progress-container');
+  const bar = document.getElementById('opentnc-progress');
+  const label = document.getElementById('opentnc-progress-status');
+  if (!container || !bar || !label) return;
+  container.style.display = 'block';
+  bar.max = 100;
+  bar.value = percent;
+  label.textContent = statusText;
+}
+
+function setBusy(busy) {
+  isBusy = busy;
+  const ids = [
+    'btn-serial-bootloader',
+    'btn-flash-uf2-drive',
+    'btn-download-uf2',
+    'btn-connect-blackpill',
+  ];
+  for (const id of ids) {
+    const el = document.getElementById(id);
+    if (el) el.disabled = busy;
+  }
+  document.querySelectorAll('.board-card').forEach((btn) => {
+    btn.disabled = busy;
+  });
+
+  const flashBp = document.getElementById('btn-flash-blackpill');
+  const leaveBp = document.getElementById('btn-leave-blackpill-dfu');
+  const hasBp = Boolean(blackpillDfuDevice);
+  if (flashBp) flashBp.disabled = busy || !hasBp;
+  if (leaveBp) leaveBp.disabled = busy || !hasBp;
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function inspectUf2Buffer(buffer) {
+  if (buffer.byteLength < 512 || buffer.byteLength % 512 !== 0) {
+    return { valid: false, reason: 'File size is not a multiple of 512 bytes.' };
+  }
+  const blockCount = buffer.byteLength / 512;
+  const view = new DataView(buffer);
+  const magic0 = view.getUint32(0, true);
+  const magic1 = view.getUint32(4, true);
+  const magicEnd = view.getUint32(508, true);
+  if (magic0 !== UF2_MAGIC_START0 || magic1 !== UF2_MAGIC_START1 || magicEnd !== UF2_MAGIC_END) {
+    return { valid: false, reason: 'Invalid UF2 magic header.' };
+  }
+
+  const numBlocks = view.getUint32(24, true);
+  if (numBlocks > 0 && numBlocks !== blockCount) {
+    return {
+      valid: false,
+      reason: `UF2 block count mismatch (header says ${numBlocks}, file has ${blockCount}).`,
+    };
+  }
+
+  // Verify magic bytes across all 512-byte blocks
+  for (let i = 1; i < blockCount; i++) {
+    const base = i * 512;
+    if (
+      view.getUint32(base, true) !== UF2_MAGIC_START0 ||
+      view.getUint32(base + 4, true) !== UF2_MAGIC_START1 ||
+      view.getUint32(base + 508, true) !== UF2_MAGIC_END
+    ) {
+      return { valid: false, reason: `Corrupted UF2 block header at block ${i}.` };
+    }
+  }
+
+  const flags = view.getUint32(8, true);
+  const familyId = (flags & UF2_FAMILY_FLAG) !== 0 ? view.getUint32(28, true) : null;
+  const familyName =
+    familyId !== null ? UF2_FAMILIES[familyId] || `0x${familyId.toString(16)}` : null;
+  const chipFamily =
+    familyId === 0xe48bff56
+      ? 'RP2040'
+      : familyId && familyId >= 0xe48bff57 && familyId <= 0xe48bff5b
+        ? 'RP2350'
+        : null;
+  return { valid: true, familyId, familyName, chipFamily };
+}
+
+function parseInfoUf2(text) {
+  const lines = text.split(/\r?\n/);
+  let model = '';
+  let boardId = '';
+  for (const line of lines) {
+    if (line.startsWith('Model:')) model = line.slice(6).trim();
+    if (line.startsWith('Board-ID:')) boardId = line.slice(9).trim();
+  }
+  const upper = `${model} ${boardId}`.toUpperCase();
+  let detectedChip = null;
+  if (upper.includes('RP2350') || upper.includes('PICO 2')) {
+    detectedChip = 'RP2350';
+  } else if (upper.includes('RP2040') || upper.includes('RP2')) {
+    detectedChip = 'RP2040';
+  }
+  return { model, boardId, detectedChip, raw: text.trim() };
+}
+
+function parseDfuSeBuffer(buffer) {
+  const view = new DataView(buffer);
+  const decoder = new TextDecoder('ascii');
+  if (buffer.byteLength < 11) {
+    throw new Error('DFU file is too small.');
+  }
+  const sig = decoder.decode(new Uint8Array(buffer, 0, 5));
+  if (sig !== 'DfuSe') {
+    return [{ address: 0x08000000, data: buffer }];
+  }
+  const numTargets = view.getUint8(10);
+  let offset = 11;
+  const elements = [];
+
+  for (let t = 0; t < numTargets; t++) {
+    if (offset + 274 > buffer.byteLength) {
+      throw new Error('Truncated DfuSe target header.');
+    }
+    const targetSig = decoder.decode(new Uint8Array(buffer, offset, 6));
+    if (targetSig !== 'Target') {
+      throw new Error('Invalid DfuSe target header.');
+    }
+    const numElements = view.getUint32(offset + 270, true);
+    offset += 274;
+    for (let e = 0; e < numElements; e++) {
+      if (offset + 8 > buffer.byteLength) {
+        throw new Error('Truncated DfuSe element header.');
+      }
+      const address = view.getUint32(offset, true);
+      const size = view.getUint32(offset + 4, true);
+      offset += 8;
+      if (size > buffer.byteLength - offset) {
+        throw new Error('Truncated DfuSe element payload.');
+      }
+      elements.push({
+        address,
+        data: buffer.slice(offset, offset + size),
+      });
+      offset += size;
+    }
+  }
+  if (elements.length === 0) {
+    throw new Error('DfuSe file contains no flashable elements.');
+  }
+  return elements;
+}
+
+function getSelectedFirmwareUrl() {
+  const select = document.getElementById('opentnc-firmware-select');
+  const board = BOARDS[selectedBoardId];
+  if (!select || !board || select.value === 'custom') return null;
+  return board.files[select.value] || null;
+}
+
+function getSelectedFirmwareFilename() {
+  if (customFirmwareFile) return customFirmwareFile.name;
+  const url = getSelectedFirmwareUrl();
+  return url ? url.split('/').pop() : 'firmware.uf2';
+}
+
+function resetBlackpillState(closeDevice = false) {
+  if (closeDevice && blackpillDfuDevice) {
+    try {
+      blackpillDfuDevice.close();
+    } catch {
+      // Ignore close errors
+    }
+  }
+  blackpillDfuDevice = null;
+  blackpillXferSize = 1024;
+  const infoBox = document.getElementById('blackpill-device-info');
+  if (infoBox) {
+    infoBox.style.display = 'none';
+    infoBox.textContent = '';
+  }
+  const flashBtn = document.getElementById('btn-flash-blackpill');
+  const leaveBtn = document.getElementById('btn-leave-blackpill-dfu');
+  if (flashBtn) flashBtn.disabled = true;
+  if (leaveBtn) leaveBtn.disabled = true;
+}
+
+async function revalidateCustomFile() {
+  const warnEl = document.getElementById('uf2-validation-warning');
+  const infoEl = document.getElementById('opentnc-file-info');
+  if (!customFirmwareFile) {
+    if (warnEl) warnEl.hidden = true;
+    return;
+  }
+
+  const board = BOARDS[selectedBoardId];
+  const nameLower = customFirmwareFile.name.toLowerCase();
+
+  if (board.mode === 'uf2' && !nameLower.endsWith('.uf2')) {
+    customFirmwareFile = null;
+    if (warnEl) warnEl.hidden = true;
+    return;
+  }
+  if (board.mode === 'dfu' && !nameLower.endsWith('.dfu') && !nameLower.endsWith('.bin')) {
+    customFirmwareFile = null;
+    if (warnEl) warnEl.hidden = true;
+    return;
+  }
+
+  if (infoEl) {
+    infoEl.textContent = `Selected: ${customFirmwareFile.name} (${Math.round(customFirmwareFile.size / 1024)} KB)`;
+  }
+  if (warnEl) warnEl.hidden = true;
+
+  if (board.mode === 'uf2') {
+    const buf = await customFirmwareFile.arrayBuffer();
+    const check = inspectUf2Buffer(buf);
+    if (!check.valid) {
+      if (warnEl) {
+        warnEl.textContent = `Warning: ${check.reason}`;
+        warnEl.hidden = false;
+      }
+    } else if (check.chipFamily && check.chipFamily !== board.chip) {
+      if (warnEl) {
+        warnEl.textContent = `Warning: This UF2 targets ${check.chipFamily}, but "${board.name}" uses ${board.chip}.`;
+        warnEl.hidden = false;
+      }
+    }
+  }
+}
+
+function updateBoardUI() {
+  const board = BOARDS[selectedBoardId];
+  const isDfu = board.mode === 'dfu';
+  const hasDirPicker = typeof window.showDirectoryPicker === 'function';
+  const hasSerial = 'serial' in navigator;
+  const hasUsb = 'usb' in navigator;
+
+  document.querySelectorAll('.board-card').forEach((btn) => {
+    const active = btn.dataset.board === selectedBoardId;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
+
+  const uf2Boot = document.getElementById('uf2-bootloader-section');
+  const bpDfu = document.getElementById('blackpill-dfu-section');
+  const uf2Act = document.getElementById('uf2-actions-section');
+  const bpAct = document.getElementById('blackpill-actions-section');
+  const dfuWarn = document.getElementById('opentnc-dfu-browser-warning');
+  const stepWrite = document.getElementById('opentnc-step-write');
+
+  if (uf2Boot) uf2Boot.hidden = isDfu;
+  if (bpDfu) bpDfu.hidden = !isDfu;
+  if (uf2Act) uf2Act.hidden = isDfu;
+  if (bpAct) bpAct.hidden = !isDfu;
+  if (dfuWarn) dfuWarn.hidden = !isDfu || hasUsb;
+
+  if (!isDfu && blackpillDfuDevice) {
+    resetBlackpillState(true);
+    setStatusPill('Ready', 'ready');
+  }
+  if (stepWrite) {
+    stepWrite.classList.toggle('inactive', isDfu && !blackpillDfuDevice);
+  }
+
+  // Web Serial availability
+  const serialRow = document.getElementById('serial-reboot-row');
+  const serialGuide = document.getElementById('serial-guide-item');
+  if (serialRow) serialRow.hidden = !hasSerial;
+  if (serialGuide) serialGuide.hidden = !hasSerial;
+
+  // UF2 Drive Picker vs Download fallback
+  const pickerCol = document.getElementById('uf2-picker-col');
+  const fallbackNote = document.getElementById('uf2-fallback-note');
+  const downloadBtn = document.getElementById('btn-download-uf2');
+  if (pickerCol) pickerCol.hidden = !hasDirPicker;
+  if (fallbackNote) fallbackNote.hidden = hasDirPicker;
+  if (downloadBtn) {
+    downloadBtn.className = hasDirPicker ? 'btn btn-secondary' : 'btn btn-accent';
+  }
+
+  // Update file input accept & release notes label
+  const fileInput = document.getElementById('opentnc-file-input');
+  const fileInfo = document.getElementById('opentnc-file-info');
+  if (fileInput) fileInput.accept = isDfu ? '.dfu,.bin' : '.uf2';
+  if (fileInfo && !customFirmwareFile) {
+    fileInfo.textContent = isDfu
+      ? 'Drag & drop your .dfu or .bin firmware file or click to browse'
+      : 'Drag & drop your .uf2 firmware file or click to browse';
+  }
+
+  const labelEl = document.getElementById('selected-build-label');
+  if (labelEl) labelEl.textContent = getSelectedFirmwareFilename();
+
+  const fwSelect = document.getElementById('opentnc-firmware-select');
+  const releaseNotesEl = document.getElementById('opentnc-release-notes');
+  if (fwSelect && releaseNotesEl) {
+    const release = openTncReleases[fwSelect.value];
+    if (release) {
+      const verEl = releaseNotesEl.querySelector('.release-notes-version');
+      const dateEl = releaseNotesEl.querySelector('.release-notes-date');
+      const linkEl = releaseNotesEl.querySelector('.release-notes-list a');
+      if (verEl) verEl.textContent = release.tag || release.version;
+      if (dateEl) dateEl.textContent = release.date || release.isoDate || '';
+      if (linkEl && release.releaseUrl) linkEl.href = release.releaseUrl;
+      releaseNotesEl.hidden = false;
+    } else if (fwSelect.value === 'custom') {
+      releaseNotesEl.hidden = true;
+    }
+  }
+}
+
+function createSerialMonitor(reader) {
+  const decoder = new TextDecoder();
+  let rxBuffer = '';
+  let notifyWaiter = null;
+  let closed = false;
+
+  const loopPromise = (async () => {
+    try {
+      while (!closed) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        if (value) {
+          rxBuffer += decoder.decode(value, { stream: true });
+          if (rxBuffer.length > 8192) {
+            rxBuffer = rxBuffer.slice(-2048);
+          }
+          if (notifyWaiter) notifyWaiter();
+        }
+      }
+    } catch {
+      // Expected when reader is cancelled or port disconnects
+    }
+  })();
+
+  return {
+    async waitFor(pattern, timeoutMs) {
+      if (rxBuffer.includes(pattern)) {
+        const idx = rxBuffer.indexOf(pattern);
+        rxBuffer = rxBuffer.slice(idx + pattern.length);
+        return true;
+      }
+      return new Promise((resolve) => {
+        const timer = setTimeout(() => {
+          notifyWaiter = null;
+          resolve(false);
+        }, timeoutMs);
+
+        notifyWaiter = () => {
+          if (rxBuffer.includes(pattern)) {
+            clearTimeout(timer);
+            notifyWaiter = null;
+            const idx = rxBuffer.indexOf(pattern);
+            rxBuffer = rxBuffer.slice(idx + pattern.length);
+            resolve(true);
+          }
+        };
+      });
+    },
+    clearBuffer() {
+      rxBuffer = '';
+    },
+    async stop() {
+      closed = true;
+      notifyWaiter = null;
+      try {
+        await reader.cancel();
+      } catch {
+        // Ignore
+      }
+      await loopPromise;
+    },
+  };
+}
+
+async function rebootOpenTncIntoBootloader() {
+  if (isBusy) return;
+  hideAlert();
+  if (!('serial' in navigator)) {
+    showAlert('error', 'Web Serial is not supported in this browser.');
+    return;
+  }
+
+  let port = null;
+  let reader = null;
+  let writer = null;
+  let monitor = null;
+
+  try {
+    setBusy(true);
+    port = await navigator.serial.requestPort({ filters: OPENTNC_USB_FILTERS });
+    await port.open({ baudRate: 115200 });
+
+    if (!port.readable || !port.writable) {
+      throw new Error('Serial port streams are unavailable.');
+    }
+
+    setStatusPill('Rebooting...', 'ready');
+    setProgress(20, 'Connecting to OpenTNC...');
+
+    writer = port.writable.getWriter();
+    reader = port.readable.getReader();
+    monitor = createSerialMonitor(reader);
+
+    const writeBytes = async (bytes) => {
+      await writer.write(new Uint8Array(bytes));
+    };
+    const writeText = async (text) => {
+      await writer.write(new TextEncoder().encode(text));
+    };
+
+    // 1. Exit KISS mode (\xC0\xFF\xC0) and Converse mode (\x03)
+    await writeBytes([0xc0, 0xff, 0xc0]);
+    await sleep(80);
+    await writeBytes([0x03]);
+    await sleep(80);
+
+    // 2. Clear partial line (\x18) and wait for cmd:
+    monitor.clearBuffer();
+    await writeBytes([0x18]);
+    let gotPrompt = await monitor.waitFor('cmd:', 1500);
+
+    // If not at cmd:, attempt timed escape from Transparent mode
+    if (!gotPrompt) {
+      setProgress(35, 'Waiting for OpenTNC command prompt...');
+      await sleep(1150);
+      await writeBytes([0x03, 0x03, 0x03]);
+      await sleep(1150);
+      monitor.clearBuffer();
+      await writeBytes([0x18]);
+      gotPrompt = await monitor.waitFor('cmd:', 2000);
+    }
+
+    if (!gotPrompt) {
+      throw new Error(
+        'OpenTNC did not respond with a command prompt. Unplug USB and hold BOOTSEL while plugging back in.'
+      );
+    }
+
+    // 3. Enter expert mode (required for bootloader command)
+    setProgress(60, 'Preparing bootloader transition...');
+    await writeText('mode expert\r');
+    const gotExpert = await monitor.waitFor('cmd:', 2000);
+    if (!gotExpert) {
+      throw new Error('Timed out waiting for OpenTNC command confirmation.');
+    }
+
+    // 4. Trigger bootloader (plugh!)
+    setProgress(85, 'Rebooting OpenTNC into bootloader mode...');
+    await writeText('plugh!\r');
+    const gotBootConfirm = await monitor.waitFor('Returning to the wellhouse.', 2000);
+    if (!gotBootConfirm) {
+      throw new Error('OpenTNC did not confirm bootloader entry.');
+    }
+
+    setProgress(100, 'OpenTNC is rebooting into bootloader mode!');
+    setStatusPill('Bootloader Mode', 'connected');
+    showAlert(
+      'success',
+      'OpenTNC is rebooting into bootloader mode. Wait 1–2 seconds for the RPI-RP2 / RP2350 drive to appear, then review Step 2 (if using custom firmware) and click "Select RPI-RP2 / RP2350 Drive & Flash" in Step 3.'
+    );
+    trackPostHog('opentnc_serial_bootloader_success', { board: selectedBoardId });
+  } catch (err) {
+    trackException(err, { module: 'opentnc', action: 'serial_bootloader', board: selectedBoardId });
+    if (err?.name !== 'NotFoundError') {
+      showAlert('error', err.message || String(err));
+      setStatusPill('Ready', 'ready');
+    }
+  } finally {
+    if (monitor) {
+      await monitor.stop();
+    }
+    try {
+      if (reader) reader.releaseLock();
+    } catch {
+      // Ignore cleanup errors on expected USB disconnect
+    }
+    try {
+      if (writer) writer.releaseLock();
+    } catch {
+      // Ignore cleanup errors
+    }
+    try {
+      if (port) await port.close();
+    } catch {
+      // Ignore cleanup errors on expected USB disconnect
+    }
+    setBusy(false);
+  }
+}
+
+async function getFirmwareBuffer() {
+  if (customFirmwareFile) {
+    return await customFirmwareFile.arrayBuffer();
+  }
+  const url = getSelectedFirmwareUrl();
+  if (!url) throw new Error('No firmware selected.');
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Failed to load firmware (${res.status}).`);
+  return await res.arrayBuffer();
+}
+
+async function flashUf2ViaDrivePicker() {
+  if (isBusy) return;
+  hideAlert();
+  if (typeof window.showDirectoryPicker !== 'function') {
+    showAlert(
+      'error',
+      'Direct drive selection is not supported in this browser. Use Download .uf2 File instead.'
+    );
+    return;
+  }
+
+  const board = BOARDS[selectedBoardId];
+  try {
+    setBusy(true);
+    const dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+
+    // Verify INFO_UF2.TXT
+    let infoFileHandle;
+    try {
+      infoFileHandle = await dirHandle.getFileHandle('INFO_UF2.TXT');
+    } catch {
+      throw new Error(
+        'INFO_UF2.TXT not found in the selected folder. Please select the RPI-RP2 or RP2350 USB drive.'
+      );
+    }
+
+    const infoFile = await infoFileHandle.getFile();
+    const infoText = await infoFile.text();
+    const parsedInfo = parseInfoUf2(infoText);
+
+    const driveInfoBox = document.getElementById('uf2-drive-info');
+    if (driveInfoBox) {
+      driveInfoBox.textContent = `Connected Bootloader Drive:\n${parsedInfo.raw}`;
+      driveInfoBox.style.display = 'block';
+    }
+
+    if (parsedInfo.detectedChip && parsedInfo.detectedChip !== board.chip && !customFirmwareFile) {
+      throw new Error(
+        `Chip mismatch: Connected drive is ${parsedInfo.detectedChip}, but "${board.name}" (${board.chip}) is selected. Switch the board in Step 1.`
+      );
+    }
+
+    setProgress(25, 'Loading firmware image...');
+    const buffer = await getFirmwareBuffer();
+    const uf2Check = inspectUf2Buffer(buffer);
+    if (!uf2Check.valid) {
+      throw new Error(`Invalid UF2 firmware: ${uf2Check.reason}`);
+    }
+    if (
+      parsedInfo.detectedChip &&
+      uf2Check.chipFamily &&
+      parsedInfo.detectedChip !== uf2Check.chipFamily
+    ) {
+      throw new Error(
+        `Firmware mismatch: The UF2 file is for ${uf2Check.chipFamily}, but the connected drive is ${parsedInfo.detectedChip}.`
+      );
+    }
+
+    setProgress(60, `Writing ${getSelectedFirmwareFilename()} to drive...`);
+    const outHandle = await dirHandle.getFileHandle('firmware.uf2', { create: true });
+    const writable = await outHandle.createWritable();
+    try {
+      await writable.write(buffer);
+      await writable.close();
+    } catch (writeErr) {
+      await writable.abort().catch(() => {});
+      throw writeErr;
+    }
+
+    setProgress(100, 'Flash complete! OpenTNC is rebooting.');
+    setStatusPill('Flashed', 'connected');
+    showAlert(
+      'success',
+      'Firmware written successfully! Your OpenTNC is rebooting into the new firmware (the USB drive will disconnect automatically).'
+    );
+    trackPostHog('opentnc_uf2_flash_success', {
+      board: selectedBoardId,
+      chip: parsedInfo.detectedChip || board.chip,
+      custom: Boolean(customFirmwareFile),
+    });
+    trackGA('opentnc_flash_success', { board: selectedBoardId, method: 'uf2_drive' });
+  } catch (err) {
+    if (err?.name === 'AbortError') return;
+    trackException(err, { module: 'opentnc', action: 'uf2_flash', board: selectedBoardId });
+    showAlert('error', err.message || String(err));
+  } finally {
+    setBusy(false);
+  }
+}
+
+async function downloadUf2Fallback() {
+  if (isBusy) return;
+  hideAlert();
+  try {
+    setBusy(true);
+    const buffer = await getFirmwareBuffer();
+    const blob = new Blob([buffer], { type: 'application/octet-stream' });
+    saveAs(blob, getSelectedFirmwareFilename());
+    showAlert(
+      'info',
+      `Downloaded ${getSelectedFirmwareFilename()}. Drag and drop it onto your RPI-RP2 or RP2350 drive.`
+    );
+    trackPostHog('opentnc_uf2_download', { board: selectedBoardId });
+  } catch (err) {
+    trackException(err, { module: 'opentnc', action: 'uf2_download', board: selectedBoardId });
+    showAlert('error', err.message || String(err));
+  } finally {
+    setBusy(false);
+  }
+}
+
+async function connectBlackpillDfu() {
+  if (isBusy) return;
+  hideAlert();
+  if (!('usb' in navigator)) {
+    showAlert('error', 'WebUSB is not supported in this browser.');
+    return;
+  }
+  try {
+    setBusy(true);
+    const usbDevice = await navigator.usb.requestDevice({
+      filters: [{ vendorId: 0x0483 }],
+    });
+    const interfaces = dfu.findDeviceDfuInterfaces(usbDevice);
+    if (!interfaces || interfaces.length === 0) {
+      throw new Error('No DFU interfaces found on the selected USB device.');
+    }
+
+    if (blackpillDfuDevice) {
+      resetBlackpillState(true);
+    }
+
+    const settings = interfaces[0];
+    let isDfuSe =
+      settings.alternate.interfaceProtocol === 0x02 ||
+      Boolean(settings.alternate.interfaceName?.includes('@'));
+
+    let candidateDevice = isDfuSe
+      ? new dfuse.Device(usbDevice, settings)
+      : new dfu.Device(usbDevice, settings);
+
+    await candidateDevice.open();
+
+    // Check DFU functional descriptor if available
+    try {
+      const desc = await candidateDevice.readConfigurationDescriptor(0);
+      const parsed = dfu.parseConfigurationDescriptor(desc);
+      const dfuDesc = parsed?.descriptors?.find((d) => d.bDescriptorType === 0x21);
+      if (dfuDesc) {
+        if (dfuDesc.wTransferSize) {
+          blackpillXferSize = dfuDesc.wTransferSize;
+        }
+        if (dfuDesc.bcdDFUVersion === 0x011a && !(candidateDevice instanceof dfuse.Device)) {
+          await candidateDevice.close();
+          candidateDevice = new dfuse.Device(usbDevice, settings);
+          await candidateDevice.open();
+        }
+      }
+    } catch {
+      // Fallback to default 1024-byte transfer size
+    }
+
+    blackpillDfuDevice = candidateDevice;
+
+    const infoBox = document.getElementById('blackpill-device-info');
+    if (infoBox) {
+      infoBox.textContent = `Connected: ${usbDevice.productName || 'STM32 DFU'}\nInterface: ${settings.alternate.interfaceName || 'DFU'}`;
+      infoBox.style.display = 'block';
+    }
+    setStatusPill('DFU Connected', 'connected');
+    const stepWrite = document.getElementById('opentnc-step-write');
+    if (stepWrite) stepWrite.classList.remove('inactive');
+  } catch (err) {
+    if (err?.name === 'NotFoundError') return;
+    trackException(err, { module: 'opentnc', action: 'blackpill_connect' });
+    showAlert('error', err.message || String(err));
+  } finally {
+    setBusy(false);
+  }
+}
+
+async function flashBlackpillDfu() {
+  if (isBusy || !blackpillDfuDevice) return;
+  hideAlert();
+  try {
+    setBusy(true);
+    const status = await blackpillDfuDevice.getStatus();
+    if (status.state === dfu.dfuERROR) {
+      await blackpillDfuDevice.clearStatus();
+    }
+
+    const buffer = await getFirmwareBuffer();
+    const segments = parseDfuSeBuffer(buffer);
+    blackpillDfuDevice.logProgress = (done, total) => {
+      if (total > 0) {
+        const pct = Math.min(100, Math.round((done / total) * 100));
+        setProgress(pct, `Writing BlackPill DFU (${pct}%)...`);
+      }
+    };
+
+    for (let i = 0; i < segments.length; i++) {
+      const seg = segments[i];
+      const isLast = i === segments.length - 1;
+      if ('startAddress' in blackpillDfuDevice) {
+        blackpillDfuDevice.startAddress = seg.address;
+      }
+      await blackpillDfuDevice.do_download(blackpillXferSize, seg.data, true, !isLast);
+    }
+
+    setProgress(100, 'BlackPill flash complete!');
+    showAlert(
+      'success',
+      'BlackPill firmware written successfully! The device has been reset into the new firmware.'
+    );
+    resetBlackpillState(false);
+    setStatusPill('Ready', 'ready');
+    const stepWrite = document.getElementById('opentnc-step-write');
+    if (stepWrite) stepWrite.classList.add('inactive');
+    trackPostHog('opentnc_blackpill_flash_success');
+    trackGA('opentnc_flash_success', { board: 'blackpill', method: 'dfu' });
+  } catch (err) {
+    trackException(err, { module: 'opentnc', action: 'blackpill_flash' });
+    showAlert('error', err.message || String(err));
+  } finally {
+    setBusy(false);
+  }
+}
+
+async function leaveBlackpillDfu() {
+  if (isBusy || !blackpillDfuDevice) return;
+  hideAlert();
+  try {
+    setBusy(true);
+    const status = await blackpillDfuDevice.getStatus();
+    if (status.state === dfu.dfuERROR) {
+      await blackpillDfuDevice.clearStatus();
+    }
+
+    if (blackpillDfuDevice instanceof dfuse.Device) {
+      const startAddress =
+        !isNaN(blackpillDfuDevice.startAddress) && blackpillDfuDevice.startAddress
+          ? blackpillDfuDevice.startAddress
+          : 0x08000000;
+      await blackpillDfuDevice.dfuseCommand(dfuse.SET_ADDRESS, startAddress, 4);
+      await blackpillDfuDevice.download(new ArrayBuffer(0), 0);
+      try {
+        await blackpillDfuDevice.poll_until((state) => state === dfu.dfuMANIFEST);
+      } catch {
+        // Expected on reboot
+      }
+    } else {
+      await blackpillDfuDevice.download(new ArrayBuffer(0), 0);
+      try {
+        await blackpillDfuDevice.poll_until(
+          (state) => state === dfu.dfuMANIFEST || state === dfu.dfuMANIFEST_WAIT_RESET
+        );
+      } catch {
+        // Expected on reboot
+      }
+    }
+
+    try {
+      await blackpillDfuDevice.device_.reset();
+    } catch {
+      // Expected on USB reset
+    }
+
+    resetBlackpillState(false);
+    setStatusPill('Ready', 'ready');
+    const stepWrite = document.getElementById('opentnc-step-write');
+    if (stepWrite) stepWrite.classList.add('inactive');
+    showAlert('info', 'Exited DFU mode. Your BlackPill is rebooting.');
+  } catch (err) {
+    trackException(err, { module: 'opentnc', action: 'blackpill_leave_dfu' });
+    showAlert('error', err.message || String(err));
+  } finally {
+    setBusy(false);
+  }
+}
+
+async function handleCustomFile(file) {
+  if (!file) return;
+  customFirmwareFile = file;
+  await revalidateCustomFile();
+  updateBoardUI();
+}
+
+async function loadOpenTncManifest() {
+  const fwSelect = document.getElementById('opentnc-firmware-select');
+  if (!fwSelect) return;
+
+  try {
+    const response = await fetch('firmware/manifest.json', { cache: 'no-cache' });
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+    const manifest = await response.json();
+    const entries = Array.isArray(manifest?.opentnc) ? manifest.opentnc : [];
+    if (entries.length === 0) return;
+
+    // Reset board file maps before populating from manifest
+    Object.values(BOARDS).forEach((board) => {
+      board.files = {};
+    });
+
+    fwSelect.innerHTML = '';
+    const nextReleases = {};
+    let recommendedVersion = entries[0].version;
+
+    for (const entry of entries) {
+      const opt = document.createElement('option');
+      opt.value = entry.version;
+      const dateSuffix = entry.isoDate ? ` (${entry.isoDate})` : '';
+      const recSuffix = entry.recommended ? ' — Recommended' : '';
+      opt.textContent = `OpenTNC ${entry.tag}${dateSuffix}${recSuffix}`;
+      fwSelect.appendChild(opt);
+
+      if (entry.recommended) {
+        recommendedVersion = entry.version;
+      }
+
+      nextReleases[entry.version] = entry;
+
+      if (entry.boards && typeof entry.boards === 'object') {
+        for (const [boardId, filePath] of Object.entries(entry.boards)) {
+          if (BOARDS[boardId]) {
+            BOARDS[boardId].files[entry.version] = filePath;
+          }
+        }
+      }
+    }
+
+    const customOpt = document.createElement('option');
+    customOpt.value = 'custom';
+    customOpt.textContent = 'Upload Local File...';
+    fwSelect.appendChild(customOpt);
+
+    openTncReleases = nextReleases;
+    fwSelect.value = recommendedVersion;
+  } catch (err) {
+    console.warn('Failed to load firmware/manifest.json, using static HTML options:', err);
+  }
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+  // Board selection
+  document.querySelectorAll('.board-card').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      if (isBusy) return;
+      selectedBoardId = btn.dataset.board;
+      await revalidateCustomFile();
+      updateBoardUI();
+    });
+  });
+
+  // WebUSB disconnect cleanup for BlackPill
+  if ('usb' in navigator) {
+    navigator.usb.addEventListener('disconnect', (event) => {
+      if (blackpillDfuDevice && blackpillDfuDevice.device_ === event.device) {
+        resetBlackpillState(false);
+        setStatusPill('Ready', 'ready');
+        const stepWrite = document.getElementById('opentnc-step-write');
+        if (stepWrite) stepWrite.classList.add('inactive');
+      }
+    });
+  }
+
+  // Firmware dropdown
+  const fwSelect = document.getElementById('opentnc-firmware-select');
+  const dropZone = document.getElementById('opentnc-drop-zone');
+  const fileInput = document.getElementById('opentnc-file-input');
+
+  if (fwSelect) {
+    fwSelect.addEventListener('change', () => {
+      const isCustom = fwSelect.value === 'custom';
+      if (dropZone) dropZone.hidden = !isCustom;
+      if (!isCustom) {
+        customFirmwareFile = null;
+        const warnEl = document.getElementById('uf2-validation-warning');
+        if (warnEl) warnEl.hidden = true;
+      }
+      updateBoardUI();
+    });
+  }
+
+  if (dropZone && fileInput) {
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.classList.add('dragover');
+    });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('dragover');
+      if (e.dataTransfer.files[0]) handleCustomFile(e.dataTransfer.files[0]);
+    });
+    fileInput.addEventListener('change', () => {
+      if (fileInput.files[0]) handleCustomFile(fileInput.files[0]);
+    });
+  }
+
+  document
+    .getElementById('btn-serial-bootloader')
+    ?.addEventListener('click', rebootOpenTncIntoBootloader);
+  document.getElementById('btn-flash-uf2-drive')?.addEventListener('click', flashUf2ViaDrivePicker);
+  document.getElementById('btn-download-uf2')?.addEventListener('click', downloadUf2Fallback);
+  document.getElementById('btn-connect-blackpill')?.addEventListener('click', connectBlackpillDfu);
+  document.getElementById('btn-flash-blackpill')?.addEventListener('click', flashBlackpillDfu);
+  document.getElementById('btn-leave-blackpill-dfu')?.addEventListener('click', leaveBlackpillDfu);
+
+  await loadOpenTncManifest();
+  updateBoardUI();
+});

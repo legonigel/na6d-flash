@@ -289,6 +289,39 @@
         background: transparent !important;
       }
 
+      .device-switcher {
+        display: flex;
+        justify-content: center;
+        gap: 0.75rem;
+        margin-top: 1.25rem;
+      }
+
+      .device-switch-btn {
+        font-family: var(--font-sans);
+        font-size: 0.9rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        padding: 0.5rem 1.35rem;
+        background: #ffffff;
+        border: var(--border-width-thin) solid var(--color-charcoal);
+        color: var(--text-primary);
+        text-decoration: none;
+        border-radius: 0px;
+        transition: var(--transition-fast);
+        box-shadow: 3px 3px 0px var(--color-charcoal);
+      }
+
+      .device-switch-btn:hover {
+        background: var(--color-blue);
+        color: #ffffff;
+      }
+
+      .device-switch-btn.active {
+        background: var(--color-orange);
+        color: #ffffff;
+      }
+
       .page-title-section {
         text-align: left;
         margin-bottom: 2.5rem;
@@ -428,6 +461,11 @@
         color: #047857;
       }
 
+      .status-ready {
+        background: var(--bg-base);
+        color: var(--text-primary);
+      }
+
       .stepper-step {
         border: var(--border-width-thin) solid var(--color-charcoal);
         background: var(--bg-card);
@@ -503,6 +541,78 @@
         color: #ffffff;
       }
 
+      .btn-secondary {
+        background-color: #ffffff;
+        color: var(--text-primary);
+      }
+
+      .btn-accent {
+        background-color: var(--color-orange);
+        color: #ffffff;
+      }
+
+      .btn-danger {
+        background-color: #ffffff;
+        color: #b91c1c;
+        border-color: #b91c1c;
+      }
+
+      .board-card {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        width: 100%;
+        padding: 0.9rem 1.15rem;
+        background: #ffffff;
+        border: var(--border-width-thin) solid var(--color-charcoal);
+        box-shadow: 3px 3px 0px var(--color-charcoal);
+        cursor: pointer;
+        font-family: var(--font-sans);
+        text-align: left;
+      }
+
+      .board-card.active {
+        background: rgb(75 154 210 / 14%);
+        border-width: var(--border-width-thick);
+      }
+
+      .board-card-title {
+        font-weight: 700;
+        font-size: 1rem;
+        color: var(--text-primary);
+      }
+
+      .board-card-meta {
+        font-family: var(--font-mono);
+        font-size: 0.8rem;
+        color: var(--text-secondary);
+      }
+
+      .board-badge {
+        font-family: var(--font-mono);
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        padding: 0.2rem 0.55rem;
+        border: var(--border-width-thin) solid var(--color-charcoal);
+        background: var(--bg-base);
+        color: var(--text-primary);
+        white-space: nowrap;
+      }
+
+      .board-badge-flagship {
+        background: var(--color-orange);
+        color: #ffffff;
+      }
+
+      .release-notes-box {
+        background: var(--bg-terminal);
+        border: var(--border-width-thin) solid var(--color-charcoal);
+        padding: 1rem 1.25rem;
+        margin-top: 1rem;
+      }
+
       .device-info-box {
         background: rgba(255, 248, 231, 0.5);
         border: var(--border-width-thin) solid var(--color-charcoal);
@@ -559,7 +669,7 @@
         <div class="header-center">
           <a href="https://na6d.com/" class="header-logo-link">
             <img
-              src="logo.svg"
+              src="/logo.svg"
               alt="NA6D Logo"
               width="300"
               height="126.89906347554631"
@@ -569,6 +679,12 @@
             />
           </a>
         </div>
+        <nav class="device-switcher" aria-label="Device Flasher Switcher">
+          <a href="/" class="device-switch-btn{{active_aioc}}" {{aria_current_aioc}}>AIOC</a>
+          <a href="/opentnc" class="device-switch-btn{{active_opentnc}}" {{aria_current_opentnc}}
+            >OpenTNC</a
+          >
+        </nav>
       </header>
 
       {{content}}

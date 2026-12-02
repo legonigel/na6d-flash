@@ -268,7 +268,12 @@ var dfuse = {};
     }
   };
 
-  dfuse.Device.prototype.do_download = async function (xfer_size, data, manifestationTolerant) {
+  dfuse.Device.prototype.do_download = async function (
+    xfer_size,
+    data,
+    manifestationTolerant,
+    skipManifest = false
+  ) {
     if (!this.memoryInfo || !this.memoryInfo.segments) {
       throw new dfu.DfuDeviceError('No memory map available');
     }
@@ -317,6 +322,10 @@ var dfuse = {};
       this.logProgress(bytes_sent, expected_size);
     }
     this.logInfo(`Wrote ${bytes_sent} bytes`);
+
+    if (skipManifest) {
+      return;
+    }
 
     this.logInfo('Manifesting new firmware');
     try {
