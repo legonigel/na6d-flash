@@ -1,0 +1,55 @@
+name: Sync Firmware
+
+on:
+  schedule:
+    # Weekly on Mondays at 06:00 UTC
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync-firmware:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Sync AIOC and OpenTNC firmware
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python scripts/sync_firmware.py
+
+      - name: Install dependencies and verify build
+        run: |
+          npm ci
+          npm run lint
+          npm run build
+
+      - name: Create Pull Request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          commit-message: 'chore(firmware): sync AIOC and OpenTNC firmware'
+          title: 'chore(firmware): sync AIOC and OpenTNC firmware'
+          body: |
+            Automated weekly firmware sync from:
+            - [skuep/AIOC](https://github.com/skuep/AIOC/releases)
+            - [davidplatt/opentnc](https://gitlab.com/davidplatt/opentnc)
+
+            Verified `npm run lint` and `npm run build`.
+          branch: chore/sync-firmware
+          delete-branch: true
