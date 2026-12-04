@@ -53,24 +53,116 @@
         "<strong>CHIRP Programming Fix</strong>: Resolved a bug where the radio would remain stuck in PTT transmit mode after programming with CHIRP.",
         "<strong>Audio Stability</strong>: Improved sound card clock synchronization."
       ]
+    },
+    {
+      "version": "1.1.1",
+      "tag": "v1.1.1",
+      "file": "firmware/aioc-v1.1.1.bin",
+      "date": "February 24, 2023",
+      "recommended": false,
+      "releaseUrl": "https://github.com/skuep/AIOC/releases/tag/v1.1.1",
+      "highlights": []
     }
   ],
   "opentnc": [
+    {
+      "version": "v8.3",
+      "tag": "V8.3",
+      "date": "December 2, 2026",
+      "isoDate": "2026-12-02",
+      "recommended": true,
+      "releaseUrl": "https://gitlab.com/davidplatt/opentnc",
+      "boards": {
+        "pico-w": "firmware/opentnc/OpenTNC-Pico-w-V8.3-20261202.uf2",
+        "na6d": "firmware/opentnc/OpenTNC-Pico-V8.3-20261202.uf2",
+        "pico": "firmware/opentnc/OpenTNC-Pico-V8.3-20261202.uf2",
+        "pico2-w": "firmware/opentnc/OpenTNC-Pico2-w-V8.3-20261202.uf2",
+        "pico2": "firmware/opentnc/OpenTNC-Pico2-V8.3-20261202.uf2",
+        "kf7psm": "firmware/opentnc/OpenTNC-KF7PSM-V8.3-20261202.uf2",
+        "blackpill": "firmware/opentnc/OpenTNC-BlackPill-V8.3-20261202.dfu"
+      }
+    },
     {
       "version": "v8.2.1",
       "tag": "V8.2.1",
       "date": "November 19, 2026",
       "isoDate": "2026-11-19",
-      "recommended": true,
+      "recommended": false,
       "releaseUrl": "https://gitlab.com/davidplatt/opentnc",
       "boards": {
+        "pico-w": "firmware/opentnc/OpenTNC-Pico-w-V8.2.1-20261119.uf2",
         "na6d": "firmware/opentnc/OpenTNC-Pico-V8.2.1-20261119.uf2",
         "pico": "firmware/opentnc/OpenTNC-Pico-V8.2.1-20261119.uf2",
-        "pico-w": "firmware/opentnc/OpenTNC-Pico-w-V8.2.1-20261119.uf2",
-        "pico2": "firmware/opentnc/OpenTNC-Pico2-V8.2.1-20261119.uf2",
         "pico2-w": "firmware/opentnc/OpenTNC-Pico2-w-V8.2.1-20261119.uf2",
+        "pico2": "firmware/opentnc/OpenTNC-Pico2-V8.2.1-20261119.uf2",
         "kf7psm": "firmware/opentnc/OpenTNC-KF7PSM-V8.2.1-20261119.uf2",
         "blackpill": "firmware/opentnc/OpenTNC-BlackPill-V8.2.1-20261119.dfu"
+      }
+    },
+    {
+      "version": "v8.1",
+      "tag": "V8.1",
+      "date": "November 7, 2026",
+      "isoDate": "2026-11-07",
+      "recommended": false,
+      "releaseUrl": "https://gitlab.com/davidplatt/opentnc",
+      "boards": {
+        "pico-w": "firmware/opentnc/OpenTNC-Pico-w-V8.1-20261107.uf2",
+        "na6d": "firmware/opentnc/OpenTNC-Pico-V8.1-20261107.uf2",
+        "pico": "firmware/opentnc/OpenTNC-Pico-V8.1-20261107.uf2",
+        "pico2-w": "firmware/opentnc/OpenTNC-Pico2-w-V8.1-20261107.uf2",
+        "pico2": "firmware/opentnc/OpenTNC-Pico2-V8.1-20261107.uf2",
+        "kf7psm": "firmware/opentnc/OpenTNC-KF7PSM-V8.1-20261107.uf2",
+        "blackpill": "firmware/opentnc/OpenTNC-BlackPill-V8.1-20261107.dfu"
+      }
+    },
+    {
+      "version": "v8.0.2",
+      "tag": "V8.0.2",
+      "date": "November 1, 2026",
+      "isoDate": "2026-11-01",
+      "recommended": false,
+      "releaseUrl": "https://gitlab.com/davidplatt/opentnc",
+      "boards": {
+        "pico-w": "firmware/opentnc/OpenTNC-Pico-w-V8.0.2-20261031.uf2",
+        "na6d": "firmware/opentnc/OpenTNC-Pico-V8.0.2-20261031.uf2",
+        "pico": "firmware/opentnc/OpenTNC-Pico-V8.0.2-20261031.uf2",
+        "pico2-w": "firmware/opentnc/OpenTNC-Pico2-w-V8.0.2-20261101.uf2",
+        "pico2": "firmware/opentnc/OpenTNC-Pico2-V8.0.2-20261101.uf2",
+        "kf7psm": "firmware/opentnc/OpenTNC-KF7PSM-V8.0.2-20261031.uf2",
+        "blackpill": "firmware/opentnc/OpenTNC-BlackPill-V8.0.2-20261031.dfu"
+      }
+    },
+    {
+      "version": "v7.2",
+      "tag": "V7.2",
+      "date": "October 29, 2026",
+      "isoDate": "2026-10-29",
+      "recommended": false,
+      "releaseUrl": "https://gitlab.com/davidplatt/opentnc",
+      "boards": {
+        "na6d": "firmware/opentnc/OpenTNC-Pico-V7.2-20261029.uf2",
+        "pico": "firmware/opentnc/OpenTNC-Pico-V7.2-20261029.uf2",
+        "pico2-w": "firmware/opentnc/OpenTNC-Pico2-w-V7.2-20261029.uf2",
+        "pico2": "firmware/opentnc/OpenTNC-Pico2-V7.2-20261029.uf2",
+        "kf7psm": "firmware/opentnc/OpenTNC-KF7PSM-V7.2-20261029.uf2",
+        "blackpill": "firmware/opentnc/OpenTNC-BlackPill-V7.2-20261029.dfu"
+      }
+    },
+    {
+      "version": "v6.2.6",
+      "tag": "V6.2.6",
+      "date": "September 14, 2026",
+      "isoDate": "2026-09-14",
+      "recommended": false,
+      "releaseUrl": "https://gitlab.com/davidplatt/opentnc",
+      "boards": {
+        "na6d": "firmware/opentnc/OpenTNC-Pico-V6.2.6-20260914.uf2",
+        "pico": "firmware/opentnc/OpenTNC-Pico-V6.2.6-20260914.uf2",
+        "pico2-w": "firmware/opentnc/OpenTNC-Pico2-w-V6.2.6-20260914.uf2",
+        "pico2": "firmware/opentnc/OpenTNC-Pico2-V6.2.6-20260914.uf2",
+        "kf7psm": "firmware/opentnc/OpenTNC-KF7PSM-V6.2.6-20260914.uf2",
+        "blackpill": "firmware/opentnc/OpenTNC-BlackPill-V6.2.6-20260914.dfu"
       }
     }
   ]
