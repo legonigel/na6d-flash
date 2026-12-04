@@ -40,16 +40,29 @@ jobs:
           npm run build
 
       - name: Create Pull Request
-        uses: peter-evans/create-pull-request@v7
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          commit-message: 'chore(firmware): sync AIOC and OpenTNC firmware'
-          title: 'chore(firmware): sync AIOC and OpenTNC firmware'
-          body: |
-            Automated weekly firmware sync from:
-            - [skuep/AIOC](https://github.com/skuep/AIOC/releases)
-            - [davidplatt/opentnc](https://gitlab.com/davidplatt/opentnc)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -z "$(git status --porcelain src/firmware)" ]; then
+            echo "No firmware changes detected."
+            exit 0
+          fi
 
-            Verified `npm run lint` and `npm run build`.
-          branch: chore/sync-firmware
-          delete-branch: true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git checkout -B chore/sync-firmware
+          git add src/firmware
+          git commit -m "chore(firmware): sync AIOC and OpenTNC firmware"
+          git push origin chore/sync-firmware --force
+
+          existing_pr=$(gh pr list --head chore/sync-firmware --state open --json number --jq 'length')
+          if [ "$existing_pr" -eq 0 ]; then
+            gh pr create \
+              --base main \
+              --head chore/sync-firmware \
+              --title "chore(firmware): sync AIOC and OpenTNC firmware" \
+              --body $'Automated weekly firmware sync from:\n- [skuep/AIOC](https://github.com/skuep/AIOC/releases)\n- [davidplatt/opentnc](https://gitlab.com/davidplatt/opentnc)\n\nVerified `npm run lint` and `npm run build`.'
+          else
+            echo "Updated existing open PR for chore/sync-firmware."
+          fi
