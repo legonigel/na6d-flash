@@ -5,7 +5,7 @@ canonical: https://flash.na6d.com/
 ---
 
 <template id="head">
-  <!-- Async Load Premium Stylesheet -->
+  <!-- Async Load Main Stylesheet -->
   <link rel="stylesheet" href="index.css" media="print" onload="this.media = 'all'" />
   <noscript><link rel="stylesheet" href="index.css" /></noscript>
 
@@ -69,12 +69,12 @@ canonical: https://flash.na6d.com/
     <main>
       <!-- HID Panel -->
       <div id="hid-panel" class="panel" role="tabpanel" aria-labelledby="tab-config">
-        <div id="hid-browser-warning" class="warning-banner" style="margin-bottom: 0" hidden>
+        <div id="hid-browser-warning" class="warning-banner warning-banner--flush" hidden>
           Your browser does not support WebHID. Configuration features are unavailable. Please use
           Google Chrome, Edge, or another Chromium-based browser on a desktop computer. (Note:
           WebHID is not supported on mobile browsers, including Chrome for Android).
         </div>
-        <div class="card glass">
+        <div class="card">
           <h2 class="card-title">
             <span>AIOC Configuration</span>
             <span
@@ -107,19 +107,10 @@ canonical: https://flash.na6d.com/
           </div>
           <!-- Device Presets -->
           <div class="form-section presets-section">
-            <div
-              class="form-section-title"
-              style="
-                color: var(--text-primary);
-                font-size: 1.05rem;
-                border-bottom: 2px solid var(--color-charcoal);
-                padding-bottom: 0.5rem;
-                margin-bottom: 1.25rem;
-              "
-            >
+            <div class="form-section-title presets-heading">
               Quick Presets (Applies settings to fields below)
             </div>
-            <div class="preset-row" style="margin-bottom: 0">
+            <div class="preset-row preset-row--flush">
               <button id="preset-defaults" class="btn-preset" aria-pressed="false" disabled>
                 Default Config
               </button>
@@ -139,15 +130,10 @@ canonical: https://flash.na6d.com/
           </div>
 
           <!-- PTT Configuration -->
-          <details style="margin-top: 1.5rem">
-            <summary
-              class="form-section-title"
-              style="margin-bottom: 0; display: list-item; outline: none; cursor: pointer"
-            >
-              Transmit PTT Sources
-            </summary>
-            <div style="margin-top: 1.25rem">
-              <fieldset class="form-group-fieldset" style="margin-bottom: 1.5rem">
+          <details class="details-spaced-top">
+            <summary class="form-section-title details-summary-flush">Transmit PTT Sources</summary>
+            <div class="details-content">
+              <fieldset class="form-group-fieldset fieldset-spaced">
                 <legend>
                   PTT 1 Transmit Triggers
                   <span class="tooltip-container">
@@ -251,13 +237,8 @@ canonical: https://flash.na6d.com/
 
           <!-- Audio levels -->
           <details>
-            <summary
-              class="form-section-title"
-              style="margin-bottom: 0; display: list-item; outline: none; cursor: pointer"
-            >
-              Audio Configuration
-            </summary>
-            <div style="margin-top: 1.25rem">
+            <summary class="form-section-title details-summary-flush">Audio Configuration</summary>
+            <div class="details-content">
               <div class="form-row">
                 <div class="form-group">
                   <div class="label-wrapper">
@@ -286,13 +267,13 @@ canonical: https://flash.na6d.com/
                     <option value="4">16x Gain (+24 dB)</option>
                   </select>
                 </div>
-                <div class="form-group" style="justify-content: center; padding-top: 1.5rem">
-                  <div class="label-wrapper" style="font-size: 1rem">
-                    <label class="checkbox-item" for="audio-tx-boost" style="font-size: 1rem">
+                <div class="form-group form-group--centered">
+                  <div class="label-wrapper label-wrapper--md">
+                    <label class="checkbox-item checkbox-item--md" for="audio-tx-boost">
                       <input type="checkbox" id="audio-tx-boost" disabled />
                       Enable TX Audio Boost (+20 dB, To Radio)
                     </label>
-                    <span class="tooltip-container" style="margin-left: 6px">
+                    <span class="tooltip-container tooltip-container--spaced">
                       <button
                         type="button"
                         class="tooltip-icon-btn"
@@ -314,14 +295,11 @@ canonical: https://flash.na6d.com/
           </details>
 
           <!-- Squelch and Virtual PTT Levels -->
-          <details style="margin-top: 1.5rem">
-            <summary
-              class="form-section-title"
-              style="margin-bottom: 0; display: list-item; outline: none; cursor: pointer"
-            >
+          <details class="details-spaced-top">
+            <summary class="form-section-title details-summary-flush">
               Auto Squelch (VCOS) & Auto Transmit (VPTT)
             </summary>
-            <div style="margin-top: 1.25rem">
+            <div class="details-content">
               <div class="form-row">
                 <div class="form-group">
                   <div class="label-wrapper">
@@ -445,13 +423,10 @@ canonical: https://flash.na6d.com/
 
           <!-- Standalone Foxhunt Beacon -->
           <details>
-            <summary
-              class="form-section-title"
-              style="margin-bottom: 0; display: list-item; outline: none; cursor: pointer"
-            >
+            <summary class="form-section-title details-summary-flush">
               Standalone Beacon (Foxhunt Mode, v1.4+)
             </summary>
-            <div style="margin-top: 1.25rem">
+            <div class="details-content">
               <div class="form-row">
                 <div class="form-group">
                   <div class="label-wrapper">
@@ -572,14 +547,11 @@ canonical: https://flash.na6d.com/
           </details>
 
           <!-- USB VID/PID Override -->
-          <details style="margin-bottom: 2rem">
-            <summary
-              class="form-section-title"
-              style="margin-bottom: 0; display: list-item; outline: none; cursor: pointer"
-            >
+          <details class="details-spaced-bottom">
+            <summary class="form-section-title details-summary-flush">
               USB VID/PID Override (Caution)
             </summary>
-            <div style="margin-top: 1.25rem">
+            <div class="details-content">
               <div class="form-row">
                 <div class="form-group">
                   <div class="label-wrapper">
@@ -620,7 +592,7 @@ canonical: https://flash.na6d.com/
                   <input type="text" id="usb-pid" placeholder="0x7388" disabled />
                 </div>
               </div>
-              <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.5rem">
+              <p class="caution-note">
                 ⚠️ Changing USB VID/PID takes effect after reboot. If you change this, your
                 OS/browser will detect a different device.
               </p>
@@ -649,11 +621,11 @@ canonical: https://flash.na6d.com/
 
       <!-- DFU Panel -->
       <div id="dfu-panel" class="panel active" role="tabpanel" aria-labelledby="tab-flash">
-        <div id="dfu-browser-warning" class="warning-banner" style="margin-bottom: 0" hidden>
+        <div id="dfu-browser-warning" class="warning-banner warning-banner--flush" hidden>
           Your browser does not support WebUSB. Firmware update features are unavailable. Please use
           Google Chrome, Edge, or another Chromium-based browser on desktop or Android.
         </div>
-        <div class="card glass">
+        <div class="card">
           <h2 class="card-title">
             <span>Firmware Updater</span>
             <span
@@ -674,10 +646,7 @@ canonical: https://flash.na6d.com/
               <span class="stepper-badge">1</span>
               <h3 class="stepper-title">Connect your AIOC</h3>
             </div>
-            <div
-              class="form-section"
-              style="border-bottom: none; padding-bottom: 0; margin-bottom: 1rem"
-            >
+            <div class="form-section form-section--compact">
               <div class="form-row">
                 <div class="form-group">
                   <button id="btn-connect-dfu" class="btn btn-primary">
@@ -689,50 +658,30 @@ canonical: https://flash.na6d.com/
             <!-- Connected DFU Device summary -->
             <div
               id="dfu-device-info"
-              class="device-info-box"
-              style="display: none; margin-bottom: 1.5rem"
+              class="device-info-box device-info-box--compact"
+              style="display: none"
             ></div>
 
             <!-- How to Connect Guide -->
-            <div
-              id="dfu-connect-guide"
-              class="device-info-box"
-              style="margin-bottom: 2rem; white-space: normal"
-            >
-              <p style="margin-bottom: 0.75rem">
+            <div id="dfu-connect-guide" class="device-info-box connect-guide">
+              <p class="connect-guide-lead">
                 <strong>Device not connected.</strong> Connect the AIOC in update mode to program.
               </p>
-              <p style="margin-bottom: 0.5rem"><strong>How to connect:</strong></p>
-              <ul
-                style="
-                  margin-left: 1.25rem;
-                  margin-bottom: 0.75rem;
-                  font-size: 0.85rem;
-                  line-height: 1.5;
-                "
-              >
-                <li style="margin-bottom: 0.5rem">
+              <p class="connect-guide-heading"><strong>How to connect:</strong></p>
+              <ul class="connect-guide-list">
+                <li>
                   <strong>Automatic (v1.2.0+ firmware):</strong> Click
                   <em>Connect AIOC for Update</em> above and select your device in the browser
                   prompt. The app will automatically restart your AIOC into update mode.
                 </li>
-                <li style="margin-bottom: 0.5rem">
+                <li>
                   <strong>Manual (Older firmware or unresponsive devices):</strong> Unplug the USB
                   cable, short the two hardware DFU pins (labeled <em>BOOT</em>, the two outermost
                   pins), and plug the USB cable back in. (Or, keep the pins shorted and click
                   <em>Restart AIOC</em> on the Configure Settings tab).
                 </li>
               </ul>
-              <div
-                style="
-                  margin-top: 1rem;
-                  padding-top: 0.75rem;
-                  border-top: 1px dashed rgba(42, 43, 42, 0.2);
-                  font-size: 0.8rem;
-                  line-height: 1.4;
-                  color: var(--text-secondary);
-                "
-              >
+              <div class="connect-guide-tip">
                 ⚠️ <strong>Stuck in Update Mode?</strong> If your device is in update/bootloader
                 mode but the browser fails to connect, simply
                 <strong>unplug the USB cable and plug it back in</strong> to reboot the AIOC back to
@@ -741,39 +690,21 @@ canonical: https://flash.na6d.com/
             </div>
 
             <!-- Troubleshooting / Driver Guide -->
-            <details id="dfu-troubleshoot-details" style="margin-top: 1rem; margin-bottom: 2rem">
-              <summary style="font-weight: 700; color: var(--color-orange)">
+            <details id="dfu-troubleshoot-details" class="troubleshoot-details">
+              <summary class="troubleshoot-summary">
                 ❓ Don't see your device or having connection issues?
               </summary>
-              <div
-                style="
-                  margin-top: 1rem;
-                  font-size: 0.95rem;
-                  line-height: 1.6;
-                  color: var(--text-primary);
-                "
-              >
-                <p style="margin-bottom: 0.75rem">
+              <div class="troubleshoot-body">
+                <p class="troubleshoot-intro">
                   Here are the most common solutions to get your AIOC connected:
                 </p>
 
-                <h4
-                  style="
-                    margin-top: 1.25rem;
-                    margin-bottom: 0.5rem;
-                    font-weight: 700;
-                    text-transform: uppercase;
-                    font-size: 0.95rem;
-                    color: var(--color-blue);
-                  "
-                >
-                  1. Windows Driver Installation (Zadig)
-                </h4>
-                <p style="margin-bottom: 0.5rem">
+                <h4 class="troubleshoot-heading">1. Windows Driver Installation (Zadig)</h4>
+                <p class="troubleshoot-lead">
                   Windows requires a <strong>WinUSB</strong> driver for the browser to communicate
                   with the device. If your device is not found or fails to connect:
                 </p>
-                <ul style="margin-left: 1.25rem; margin-bottom: 0.75rem">
+                <ul class="troubleshoot-list">
                   <li>
                     Download and run
                     <a href="https://zadig.akeo.ie/" target="_blank" rel="noopener">Zadig</a>.
@@ -798,39 +729,18 @@ canonical: https://flash.na6d.com/
                   </li>
                   <li>Click <strong>Replace Driver</strong> or <strong>Install Driver</strong>.</li>
                 </ul>
-                <p
-                  style="
-                    font-size: 0.85rem;
-                    color: var(--text-secondary);
-                    margin-top: 0.5rem;
-                    margin-bottom: 1.25rem;
-                    background: rgba(75, 154, 210, 0.08);
-                    padding: 0.5rem;
-                    border-left: 3px solid var(--color-blue);
-                  "
-                >
+                <p class="troubleshoot-tip">
                   💡 <strong>Exit Update Mode Tip:</strong> If the device is stuck in update mode
                   during driver installation, simply unplug the USB cable and plug it back in to
                   reboot back to normal operation.
                 </p>
 
-                <h4
-                  style="
-                    margin-top: 1.25rem;
-                    margin-bottom: 0.5rem;
-                    font-weight: 700;
-                    text-transform: uppercase;
-                    font-size: 0.95rem;
-                    color: var(--color-blue);
-                  "
-                >
-                  2. Manually Enter Firmware Update (DFU) Mode
-                </h4>
-                <p style="margin-bottom: 0.5rem">
+                <h4 class="troubleshoot-heading">2. Manually Enter Firmware Update (DFU) Mode</h4>
+                <p class="troubleshoot-lead">
                   If the software reboot fails or the device is unresponsive, you can manually
                   trigger update mode:
                 </p>
-                <ol style="margin-left: 1.25rem; margin-bottom: 0.75rem">
+                <ol class="troubleshoot-list">
                   <li>Unplug the USB cable from the AIOC.</li>
                   <li>
                     Use a paperclip or tweezers to
@@ -845,18 +755,7 @@ canonical: https://flash.na6d.com/
                   </li>
                 </ol>
 
-                <h4
-                  style="
-                    margin-top: 1.25rem;
-                    margin-bottom: 0.5rem;
-                    font-weight: 700;
-                    text-transform: uppercase;
-                    font-size: 0.95rem;
-                    color: var(--color-blue);
-                  "
-                >
-                  3. Check Browser Compatibility
-                </h4>
+                <h4 class="troubleshoot-heading">3. Check Browser Compatibility</h4>
                 <p>
                   Ensure you are using a Chromium-based browser like
                   <strong>Google Chrome</strong> or <strong>Microsoft Edge</strong>. Firefox,
@@ -933,16 +832,9 @@ canonical: https://flash.na6d.com/
             <div id="dfu-progress-container" style="display: none">
               <div
                 id="dfu-progress-status"
+                class="dfu-progress-status"
                 role="status"
                 aria-live="polite"
-                style="
-                  font-size: 0.95rem;
-                  font-weight: 700;
-                  text-transform: uppercase;
-                  margin-bottom: 0.75rem;
-                  letter-spacing: 0.05em;
-                  color: var(--text-secondary);
-                "
               ></div>
               <progress
                 id="dfu-progress"
@@ -953,13 +845,10 @@ canonical: https://flash.na6d.com/
           </div>
 
           <!-- DFU parameters (Keep collapsed details at the bottom of the card) -->
-          <div
-            class="form-section"
-            style="border-bottom: none; padding-bottom: 0; margin-bottom: 0"
-          >
+          <div class="form-section form-section--flush">
             <details id="dfu-settings-details">
               <summary>Advanced DFU Settings</summary>
-              <div class="form-row" style="margin-top: 1rem">
+              <div class="form-row details-form-row">
                 <div class="form-group">
                   <label for="dfu-xfer-size">Block size (bytes)</label>
                   <input type="number" id="dfu-xfer-size" value="1024" disabled />
@@ -987,14 +876,14 @@ canonical: https://flash.na6d.com/
       <!-- Test Panel -->
       <div id="test-panel" class="panel" role="tabpanel" aria-labelledby="tab-test">
         <!-- Browser Support Warning Banners -->
-        <div id="test-unsupported-warning" class="warning-banner" style="margin-bottom: 0" hidden>
+        <div id="test-unsupported-warning" class="warning-banner warning-banner--flush" hidden>
           Your browser does not support WebHID, Web Serial, or Web Audio API. Please use Google
           Chrome, Edge, or another Chromium-based desktop browser.
         </div>
 
         <div class="test-layout-grid">
           <!-- Card 1: PTT and Tone Transmit Card -->
-          <section class="card glass">
+          <section class="card">
             <h2 class="card-title">
               <span>TX Audio &amp; PTT</span>
               <span id="ptt-status" class="status-pill status-disconnected">Disconnected</span>
@@ -1006,21 +895,7 @@ canonical: https://flash.na6d.com/
             <!-- Connection setup -->
             <div class="form-section">
               <details id="ptt-setup-details" open>
-                <summary
-                  style="
-                    cursor: pointer;
-                    font-family: var(--font-sans);
-                    font-size: 0.85rem;
-                    font-weight: 700;
-                    text-transform: uppercase;
-                    margin-bottom: 0.75rem;
-                    user-select: none;
-                    color: var(--text-primary);
-                    outline: none;
-                  "
-                >
-                  Connection Settings
-                </summary>
+                <summary class="details-summary-compact">Connection Settings</summary>
                 <div class="form-row">
                   <div class="form-group">
                     <label for="select-ptt-mode">PTT Control Interface</label>
@@ -1057,14 +932,7 @@ canonical: https://flash.na6d.com/
                 </div>
 
                 <!-- Audio Output Device selection -->
-                <div
-                  class="form-row"
-                  style="
-                    border-top: var(--border-width-thin) dashed rgba(42, 43, 42, 0.15);
-                    padding-top: 0.75rem;
-                    margin-top: 0.5rem;
-                  "
-                >
+                <div class="form-row divider-row-top">
                   <div class="form-group">
                     <label for="select-audio-output">Select Audio Output Device (TX)</label>
                     <select id="select-audio-output">
@@ -1074,132 +942,98 @@ canonical: https://flash.na6d.com/
                 </div>
               </details>
 
-              <div class="form-row" style="margin-top: 1rem">
-                <button id="btn-connect-ptt" class="btn btn-primary" style="width: 100%">
+              <div class="form-row details-form-row">
+                <button id="btn-connect-ptt" class="btn btn-primary btn-full">
                   Connect PTT Interface
                 </button>
               </div>
             </div>
 
             <!-- Transmitter Control Trigger -->
-            <div class="form-section" style="text-align: center">
+            <div class="form-section ptt-trigger-section">
               <button id="btn-ptt-trigger" class="btn btn-ptt" disabled>PRESS TO TALK (PTT)</button>
-              <div
-                style="
-                  margin-top: 0.5rem;
-                  display: flex;
-                  justify-content: center;
-                  align-items: center;
-                  gap: 1.5rem;
-                "
-              >
+              <div class="ptt-controls-row">
                 <label class="checkbox-item" for="check-ptt-toggle">
                   <input type="checkbox" id="check-ptt-toggle" />
                   Toggle Mode (Click to lock)
                 </label>
                 <div class="ptt-source-indicator">
                   <span id="indicator-tx-dot" class="tx-active-indicator"></span>
-                  <span style="font-size: 0.85rem; letter-spacing: 0.05em">TX Active</span>
+                  <span class="ptt-tx-label">TX Active</span>
                 </div>
               </div>
-              <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.5rem">
+              <p class="ptt-hint">
                 Or press and hold the <strong>Spacebar</strong> while this page is active.
               </p>
             </div>
 
             <!-- Tone & Morse Generator -->
             <div class="form-section">
-              <h3 class="stepper-title" style="margin-bottom: 1rem">Audio Tone Generator</h3>
+              <h3 class="stepper-title section-subtitle">Audio Tone Generator</h3>
 
               <div class="form-row">
                 <div class="form-group">
                   <div class="label-wrapper">
                     <label for="slider-tone-freq">Tone Frequency (Hz)</label>
                   </div>
-                  <div style="display: flex; gap: 1rem; align-items: center; width: 100%">
+                  <div class="tone-freq-row">
                     <input
                       type="range"
                       id="slider-tone-freq"
+                      class="tone-freq-slider"
                       min="100"
                       max="3000"
                       step="50"
                       value="1000"
-                      style="flex: 1"
                     />
                     <input
                       type="number"
                       id="input-tone-freq"
+                      class="tone-freq-input"
                       min="100"
                       max="3000"
                       value="1000"
-                      style="
-                        background: #ffffff;
-                        border: var(--border-width-thin) solid var(--color-charcoal);
-                        padding: 0.5rem;
-                        font-family: var(--font-mono);
-                        font-size: 1rem;
-                        width: 100px;
-                        box-sizing: border-box;
-                      "
                     />
                   </div>
                 </div>
               </div>
 
-              <div class="form-row" style="margin-top: 0.5rem">
-                <button id="btn-send-tone" class="btn btn-secondary" style="width: 100%">
+              <div class="form-row tone-submit-row">
+                <button id="btn-send-tone" class="btn btn-secondary btn-full">
                   Start Test Tone
                 </button>
               </div>
             </div>
 
-            <div class="form-section" style="border-bottom: none; padding-bottom: 0">
-              <h3 class="stepper-title" style="margin-bottom: 1rem">
-                Morse Code Callsign Transmitter
-              </h3>
+            <div class="form-section form-section--last">
+              <h3 class="stepper-title section-subtitle">Morse Code Callsign Transmitter</h3>
 
               <div class="form-row">
-                <div class="form-group" style="flex: 2">
+                <div class="form-group morse-msg-group">
                   <label for="input-morse-msg">Callsign / Text</label>
                   <input
                     type="text"
                     id="input-morse-msg"
+                    class="mono-input"
                     value=""
                     placeholder="e.g. DE K6ABC"
-                    style="
-                      background: #ffffff;
-                      border: var(--border-width-thin) solid var(--color-charcoal);
-                      padding: 0.8rem;
-                      font-family: var(--font-mono);
-                      font-size: 1rem;
-                      width: 100%;
-                      box-sizing: border-box;
-                    "
                   />
                 </div>
-                <div class="form-group" style="flex: 1">
+                <div class="form-group morse-wpm-group">
                   <label for="input-morse-wpm">Speed (WPM)</label>
                   <input
                     type="number"
                     id="input-morse-wpm"
+                    class="mono-input"
                     value="20"
                     min="5"
                     max="40"
-                    style="
-                      background: #ffffff;
-                      border: var(--border-width-thin) solid var(--color-charcoal);
-                      padding: 0.8rem;
-                      font-family: var(--font-mono);
-                      font-size: 1rem;
-                      width: 100%;
-                      box-sizing: border-box;
-                    "
                   />
                 </div>
               </div>
 
-              <div class="form-row" style="margin-top: 1rem">
-                <button id="btn-send-morse" class="btn btn-secondary" style="width: 100%">
+              <div class="form-row details-form-row">
+                <button id="btn-send-morse" class="btn btn-secondary btn-full">
                   Transmit Morse
                 </button>
               </div>
@@ -1207,7 +1041,7 @@ canonical: https://flash.na6d.com/
           </section>
 
           <!-- Card 2: RX Audio / VU Meter Card -->
-          <section class="card glass">
+          <section class="card">
             <h2 class="card-title">
               <span>RX Audio (Squelch)</span>
               <span id="rx-status" class="status-pill status-disconnected">Disconnected</span>
@@ -1218,21 +1052,7 @@ canonical: https://flash.na6d.com/
 
             <div class="form-section">
               <details id="rx-setup-details" open>
-                <summary
-                  style="
-                    cursor: pointer;
-                    font-family: var(--font-sans);
-                    font-size: 0.85rem;
-                    font-weight: 700;
-                    text-transform: uppercase;
-                    margin-bottom: 0.75rem;
-                    user-select: none;
-                    color: var(--text-primary);
-                    outline: none;
-                  "
-                >
-                  Connection Settings
-                </summary>
+                <summary class="details-summary-compact">Connection Settings</summary>
                 <div class="form-row">
                   <div class="form-group">
                     <label for="select-audio-input">Select Audio Input Device (RX)</label>
@@ -1242,23 +1062,16 @@ canonical: https://flash.na6d.com/
                   </div>
                 </div>
               </details>
-              <div class="form-row" style="margin-top: 1rem">
-                <button id="btn-connect-rx-audio" class="btn btn-primary" style="width: 100%">
+              <div class="form-row details-form-row">
+                <button id="btn-connect-rx-audio" class="btn btn-primary btn-full">
                   Connect RX Audio
                 </button>
               </div>
             </div>
 
-            <div class="form-section" style="border-bottom: none; padding-bottom: 0">
+            <div class="form-section form-section--last">
               <div class="vu-meter-container">
-                <div
-                  style="
-                    display: flex;
-                    justify-content: space-between;
-                    font-size: 0.85rem;
-                    font-weight: 700;
-                  "
-                >
+                <div class="vu-header">
                   <span>SIGNAL STRENGTH (VU)</span>
                   <span id="text-vu-db">0%</span>
                 </div>
@@ -1270,11 +1083,8 @@ canonical: https://flash.na6d.com/
                 ></canvas>
               </div>
 
-              <div
-                class="form-row"
-                style="margin-top: 1.5rem; flex-direction: column; gap: 0.75rem"
-              >
-                <div class="form-group" style="padding-top: 0.5rem">
+              <div class="form-row rx-monitor-row">
+                <div class="form-group rx-monitor-group">
                   <label class="checkbox-item" for="check-audio-monitor">
                     <input type="checkbox" id="check-audio-monitor" />
                     Monitor Audio (Route RX to PC Speakers)
@@ -1283,88 +1093,43 @@ canonical: https://flash.na6d.com/
               </div>
 
               <!-- Hardware Squelch (Pins) Monitor -->
-              <div
-                class="form-row"
-                style="
-                  border-top: var(--border-width-thin) dashed rgba(42, 43, 42, 0.15);
-                  padding-top: 1rem;
-                  margin-top: 1.25rem;
-                  flex-direction: column;
-                  gap: 0.75rem;
-                "
-              >
-                <div
-                  style="
-                    display: flex;
-                    justify-content: space-between;
-                    align-items: center;
-                    width: 100%;
-                  "
-                >
-                  <span
-                    style="
-                      font-family: var(--font-sans);
-                      font-size: 0.85rem;
-                      font-weight: 700;
-                      text-transform: uppercase;
-                      letter-spacing: 0.05em;
-                      color: var(--text-primary);
-                    "
-                    >Squelch (COS) Pins</span
-                  >
-                  <span
-                    id="pins-monitor-source"
-                    class="status-pill status-disconnected"
-                    style="font-size: 0.75rem; padding: 0.2rem 0.5rem"
+              <div class="form-row cos-pins-section">
+                <div class="cos-pins-header">
+                  <span class="cos-pins-title">Squelch (COS) Pins</span>
+                  <span id="pins-monitor-source" class="status-pill status-disconnected cos-pins-pill"
                     >Off</span
                   >
                 </div>
 
                 <!-- Connect/Disconnect button -->
-                <div id="pins-monitor-action" style="width: 100%">
-                  <button
-                    id="btn-connect-pins-hid"
-                    class="btn btn-secondary"
-                    style="
-                      width: 100%;
-                      font-size: 0.85rem;
-                      padding: 0.5rem 1rem;
-                      box-shadow: 2px 2px 0px var(--color-charcoal);
-                    "
-                  >
+                <div id="pins-monitor-action" class="cos-pins-action">
+                  <button id="btn-connect-pins-hid" class="btn btn-secondary cos-pins-btn">
                     Connect HID Monitor
                   </button>
                 </div>
 
-                <div
-                  id="pins-monitor-hid"
-                  style="display: none; gap: 0.5rem; justify-content: flex-start; width: 100%"
-                >
+                <div id="pins-monitor-hid" class="cos-pins-list" style="display: none">
                   <span
                     id="pin-hid-gpio1"
-                    class="pin-indicator"
-                    style="width: 65px"
+                    class="pin-indicator pin-indicator--fixed"
                     title="GPIO1 (Pin 11): Unused by default on the AIOC interface."
                     >GPIO1</span
                   >
                   <span
                     id="pin-hid-gpio2"
-                    class="pin-indicator"
-                    style="width: 65px"
+                    class="pin-indicator pin-indicator--fixed"
                     title="GPIO2 (Pin 12): Unused by default on the AIOC interface."
                     >GPIO2</span
                   >
                   <span
                     id="pin-hid-gpio3"
-                    class="pin-indicator"
-                    style="width: 65px"
+                    class="pin-indicator pin-indicator--fixed"
                     title="GPIO3 (Pin 13 / PTT): Mapped by the AIOC to the physical PTT keying line. Driven as an output to key the transmitter."
                     >GPIO3</span
                   >
                   <span
                     id="pin-hid-gpio4"
-                    class="pin-indicator"
-                    style="width: 65px"
+                    class="pin-indicator pin-indicator--fixed"
                     title="GPIO4 (COS / Squelch): Mapped by the AIOC firmware to report Virtual Carrier Operated Squelch (VCOS) status. Active (green) when squelch is open."
                     >GPIO4</span
                   >
@@ -1374,7 +1139,7 @@ canonical: https://flash.na6d.com/
           </section>
 
           <!-- Card 3: Serial Console Card -->
-          <section class="card glass grid-span-2" style="display: flex; flex-direction: column">
+          <section class="card grid-span-2 serial-card">
             <h2 class="card-title">
               <span>Serial Console</span>
               <span id="serial-console-status" class="status-pill status-disconnected"
@@ -1387,7 +1152,7 @@ canonical: https://flash.na6d.com/
 
             <div class="form-section">
               <div class="form-row">
-                <div class="form-group" style="flex: 2">
+                <div class="form-group serial-baud-group">
                   <label for="select-serial-baud">Baud Rate</label>
                   <select id="select-serial-baud">
                     <option value="115200">115200 (AIOC Default)</option>
@@ -1397,15 +1162,8 @@ canonical: https://flash.na6d.com/
                     <option value="57600">57600</option>
                   </select>
                 </div>
-                <div
-                  class="form-group"
-                  style="flex: 1; justify-content: flex-end; padding-bottom: 2px"
-                >
-                  <button
-                    id="btn-connect-serial-console"
-                    class="btn btn-primary"
-                    style="width: 100%"
-                  >
+                <div class="form-group serial-connect-group">
+                  <button id="btn-connect-serial-console" class="btn btn-primary btn-full">
                     Connect Console
                   </button>
                 </div>
@@ -1413,79 +1171,38 @@ canonical: https://flash.na6d.com/
             </div>
 
             <!-- Terminal Window & Input -->
-            <div style="display: flex; flex-direction: column; gap: 0.75rem">
-              <div style="display: flex; justify-content: space-between; align-items: center">
-                <span style="font-size: 0.85rem; font-weight: 700; text-transform: uppercase"
-                  >Console Output</span
-                >
-                <button
-                  id="btn-clear-console"
-                  class="btn btn-secondary"
-                  style="
-                    padding: 0.4rem 0.8rem;
-                    font-size: 0.8rem;
-                    box-shadow: 2px 2px 0px var(--color-charcoal);
-                  "
-                >
-                  Clear
-                </button>
+            <div class="serial-console-body">
+              <div class="serial-console-header">
+                <span class="serial-console-title">Console Output</span>
+                <button id="btn-clear-console" class="btn btn-secondary btn-compact">Clear</button>
               </div>
-              <div
-                id="serial-terminal"
-                class="terminal-window"
-                style="height: 350px; margin-bottom: 0"
-              >
+              <div id="serial-terminal" class="terminal-window serial-terminal-box">
                 --- Serial Terminal Disconnected ---
               </div>
 
-              <div
-                style="
-                  border-top: var(--border-width-thin) dashed rgba(42, 43, 42, 0.15);
-                  padding-top: 1rem;
-                  display: flex;
-                  flex-direction: column;
-                  gap: 0.75rem;
-                "
-              >
-                <div class="form-row" style="margin-bottom: 0">
-                  <div class="form-group" style="flex: 1; position: relative">
-                    <label for="input-serial-cmd" style="display: none">Send Command</label>
-                    <div style="display: flex; gap: 0.75rem; width: 100%">
+              <div class="serial-cmd-section">
+                <div class="form-row serial-cmd-row">
+                  <div class="form-group serial-cmd-group">
+                    <label for="input-serial-cmd" class="sr-only">Send Command</label>
+                    <div class="serial-cmd-input-row">
                       <input
                         type="text"
                         id="input-serial-cmd"
+                        class="serial-cmd-input"
                         placeholder="Type serial command here..."
                         disabled
-                        style="
-                          background: #ffffff;
-                          border: var(--border-width-thick) solid var(--color-charcoal);
-                          padding: 0.8rem;
-                          font-family: var(--font-mono);
-                          font-size: 0.95rem;
-                          flex: 1;
-                          box-sizing: border-box;
-                          box-shadow: 3px 3px 0 var(--color-charcoal);
-                        "
                       />
                       <button
                         id="btn-send-serial-cmd"
-                        class="btn btn-primary"
+                        class="btn btn-primary serial-cmd-btn"
                         disabled
-                        style="width: 100px"
                       >
                         Send
                       </button>
                     </div>
                   </div>
                 </div>
-                <div
-                  style="
-                    display: flex;
-                    gap: 1.5rem;
-                    font-size: 0.85rem;
-                    color: var(--text-secondary);
-                  "
-                >
+                <div class="serial-eol-row">
                   <label class="checkbox-item" for="check-send-cr">
                     <input type="checkbox" id="check-send-cr" checked />
                     Append CR (\r)

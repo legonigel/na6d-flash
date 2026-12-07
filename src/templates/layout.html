@@ -410,7 +410,6 @@
         border-radius: 0px;
         padding: 2rem;
         box-shadow: 6px 6px 0px var(--color-charcoal);
-        transition: var(--transition-normal);
       }
 
       .card-title {
@@ -467,8 +466,8 @@
       }
 
       .stepper-step {
-        border: var(--border-width-thin) solid var(--color-charcoal);
-        background: var(--bg-card);
+        border: 1px solid rgba(42, 43, 42, 0.18);
+        background: #fffdf9;
         padding: 1.5rem;
         margin-bottom: 1.5rem;
         transition: opacity var(--transition-normal);
@@ -614,8 +613,8 @@
       }
 
       .device-info-box {
-        background: rgba(255, 248, 231, 0.5);
-        border: var(--border-width-thin) solid var(--color-charcoal);
+        background: rgba(255, 248, 231, 0.55);
+        border: 1px solid rgba(42, 43, 42, 0.22);
         border-radius: 0px;
         padding: 1.25rem;
         font-family: var(--font-mono);
@@ -624,7 +623,6 @@
         color: var(--text-primary);
         white-space: pre-wrap;
         margin-bottom: 2rem;
-        box-shadow: 3px 3px 0px var(--color-charcoal);
       }
 
       .form-section {
@@ -731,16 +729,13 @@
         </div>
         <p class="footer-copyright">
           &copy; 2025-2026 Nigel Armstrong. All rights reserved.
-          <span
-            class="footer-version"
-            style="display: block; opacity: 0.5; font-size: 0.85rem; margin-top: 0.25rem"
-          >
+          <span class="footer-version">
             Version:
             <a
               href="https://github.com/legonigel/na6d-flash/commit/%%COMMIT_HASH%%"
               target="_blank"
               rel="noopener noreferrer"
-              style="color: inherit; text-decoration: underline"
+              class="footer-version-link"
               >%%COMMIT_HASH%%</a
             >
           </span>
