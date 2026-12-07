@@ -1,8 +1,7 @@
 // OpenTNC Web Flasher Logic
 // Supports RP2040 / RP2350 UF2 flashing (Web Serial bootloader trigger + File System Access API / download fallback)
 // and BlackPill STM32 WebUSB DFU flashing.
-
-const OPENTNC_USB_FILTERS = [{ usbVendorId: 0x1209, usbProductId: 0xae6e }];
+/* global OpenTncSerialClient */
 
 const UF2_MAGIC_START0 = 0x0a324655;
 const UF2_MAGIC_START1 = 0x9e5d5157;
@@ -149,10 +148,6 @@ function setBusy(busy) {
   const hasBp = Boolean(blackpillDfuDevice);
   if (flashBp) flashBp.disabled = busy || !hasBp;
   if (leaveBp) leaveBp.disabled = busy || !hasBp;
-}
-
-function sleep(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 function inspectUf2Buffer(buffer) {
@@ -425,70 +420,6 @@ function updateBoardUI() {
   }
 }
 
-function createSerialMonitor(reader) {
-  const decoder = new TextDecoder();
-  let rxBuffer = '';
-  let notifyWaiter = null;
-  let closed = false;
-
-  const loopPromise = (async () => {
-    try {
-      while (!closed) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        if (value) {
-          rxBuffer += decoder.decode(value, { stream: true });
-          if (rxBuffer.length > 8192) {
-            rxBuffer = rxBuffer.slice(-2048);
-          }
-          if (notifyWaiter) notifyWaiter();
-        }
-      }
-    } catch {
-      // Expected when reader is cancelled or port disconnects
-    }
-  })();
-
-  return {
-    async waitFor(pattern, timeoutMs) {
-      if (rxBuffer.includes(pattern)) {
-        const idx = rxBuffer.indexOf(pattern);
-        rxBuffer = rxBuffer.slice(idx + pattern.length);
-        return true;
-      }
-      return new Promise((resolve) => {
-        const timer = setTimeout(() => {
-          notifyWaiter = null;
-          resolve(false);
-        }, timeoutMs);
-
-        notifyWaiter = () => {
-          if (rxBuffer.includes(pattern)) {
-            clearTimeout(timer);
-            notifyWaiter = null;
-            const idx = rxBuffer.indexOf(pattern);
-            rxBuffer = rxBuffer.slice(idx + pattern.length);
-            resolve(true);
-          }
-        };
-      });
-    },
-    clearBuffer() {
-      rxBuffer = '';
-    },
-    async stop() {
-      closed = true;
-      notifyWaiter = null;
-      try {
-        await reader.cancel();
-      } catch {
-        // Ignore
-      }
-      await loopPromise;
-    },
-  };
-}
-
 async function rebootOpenTncIntoBootloader() {
   if (isBusy) return;
   hideAlert();
@@ -497,77 +428,34 @@ async function rebootOpenTncIntoBootloader() {
     return;
   }
 
-  let port = null;
-  let reader = null;
-  let writer = null;
-  let monitor = null;
+  // If the configurator tab currently holds an open serial connection, disconnect it first
+  if (typeof window.disconnectOpenTncConfig === 'function') {
+    await window.disconnectOpenTncConfig();
+  }
+
+  const client = new OpenTncSerialClient();
 
   try {
     setBusy(true);
-    port = await navigator.serial.requestPort({ filters: OPENTNC_USB_FILTERS });
-    await port.open({ baudRate: 115200 });
-
-    if (!port.readable || !port.writable) {
-      throw new Error('Serial port streams are unavailable.');
-    }
+    await client.connect();
 
     setStatusPill('Rebooting...', 'ready');
     setProgress(20, 'Connecting to OpenTNC...');
 
-    writer = port.writable.getWriter();
-    reader = port.readable.getReader();
-    monitor = createSerialMonitor(reader);
-
-    const writeBytes = async (bytes) => {
-      await writer.write(new Uint8Array(bytes));
-    };
-    const writeText = async (text) => {
-      await writer.write(new TextEncoder().encode(text));
-    };
-
-    // 1. Exit KISS mode (\xC0\xFF\xC0) and Converse mode (\x03)
-    await writeBytes([0xc0, 0xff, 0xc0]);
-    await sleep(80);
-    await writeBytes([0x03]);
-    await sleep(80);
-
-    // 2. Clear partial line (\x18) and wait for cmd:
-    monitor.clearBuffer();
-    await writeBytes([0x18]);
-    let gotPrompt = await monitor.waitFor('cmd:', 1500);
-
-    // If not at cmd:, attempt timed escape from Transparent mode
-    if (!gotPrompt) {
+    await client.enterCommandMode(() => {
       setProgress(35, 'Waiting for OpenTNC command prompt...');
-      await sleep(1150);
-      await writeBytes([0x03, 0x03, 0x03]);
-      await sleep(1150);
-      monitor.clearBuffer();
-      await writeBytes([0x18]);
-      gotPrompt = await monitor.waitFor('cmd:', 2000);
-    }
+    });
 
-    if (!gotPrompt) {
-      throw new Error(
-        'OpenTNC did not respond with a command prompt. Unplug USB and hold BOOTSEL while plugging back in.'
-      );
-    }
-
-    // 3. Enter expert mode (required for bootloader command)
+    // Enter expert mode (required for bootloader command)
     setProgress(60, 'Preparing bootloader transition...');
-    await writeText('mode expert\r');
-    const gotExpert = await monitor.waitFor('cmd:', 2000);
-    if (!gotExpert) {
-      throw new Error('Timed out waiting for OpenTNC command confirmation.');
-    }
+    await client.sendCommand('mode expert', { timeoutMs: 2000 });
 
-    // 4. Trigger bootloader (plugh!)
+    // Trigger bootloader (plugh!)
     setProgress(85, 'Rebooting OpenTNC into bootloader mode...');
-    await writeText('plugh!\r');
-    const gotBootConfirm = await monitor.waitFor('Returning to the wellhouse.', 2000);
-    if (!gotBootConfirm) {
-      throw new Error('OpenTNC did not confirm bootloader entry.');
-    }
+    await client.sendCommand('plugh!', {
+      waitFor: 'Returning to the wellhouse.',
+      timeoutMs: 2000,
+    });
 
     setProgress(100, 'OpenTNC is rebooting into bootloader mode!');
     setStatusPill('Bootloader Mode', 'connected');
@@ -583,24 +471,7 @@ async function rebootOpenTncIntoBootloader() {
       setStatusPill('Ready', 'ready');
     }
   } finally {
-    if (monitor) {
-      await monitor.stop();
-    }
-    try {
-      if (reader) reader.releaseLock();
-    } catch {
-      // Ignore cleanup errors on expected USB disconnect
-    }
-    try {
-      if (writer) writer.releaseLock();
-    } catch {
-      // Ignore cleanup errors
-    }
-    try {
-      if (port) await port.close();
-    } catch {
-      // Ignore cleanup errors on expected USB disconnect
-    }
+    await client.disconnect();
     setBusy(false);
   }
 }
@@ -961,6 +832,26 @@ async function loadOpenTncManifest() {
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
+  // Tab switching
+  const tabButtons = document.querySelectorAll('.tab-nav .tab-btn');
+  const tabPanels = document.querySelectorAll('.layout-grid .panel');
+  const activateTab = (tabId) => {
+    tabButtons.forEach((btn) => {
+      const isMatch = btn.dataset.tab === tabId;
+      btn.classList.toggle('active', isMatch);
+      btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+    });
+    tabPanels.forEach((panel) => {
+      panel.classList.toggle('active', panel.id === tabId);
+    });
+  };
+  tabButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activateTab(btn.dataset.tab);
+      trackPostHog('opentnc_tab_switch', { tab: btn.dataset.tab });
+    });
+  });
+
   // Board selection
   document.querySelectorAll('.board-card').forEach((btn) => {
     btn.addEventListener('click', async () => {

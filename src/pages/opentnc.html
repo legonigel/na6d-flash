@@ -16,22 +16,24 @@ canonical: https://flash.na6d.com/opentnc
 
   <!-- Main App Logic -->
   <script src="shared.js" defer></script>
+  <script src="opentnc-serial.js" defer></script>
+  <script src="opentnc-config.js" defer></script>
   <script src="opentnc.js" defer></script>
 </template>
 
 <template id="content">
   <!-- Page Title Section -->
   <div class="page-title-section">
-    <h1 class="page-title">OpenTNC Web Flasher</h1>
+    <h1 class="page-title">OpenTNC Web Flasher &amp; Configurator</h1>
     <p class="page-subtitle">
-      Update firmware on your NA6D OpenTNC and compatible hardware.
+      Configure settings and update firmware on your NA6D OpenTNC and compatible hardware.
       <a href="https://gitlab.com/davidplatt/opentnc" target="_blank" rel="noopener noreferrer"
         >View OpenTNC on GitLab ↗</a
       >
     </p>
   </div>
 
-  <!-- Tab navigation (structured for future Configure OpenTNC tab) -->
+  <!-- Tab navigation -->
   <div class="tab-nav" role="tablist" aria-label="OpenTNC Utility Tabs">
     <button
       class="tab-btn active"
@@ -42,6 +44,16 @@ canonical: https://flash.na6d.com/opentnc
       id="tab-opentnc-flash"
     >
       Update Firmware
+    </button>
+    <button
+      class="tab-btn"
+      role="tab"
+      aria-selected="false"
+      aria-controls="opentnc-config-panel"
+      data-tab="opentnc-config-panel"
+      id="tab-opentnc-config"
+    >
+      Configure OpenTNC
     </button>
   </div>
 
@@ -55,11 +67,7 @@ canonical: https://flash.na6d.com/opentnc
         aria-labelledby="tab-opentnc-flash"
       >
         <!-- BlackPill WebUSB Warning (shown only when BlackPill is selected in unsupported browsers) -->
-        <div
-          id="opentnc-dfu-browser-warning"
-          class="warning-banner warning-banner--flush"
-          hidden
-        >
+        <div id="opentnc-dfu-browser-warning" class="warning-banner warning-banner--flush" hidden>
           Your browser does not support WebUSB. BlackPill DFU flashing requires Google Chrome,
           Microsoft Edge, or another Chromium-based browser on desktop or Android (Brave users may
           need to disable Shields).
@@ -98,9 +106,7 @@ canonical: https://flash.na6d.com/opentnc
 
             <!-- Other Supported Hardware -->
             <details id="opentnc-other-boards" class="details-form-row">
-              <summary>
-                See more supported hardware (Pico, Pico 2, KF7PSM, BlackPill)
-              </summary>
+              <summary>See more supported hardware (Pico, Pico 2, KF7PSM, BlackPill)</summary>
               <div class="board-grid">
                 <button type="button" class="board-card" data-board="pico" aria-pressed="false">
                   <div>
@@ -298,11 +304,7 @@ canonical: https://flash.na6d.com/opentnc
                 </div>
               </div>
 
-              <div
-                id="uf2-fallback-note"
-                class="device-info-box opentnc-fallback-box"
-                hidden
-              >
+              <div id="uf2-fallback-note" class="device-info-box opentnc-fallback-box" hidden>
                 Your browser does not support direct drive writing. Click
                 <strong>Download .uf2 File</strong> above, then drag and drop the downloaded file
                 onto your <code>RPI-RP2</code> or <code>RP2350</code> USB drive.
@@ -342,7 +344,11 @@ canonical: https://flash.na6d.com/opentnc
             </div>
 
             <!-- Progress Section -->
-            <div id="opentnc-progress-container" class="opentnc-progress-container" style="display: none">
+            <div
+              id="opentnc-progress-container"
+              class="opentnc-progress-container"
+              style="display: none"
+            >
               <div
                 id="opentnc-progress-status"
                 class="dfu-progress-status"
@@ -356,6 +362,572 @@ canonical: https://flash.na6d.com/opentnc
                 max="100"
               ></progress>
             </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Configure OpenTNC Panel -->
+      <div
+        id="opentnc-config-panel"
+        class="panel"
+        role="tabpanel"
+        aria-labelledby="tab-opentnc-config"
+      >
+        <div id="opentnc-serial-warning" class="warning-banner warning-banner--flush" hidden>
+          Your browser does not support Web Serial. OpenTNC configuration requires Google Chrome,
+          Microsoft Edge, or another Chromium-based desktop browser.
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">
+            <span>OpenTNC Configuration</span>
+            <span
+              id="opentnc-cfg-status"
+              class="status-pill status-disconnected"
+              role="status"
+              aria-live="polite"
+              >Disconnected</span
+            >
+          </h2>
+
+          <div
+            id="opentnc-cfg-alert"
+            class="alert-box"
+            role="alert"
+            aria-live="assertive"
+            hidden
+          ></div>
+
+          <div class="form-section">
+            <div class="form-row">
+              <div class="form-group">
+                <button id="btn-cfg-connect" class="btn btn-primary" type="button">
+                  Connect OpenTNC
+                </button>
+              </div>
+              <div class="form-group" id="cfg-disconnect-group" hidden>
+                <button id="btn-cfg-disconnect" class="btn btn-secondary" type="button">
+                  Disconnect
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Presets -->
+          <div class="form-section presets-section">
+            <div class="form-section-title presets-heading">
+              Quick Presets (Populates fields below)
+            </div>
+            <div class="preset-row preset-row--flush">
+              <button id="cfg-preset-kiss" class="btn-preset" type="button" disabled>
+                Generic KISS TNC (1200)
+              </button>
+              <button id="cfg-preset-packet" class="btn-preset" type="button" disabled>
+                Connected Packet / BBS
+              </button>
+              <button id="cfg-preset-aprs-digi" class="btn-preset" type="button" disabled>
+                APRS Digipeater
+              </button>
+              <button id="cfg-preset-g3ruh" class="btn-preset" type="button" disabled>
+                9600-Baud G3RUH
+              </button>
+            </div>
+            <div
+              id="opentnc-cfg-preset-alert"
+              class="alert-box details-form-row"
+              role="status"
+              aria-live="polite"
+              hidden
+            ></div>
+          </div>
+
+          <!-- Station & Operating Mode -->
+          <details class="details-spaced-top" open>
+            <summary class="form-section-title details-summary-flush">
+              Station &amp; Operating Mode
+            </summary>
+            <div class="details-content">
+              <div class="form-row">
+                <div class="form-group">
+                  <div class="label-wrapper">
+                    <label for="cfg-mycall">Station Callsign (MYCALL)</label>
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-mycall"
+                        aria-label="More information about MYCALL"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-mycall" class="tooltip-text" role="tooltip"
+                        >Your amateur radio callsign with optional SSID (e.g. NA6D or NA6D-1). Must
+                        be set before transmitting.</span
+                      >
+                    </span>
+                  </div>
+                  <input
+                    type="text"
+                    id="cfg-mycall"
+                    placeholder="e.g. NA6D-1"
+                    maxlength="9"
+                    disabled
+                  />
+                </div>
+                <div class="form-group">
+                  <div class="label-wrapper">
+                    <label for="cfg-unproto">Unproto Destination (UNPROTO)</label>
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-unproto"
+                        aria-label="More information about UNPROTO"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-unproto" class="tooltip-text" role="tooltip"
+                        >Destination callsign for unproto/UI frames (default: CQ, or APRS for APRS
+                        operation).</span
+                      >
+                    </span>
+                  </div>
+                  <input type="text" id="cfg-unproto" placeholder="CQ" maxlength="9" disabled />
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <div class="label-wrapper">
+                    <label for="cfg-kiss">KISS Startup Mode (KISS)</label>
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-kiss"
+                        aria-label="More information about KISS mode"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-kiss" class="tooltip-text" role="tooltip"
+                        >Off: boots to command prompt. Auto: boots directly into KISS mode for APRS
+                        / Direwolf / Winlink software.</span
+                      >
+                    </span>
+                  </div>
+                  <select id="cfg-kiss" disabled>
+                    <option value="off">Off (Command Prompt on Boot)</option>
+                    <option value="auto">Auto (Enter KISS Mode on Boot)</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <div class="label-wrapper">
+                    <label for="cfg-aprsdigipeatmode">APRS Digipeater Mode</label>
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-aprsdigi"
+                        aria-label="More information about APRS Digipeater Mode"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-aprsdigi" class="tooltip-text" role="tooltip"
+                        >New-N paradigm APRS fill-in or wide-area digipeating
+                        (APRSDigipeatmode).</span
+                      >
+                    </span>
+                  </div>
+                  <select id="cfg-aprsdigipeatmode" disabled>
+                    <option value="Off">Off</option>
+                    <option value="WIDE1-1">WIDE1-1 (Fill-in)</option>
+                    <option value="WIDE2-1">WIDE2-1</option>
+                    <option value="WIDE2-2">WIDE2-2</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="checkbox-item" for="cfg-conok">
+                    <input type="checkbox" id="cfg-conok" disabled />
+                    Allow Inbound Connections (CONOK)
+                  </label>
+                </div>
+                <div class="form-group">
+                  <label class="checkbox-item" for="cfg-digipeat">
+                    <input type="checkbox" id="cfg-digipeat" disabled />
+                    Enable AX.25 Digipeating (DIGIPEAT)
+                  </label>
+                </div>
+                <div class="form-group">
+                  <label class="checkbox-item" for="cfg-monitor">
+                    <input type="checkbox" id="cfg-monitor" disabled />
+                    Packet Monitor (MONITOR)
+                  </label>
+                </div>
+              </div>
+            </div>
+          </details>
+
+          <!-- Radio & Timing -->
+          <details class="details-spaced-top">
+            <summary class="form-section-title details-summary-flush">
+              Radio &amp; Timing (PTT / CSMA)
+            </summary>
+            <div class="details-content">
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="cfg-txdelay">TX Delay (× 10 ms, 0–120)</label>
+                  <input type="number" id="cfg-txdelay" min="0" max="120" disabled />
+                </div>
+                <div class="form-group">
+                  <label for="cfg-txtail">TX Tail (× 10 ms, 0–120)</label>
+                  <input type="number" id="cfg-txtail" min="0" max="120" disabled />
+                </div>
+                <div class="form-group">
+                  <label for="cfg-persist">P-Persist (0–255)</label>
+                  <input type="number" id="cfg-persist" min="0" max="255" disabled />
+                </div>
+                <div class="form-group">
+                  <label for="cfg-slottime">Slot Time (× 10 ms, 0–255)</label>
+                  <input type="number" id="cfg-slottime" min="0" max="255" disabled />
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="cfg-carrierdetect">Carrier Detect Method</label>
+                  <select id="cfg-carrierdetect" disabled>
+                    <option value="Hdlc">HDLC (Valid Packet Sync)</option>
+                    <option value="Audio">Audio Level</option>
+                    <option value="Squelch">Hardware Squelch Pin</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="cfg-audiocarrier">Audio Carrier Threshold (0–32767)</label>
+                  <input type="number" id="cfg-audiocarrier" min="0" max="32767" disabled />
+                </div>
+              </div>
+            </div>
+          </details>
+
+          <!-- Modem & Baud Rate -->
+          <details class="details-spaced-top">
+            <summary class="form-section-title details-summary-flush">
+              Modem &amp; Baud Rate
+            </summary>
+            <div class="details-content">
+              <div class="form-row">
+                <div class="form-group" id="cfg-g3ruh-baud-group">
+                  <label for="cfg-baud">Radio Baud Rate (BAUD)</label>
+                  <select id="cfg-baud" disabled>
+                    <option value="1200">1200 baud (Bell 202 AFSK)</option>
+                    <option value="9600">9600 baud (G3RUH)</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="cfg-modulator">Modulator</label>
+                  <select id="cfg-modulator" disabled>
+                    <option value="0">0 — PWM</option>
+                    <option value="1">1 — Delta-Sigma</option>
+                    <option value="2">2 — G3RUH PWM</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="cfg-demodulator">Demodulator</label>
+                  <select id="cfg-demodulator" disabled>
+                    <option value="0">0 — Goertzel</option>
+                    <option value="1">1 — Zero-Crossing Counter</option>
+                    <option value="2">2 — Zero-Crossing Time</option>
+                    <option value="3">3 — Direct Sign</option>
+                    <option value="4">4 — Biquad Filter</option>
+                    <option value="5">5 — G3RUH</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-row" id="cfg-g3ruh-pulse-row">
+                <div class="form-group" id="cfg-g3ruh-pulse-group">
+                  <label for="cfg-pulse">G3RUH Pulse Shape</label>
+                  <select id="cfg-pulse" disabled>
+                    <option value="sinc">Sinc</option>
+                    <option value="rc50">Raised Cosine 0.50 (rc50)</option>
+                    <option value="rc90">Raised Cosine 0.90 (rc90)</option>
+                    <option value="rc95">Raised Cosine 0.95 (rc95)</option>
+                  </select>
+                </div>
+                <div class="form-group" id="cfg-g3ruh-txeq-mode-group">
+                  <label for="cfg-txeq-mode">TX Pre-Equalization (TXEQ)</label>
+                  <select id="cfg-txeq-mode" disabled>
+                    <option value="Flat">Flat</option>
+                    <option value="Leading">Leading</option>
+                    <option value="Noshift">Noshift</option>
+                    <option value="Trailing">Trailing</option>
+                  </select>
+                </div>
+                <div class="form-group" id="cfg-g3ruh-txeq-freq-group">
+                  <label for="cfg-txeq-freq">TXEQ Frequency (2400–10000 Hz)</label>
+                  <input type="number" id="cfg-txeq-freq" min="2400" max="10000" disabled />
+                </div>
+                <div class="form-group" id="cfg-g3ruh-txeq-gain-group">
+                  <label for="cfg-txeq-gain">TXEQ Gain (-100 to +100 cB)</label>
+                  <input type="number" id="cfg-txeq-gain" min="-100" max="100" disabled />
+                </div>
+              </div>
+            </div>
+          </details>
+
+          <!-- AX.25, FX.25 & Compression -->
+          <details class="details-spaced-top">
+            <summary class="form-section-title details-summary-flush">
+              AX.25, FX.25 &amp; Compression
+            </summary>
+            <div class="details-content">
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="cfg-ax25version">AX.25 Version</label>
+                  <select id="cfg-ax25version" disabled>
+                    <option value="2.0">2.0</option>
+                    <option value="2.2">2.2</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="cfg-paclen">PACLEN (32–256 bytes)</label>
+                  <input type="number" id="cfg-paclen" min="32" max="256" disabled />
+                </div>
+                <div class="form-group">
+                  <label for="cfg-maxframe">MAXFRAME (1–4)</label>
+                  <input type="number" id="cfg-maxframe" min="1" max="4" disabled />
+                </div>
+                <div class="form-group">
+                  <label for="cfg-maxxframe">MAXXFRAME (1–7)</label>
+                  <input type="number" id="cfg-maxxframe" min="1" max="7" disabled />
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="cfg-frack">FRACK (1–15 s)</label>
+                  <input type="number" id="cfg-frack" min="1" max="15" disabled />
+                </div>
+                <div class="form-group">
+                  <label for="cfg-resptime">RESPTIME (1–20 × 100 ms)</label>
+                  <input type="number" id="cfg-resptime" min="1" max="20" disabled />
+                </div>
+                <div class="form-group">
+                  <label for="cfg-retry">RETRY (1–20)</label>
+                  <input type="number" id="cfg-retry" min="1" max="20" disabled />
+                </div>
+                <div class="form-group">
+                  <label for="cfg-check">CHECK (0–250 × 10 s)</label>
+                  <input type="number" id="cfg-check" min="0" max="250" disabled />
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="cfg-fx25encoding">FX.25 Encoding</label>
+                  <select id="cfg-fx25encoding" disabled>
+                    <option value="Off">Off</option>
+                    <option value="Automatic">Automatic</option>
+                    <option value="MInimum">Minimum</option>
+                    <option value="MAximum">Maximum</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="cfg-fx25connection">FX.25 Connection Mode</label>
+                  <select id="cfg-fx25connection" disabled>
+                    <option value="OFf">Off</option>
+                    <option value="Responsive">Responsive</option>
+                    <option value="OPportunistic">Opportunistic</option>
+                    <option value="ON">On</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="cfg-compression-mode">Zlib Compression</label>
+                  <select id="cfg-compression-mode" disabled>
+                    <option value="Off">Off</option>
+                    <option value="Auto">Auto</option>
+                    <option value="Force">Force</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="cfg-compression-txwin">TX Window Bits (9–15)</label>
+                  <input type="number" id="cfg-compression-txwin" min="9" max="15" disabled />
+                </div>
+                <div class="form-group">
+                  <label for="cfg-compression-rxwin">RX Window Bits (9–15)</label>
+                  <input type="number" id="cfg-compression-rxwin" min="9" max="15" disabled />
+                </div>
+              </div>
+            </div>
+          </details>
+
+          <!-- Advanced / Expert & Bridging -->
+          <details class="details-spaced-top">
+            <summary class="form-section-title details-summary-flush">
+              Advanced / Expert &amp; Bridging
+            </summary>
+            <div class="details-content">
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="cfg-mode">Console Mode (MODE)</label>
+                  <select id="cfg-mode" disabled>
+                    <option value="Normal">Normal</option>
+                    <option value="Expert">Expert</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="cfg-ekiss">Extended KISS (EKISS)</label>
+                  <select id="cfg-ekiss" disabled>
+                    <option value="Off">Off</option>
+                    <option value="Partial">Partial</option>
+                    <option value="All">All</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="cfg-damask">DAMASK Scheduling</label>
+                  <select id="cfg-damask" disabled>
+                    <option value="Off">Off</option>
+                    <option value="Roundrobin">Roundrobin</option>
+                    <option value="Priority">Priority</option>
+                    <option value="Keepalive">Keepalive</option>
+                    <option value="Force">Force</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="cfg-bridge-mode">Protocol Bridge (BRIDGE)</label>
+                  <select id="cfg-bridge-mode" disabled>
+                    <option value="Off">Off</option>
+                    <option value="V2.2">V2.2</option>
+                    <option value="All">All</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="cfg-bridge-call">Bridge Callsign</label>
+                  <input type="text" id="cfg-bridge-call" maxlength="9" disabled />
+                </div>
+                <div class="form-group">
+                  <label for="cfg-bridge-host">Host Callsign</label>
+                  <input type="text" id="cfg-bridge-host" maxlength="9" disabled />
+                </div>
+                <div class="form-group">
+                  <label for="cfg-echocall">Echoback Callsign (ECHOCALL)</label>
+                  <input type="text" id="cfg-echocall" maxlength="9" disabled />
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="cfg-txlatency">TX Latency (0–1000 ms)</label>
+                  <input type="number" id="cfg-txlatency" min="0" max="1000" disabled />
+                </div>
+                <div class="form-group">
+                  <label for="cfg-outpost">Outpost Delay (0–10000 ms)</label>
+                  <input type="number" id="cfg-outpost" min="0" max="10000" disabled />
+                </div>
+                <div class="form-group">
+                  <label for="cfg-syncs">Initial Syncs (1–60)</label>
+                  <input type="number" id="cfg-syncs" min="1" max="60" disabled />
+                </div>
+                <div class="form-group">
+                  <label for="cfg-conmode">Converse Mode (CONMODE)</label>
+                  <select id="cfg-conmode" disabled>
+                    <option value="convers">convers</option>
+                    <option value="trans">trans</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="cfg-pactime-mode">PACTIME Mode</label>
+                  <select id="cfg-pactime-mode" disabled>
+                    <option value="after">after</option>
+                    <option value="every">every</option>
+                    <option value="sendpac">sendpac</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="cfg-pactime-val">PACTIME Value (× 100 ms)</label>
+                  <input type="number" id="cfg-pactime-val" min="0" max="255" disabled />
+                </div>
+                <div class="form-group">
+                  <label class="checkbox-item" for="cfg-cpactime">
+                    <input type="checkbox" id="cfg-cpactime" disabled />
+                    CPACTIME
+                  </label>
+                </div>
+                <div class="form-group">
+                  <label class="checkbox-item" for="cfg-fastpoll">
+                    <input type="checkbox" id="cfg-fastpoll" disabled />
+                    FASTPOLL
+                  </label>
+                </div>
+                <div class="form-group">
+                  <label class="checkbox-item" for="cfg-bkondel">
+                    <input type="checkbox" id="cfg-bkondel" disabled />
+                    BKONDEL
+                  </label>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="cfg-sendpac">SENDPAC Char (hex/dec)</label>
+                  <input type="text" id="cfg-sendpac" placeholder="0x0D" disabled />
+                </div>
+                <div class="form-group">
+                  <label for="cfg-canline">CANLINE Char (hex/dec)</label>
+                  <input type="text" id="cfg-canline" placeholder="0x18" disabled />
+                </div>
+                <div class="form-group">
+                  <label for="cfg-command">COMMAND Char (hex/dec)</label>
+                  <input type="text" id="cfg-command" placeholder="0x03" disabled />
+                </div>
+                <div class="form-group">
+                  <label for="cfg-delete">DELETE Char (hex/dec)</label>
+                  <input type="text" id="cfg-delete" placeholder="0x08" disabled />
+                </div>
+              </div>
+            </div>
+          </details>
+
+          <!-- Device Statistics -->
+          <details class="details-spaced-top">
+            <summary class="form-section-title details-summary-flush">
+              Device Statistics (Read-Only)
+            </summary>
+            <div class="details-content">
+              <div id="cfg-stats-box" class="device-info-box">
+                Connect to an OpenTNC to view packet and FX.25 statistics.
+              </div>
+            </div>
+          </details>
+
+          <!-- Action Buttons -->
+          <div
+            id="opentnc-cfg-status-banner"
+            class="alert-box details-spaced-top"
+            role="status"
+            aria-live="polite"
+            hidden
+          ></div>
+          <div class="actions-grid">
+            <button id="btn-cfg-save" class="btn btn-accent" type="button" disabled>
+              Save Permanently to Flash
+            </button>
+            <button id="btn-cfg-apply-ram" class="btn btn-secondary" type="button" disabled>
+              Apply to RAM Only
+            </button>
+            <button id="btn-cfg-reload" class="btn btn-secondary" type="button" disabled>
+              Reload from OpenTNC
+            </button>
+            <button id="btn-cfg-reset" class="btn btn-danger" type="button" disabled>
+              Factory Reset
+            </button>
           </div>
         </div>
       </div>

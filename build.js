@@ -171,6 +171,8 @@ async function runBuild() {
     entryPoints: [
       'src/shared.js',
       'src/app.js',
+      'src/opentnc-serial.js',
+      'src/opentnc-config.js',
       'src/opentnc.js',
       'src/dfu.js',
       'src/dfuse.js',

@@ -589,6 +589,16 @@ button:disabled {
   grid-column: span 2;
 }
 
+#btn-cfg-save {
+  grid-column: span 6;
+}
+
+#btn-cfg-apply-ram,
+#btn-cfg-reload,
+#btn-cfg-reset {
+  grid-column: span 2;
+}
+
 #btn-load-defaults {
   grid-column: span 2;
 }
