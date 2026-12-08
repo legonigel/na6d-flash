@@ -738,6 +738,8 @@ async function setHidGpiostate(device, active) {
 
 function enableTxControls(enabled) {
   els.btnPttTrigger.disabled = !enabled;
+  els.btnSendTone.disabled = !enabled;
+  els.btnSendMorse.disabled = !enabled;
 
   if (!enabled) {
     els.btnPttTrigger.classList.remove('ptt-active');
@@ -1201,7 +1203,7 @@ async function transmitMorseCallsign() {
     morseOscillator.onended = async () => {
       setTimeout(async () => {
         await setTransmitterState(false);
-        els.btnSendMorse.disabled = false;
+        els.btnSendMorse.disabled = !pttConnected;
         morseOscillator = null;
       }, 100);
     };
@@ -1209,7 +1211,7 @@ async function transmitMorseCallsign() {
     console.error('Morse Transmission Error:', err);
     showErrorAlert(els.pttAlert, `Morse TX Error: ${err.message}`);
     await setTransmitterState(false);
-    els.btnSendMorse.disabled = false;
+    els.btnSendMorse.disabled = !pttConnected;
     morseOscillator = null;
   }
 }
