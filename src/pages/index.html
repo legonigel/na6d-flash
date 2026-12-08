@@ -159,9 +159,9 @@ canonical: https://flash.na6d.com/
                       ?
                     </button>
                     <span id="tooltip-ptt1-triggers" class="tooltip-text" role="tooltip"
-                      >Select the trigger signals (CM108 GPIO 1 or Serial RTS) that tell the AIOC to
-                      key the transmitter for this channel. (aioc-util: --ptt1 / Register:
-                      AIOC_IOMUX0)</span
+                      >Select which signals key the primary PTT output (PTT 1). For most digital or
+                      APRS apps, use CM108 GPIO 3 or Serial DTR/RTS (! means inactive/low).
+                      (aioc-util: --ptt1 / Register: AIOC_IOMUX0)</span
                     >
                   </span>
                 </legend>
@@ -209,8 +209,8 @@ canonical: https://flash.na6d.com/
                       ?
                     </button>
                     <span id="tooltip-ptt2-triggers" class="tooltip-text" role="tooltip"
-                      >Select the trigger signals (CM108 GPIO 1 or Serial RTS) that tell the AIOC to
-                      key the transmitter for this channel. (aioc-util: --ptt2 / Register:
+                      >Select which signals key the secondary PTT output (PTT 2), if used by your
+                      radio or cable (! means inactive/low). (aioc-util: --ptt2 / Register:
                       AIOC_IOMUX1)</span
                     >
                   </span>
@@ -579,11 +579,19 @@ canonical: https://flash.na6d.com/
                         ?
                       </button>
                       <span id="tooltip-usb-vid" class="tooltip-text" role="tooltip"
-                        >Custom USB Vendor ID. (aioc-util: --set-usb / Register: USBID)</span
+                        >Override the USB Vendor ID reported to your computer (default: 0x1209;
+                        AllStarLink CM108 uses 0x0D8C). (aioc-util: --set-usb / Register:
+                        USBID)</span
                       >
                     </span>
                   </div>
-                  <input type="text" id="usb-vid" placeholder="0x1209" disabled />
+                  <input
+                    type="text"
+                    id="usb-vid"
+                    aria-describedby="tooltip-usb-vid"
+                    placeholder="0x1209"
+                    disabled
+                  />
                 </div>
                 <div class="form-group">
                   <div class="label-wrapper">
@@ -598,11 +606,19 @@ canonical: https://flash.na6d.com/
                         ?
                       </button>
                       <span id="tooltip-usb-pid" class="tooltip-text" role="tooltip"
-                        >Custom USB Product ID. (aioc-util: --set-usb / Register: USBID)</span
+                        >Override the USB Product ID reported to your computer (default: 0x7388;
+                        AllStarLink CM108 uses 0x000C). (aioc-util: --set-usb / Register:
+                        USBID)</span
                       >
                     </span>
                   </div>
-                  <input type="text" id="usb-pid" placeholder="0x7388" disabled />
+                  <input
+                    type="text"
+                    id="usb-pid"
+                    aria-describedby="tooltip-usb-pid"
+                    placeholder="0x7388"
+                    disabled
+                  />
                 </div>
               </div>
               <p class="caution-note">
