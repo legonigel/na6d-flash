@@ -154,7 +154,7 @@ canonical: https://flash.na6d.com/opentnc
                 >
                   <div>
                     <div class="board-card-title">BlackPill (STM32)</div>
-                    <div class="board-card-meta">WebUSB DFU · Chromium only</div>
+                    <div class="board-card-meta">WebUSB DFU · Chrome / Edge</div>
                   </div>
                 </button>
               </div>
@@ -174,15 +174,22 @@ canonical: https://flash.na6d.com/opentnc
                 <p class="opentnc-guide-title"><strong>How to enter bootloader mode:</strong></p>
                 <ul class="opentnc-guide-list">
                   <li id="serial-guide-item" class="opentnc-guide-item">
-                    <strong>Automatic (Chromium Desktop):</strong> Plug in your OpenTNC and click
-                    <em>Reboot OpenTNC into Update Mode (USB Serial)</em> above to automatically
-                    switch out of active modes and reboot into the USB bootloader drive.
+                    <strong>Automatic (Chrome / Edge Desktop):</strong> Plug in your OpenTNC and
+                    click <em>Reboot OpenTNC into Update Mode (USB Serial)</em> above to
+                    automatically switch out of active modes and reboot into the USB bootloader
+                    drive.
                   </li>
                   <li class="opentnc-guide-item">
-                    <strong>Manual (Any Browser / Unresponsive Device):</strong> Unplug USB, hold
-                    down the <strong>BOOT / BOOTSEL</strong> button on the board, plug the USB cable
-                    back in, then release. A drive named <code>RPI-RP2</code> (RP2040) or
-                    <code>RP2350</code> will appear.
+                    <strong>Serial Terminal (Any Browser):</strong> Connect to OpenTNC in a serial
+                    terminal (e.g. PuTTY, <code>screen</code>, or <code>minicom</code>), exit
+                    KISS/Converse mode if active to reach <code>cmd:</code>, then run
+                    <code>mode expert</code> followed by <code>plugh!</code>.
+                  </li>
+                  <li class="opentnc-guide-item">
+                    <strong>Manual Button (Unresponsive Device):</strong> Unplug USB, hold down the
+                    <strong>BOOT / BOOTSEL</strong> button (inside the enclosure on the main board
+                    for the NA6D OpenTNC), plug the USB cable back in, then release. A drive named
+                    <code>RPI-RP2</code> (RP2040) or <code>RP2350</code> will appear.
                   </li>
                   <li>
                     <strong>Already in bootloader mode?</strong> If the <code>RPI-RP2</code> or
@@ -209,7 +216,7 @@ canonical: https://flash.na6d.com/opentnc
               ></div>
               <div class="device-info-box opentnc-guide">
                 <p class="opentnc-guide-title">
-                  <strong>BlackPill DFU Mode (Chromium only):</strong>
+                  <strong>BlackPill DFU Mode (Chrome / Edge):</strong>
                 </p>
                 <p class="opentnc-guide-note">
                   Hold <strong>BOOT0</strong>, press and release <strong>NRST</strong> (or plug in
@@ -232,7 +239,7 @@ canonical: https://flash.na6d.com/opentnc
             </div>
 
             <div class="form-group firmware-select-group">
-              <label for="opentnc-firmware-select">Select Firmware Version</label>
+              <label for="opentnc-firmware-select" class="sr-only">Select Firmware Version</label>
               <select id="opentnc-firmware-select">
                 <option value="v8.2.1">OpenTNC V8.2.1 (2026-11-19) — Recommended</option>
                 <option value="custom">Upload Local File...</option>
