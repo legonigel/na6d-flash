@@ -1,5 +1,5 @@
 ---
-title: NA6D OpenTNC Web Flasher
+title: NA6D OpenTNC Web Flasher & Configurator
 description: Flash firmware onto your NA6D OpenTNC (RP2040) or compatible RP2040, RP2350, and BlackPill OpenTNC hardware directly from your web browser.
 canonical: https://flash.na6d.com/opentnc
 ---
@@ -107,7 +107,7 @@ canonical: https://flash.na6d.com/opentnc
           <div class="stepper-step" id="opentnc-step-hardware">
             <div class="stepper-header">
               <span class="stepper-badge">1</span>
-              <h3 class="stepper-title">Select Hardware &amp; Enter Bootloader</h3>
+              <h3 class="stepper-title">Select Hardware &amp; Enter Update Mode</h3>
             </div>
 
             <!-- NA6D Hardware -->
@@ -263,7 +263,7 @@ canonical: https://flash.na6d.com/opentnc
               <label for="opentnc-firmware-select" class="sr-only">Select Firmware Version</label>
               <select id="opentnc-firmware-select">
                 <option value="v8.2.1">OpenTNC V8.2.1 (2026-11-19) — Recommended</option>
-                <option value="custom">Upload Local File...</option>
+                <option value="custom">Choose Local File...</option>
               </select>
             </div>
 
@@ -325,7 +325,7 @@ canonical: https://flash.na6d.com/opentnc
               <div class="form-row dfu-actions-row">
                 <div id="uf2-picker-col" class="form-group btn-primary-col">
                   <button id="btn-flash-uf2-drive" class="btn btn-accent" type="button">
-                    Select RPI-RP2 / RP2350 Drive &amp; Flash
+                    Select RPI-RP2 / RP2350 Drive &amp; Write
                   </button>
                 </div>
                 <div class="form-group btn-secondary-col">
@@ -472,7 +472,7 @@ canonical: https://flash.na6d.com/opentnc
           <!-- Quick Presets -->
           <div class="form-section presets-section">
             <div class="form-section-title presets-heading">
-              Quick Presets (Populates fields below)
+              Quick Presets (Fills in the fields below)
             </div>
             <p id="opentnc-cfg-locked-hint" class="connect-hint locked-hint">
               Connect your OpenTNC above to unlock presets and configuration settings.
@@ -2116,7 +2116,7 @@ canonical: https://flash.na6d.com/opentnc
               Save Permanently to Flash
             </button>
             <button id="btn-cfg-apply-ram" class="btn btn-secondary" type="button" disabled>
-              Apply to RAM Only
+              Apply Temporarily (Resets on Reboot)
             </button>
             <button id="btn-cfg-reload" class="btn btn-secondary" type="button" disabled>
               Reload from OpenTNC
@@ -2125,7 +2125,7 @@ canonical: https://flash.na6d.com/opentnc
               Copy Shareable Link
             </button>
             <button id="btn-cfg-reset" class="btn btn-danger" type="button" disabled>
-              Factory Reset
+              Restore Factory Defaults
             </button>
           </div>
         </div>

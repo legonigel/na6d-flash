@@ -756,7 +756,7 @@ async function connectHID() {
       trackException(err, { module: 'hid', action: 'connect_hid' });
     }
     if (btn) {
-      btn.textContent = 'Connect AIOC Settings';
+      btn.textContent = 'Connect AIOC';
       btn.disabled = false;
     }
   }
@@ -782,7 +782,7 @@ async function disconnectHID() {
       document.querySelector('#hid-status').textContent = 'Disconnected';
       document.querySelector('#hid-status').className = 'status-pill status-disconnected';
       if (btn) {
-        btn.textContent = 'Connect AIOC Settings';
+        btn.textContent = 'Connect AIOC';
         btn.disabled = false;
       }
       enableHIDControls(false);
@@ -1525,7 +1525,7 @@ async function connectDFU(isAutoRetry = false, bootloaderOnly = false) {
       `Device: ${dfuDevice.device_.productName || 'Unknown'}\n` +
       `Manufacturer: ${dfuDevice.device_.manufacturerName || 'Unknown'}\n` +
       `Serial: ${dfuDevice.device_.serialNumber || 'Unknown'}\n` +
-      `Mode: DFU (Flashing Mode)\n` +
+      `Mode: Update Mode (USB DFU)\n` +
       (memorySummary ? `${memorySummary}\n` : '');
     deviceInfoEl.style.display = 'block';
 
@@ -1737,7 +1737,7 @@ async function startDownload() {
     const successMsg = `<strong>Success!</strong> Your AIOC is ready for action. Need a 3D-printed case or an extension cable to finish your HT setup? Browse <a href="https://na6d.com/collections/accessories" target="_blank" rel="noopener noreferrer">NA6D Accessories</a>.`;
     logSuccessHtml(successMsg, 'dfu-write');
   } catch (err) {
-    logError(`Error during download: ${err}`, 'dfu-write');
+    logError(`Write failed: ${err}`, 'dfu-write');
     trackException(err, { module: 'dfu', action: 'flash', firmware_version: firmwareName });
   } finally {
     expectingDisconnect = false;
@@ -1773,7 +1773,7 @@ async function startUpload() {
     const statusEl = document.querySelector('#dfu-progress-status');
     if (statusEl) {
       statusEl.style.display = 'block';
-      statusEl.innerHTML = 'Initializing upload...';
+      statusEl.innerHTML = 'Initializing backup...';
     }
     const progressEl = document.querySelector('#dfu-progress');
     if (progressEl) progressEl.value = 0;
@@ -1787,14 +1787,14 @@ async function startUpload() {
     const blob = await dfuDevice.do_upload(dfuTransferSize, maxSize);
     const duration = ((performance.now() - startTime) / 1000).toFixed(1);
 
-    logSuccess(`Upload completed in ${duration} seconds.`, 'dfu-write');
+    logSuccess(`Firmware backup saved in ${duration} seconds.`, 'dfu-write');
     saveAs(blob, 'aioc_firmware_backup.bin');
     trackPostHog('backup_firmware_success', {
       duration_seconds: parseFloat(duration),
       file_size: blob.size,
     });
   } catch (err) {
-    logError(`Error during upload: ${err}`, 'dfu-write');
+    logError(`Backup failed: ${err}`, 'dfu-write');
     trackException(err, { module: 'dfu', action: 'backup' });
   } finally {
     if (connectBtn) connectBtn.disabled = false;
@@ -1815,7 +1815,7 @@ async function leaveDFUMode() {
   enableDFUControls(false);
 
   try {
-    logInfo('Attempting to exit DFU mode and reboot the device...', 'dfu-write');
+    logInfo('Exiting Update Mode and rebooting the AIOC...', 'dfu-write');
     trackPostHog('leave_dfu_attempt');
 
     let startAddress = dfuDevice.startAddress;
@@ -1892,7 +1892,7 @@ async function leaveDFUMode() {
       disconnectDFU();
     }
   } catch (err) {
-    logError(`Failed to exit DFU mode: ${err.message}`, 'dfu-write');
+    logError(`Failed to exit Update Mode: ${err.message}`, 'dfu-write');
     trackException(err, { module: 'dfu', action: 'leave_dfu' });
     expectingDisconnect = false;
     if (connectBtn) connectBtn.disabled = false;
@@ -1941,7 +1941,7 @@ async function loadAiocManifest() {
 
     const customOpt = document.createElement('option');
     customOpt.value = 'custom';
-    customOpt.textContent = 'Upload Local File...';
+    customOpt.textContent = 'Choose Local File...';
     firmwareSelect.appendChild(customOpt);
 
     defaultFirmwareFile = recommendedFile;

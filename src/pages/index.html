@@ -97,7 +97,7 @@ canonical: https://flash.na6d.com/
           <div class="form-section">
             <div class="form-row">
               <div class="form-group">
-                <button id="btn-connect-hid" class="btn btn-primary">Connect AIOC Settings</button>
+                <button id="btn-connect-hid" class="btn btn-primary">Connect AIOC</button>
               </div>
             </div>
             <p id="hid-connect-hint" class="connect-hint">
@@ -118,7 +118,7 @@ canonical: https://flash.na6d.com/
           <!-- Device Presets -->
           <div class="form-section presets-section">
             <div class="form-section-title presets-heading">
-              Quick Presets (Applies settings to fields below)
+              Quick Presets (Fills in the fields below)
             </div>
             <p id="hid-locked-hint" class="connect-hint locked-hint">
               Connect your AIOC above to unlock presets and configuration settings.
@@ -137,7 +137,7 @@ canonical: https://flash.na6d.com/
                 AllStarLink (CM108 Emulation)
               </button>
               <button id="preset-custom" class="btn-preset" aria-pressed="false" disabled>
-                Custom (Show All)
+                Expand All Sections
               </button>
             </div>
           </div>
@@ -623,7 +623,9 @@ canonical: https://flash.na6d.com/
 
           <!-- Registers action buttons -->
           <div class="actions-grid">
-            <button id="btn-read-settings" class="btn btn-secondary" disabled>Read Settings</button>
+            <button id="btn-read-settings" class="btn btn-secondary" disabled>
+              Reload from AIOC
+            </button>
             <button id="btn-write-settings" class="btn btn-secondary" disabled>
               Apply Temporarily (Resets on Unplug)
             </button>
@@ -774,7 +776,7 @@ canonical: https://flash.na6d.com/
                 <option value="firmware/aioc-v1.4.0.bin">AIOC Firmware v1.4.0</option>
                 <option value="firmware/aioc-v1.3.0.bin">AIOC Firmware v1.3.0</option>
                 <option value="firmware/aioc-v1.2.0.bin">AIOC Firmware v1.2.0</option>
-                <option value="custom">Upload Local File...</option>
+                <option value="custom">Choose Local File...</option>
               </select>
             </div>
 
@@ -870,7 +872,7 @@ canonical: https://flash.na6d.com/
                   />
                 </div>
                 <div class="form-group">
-                  <label for="dfu-upload-size">Upload Backup Size (bytes)</label>
+                  <label for="dfu-upload-size">Backup Read Size (bytes)</label>
                   <input type="number" id="dfu-upload-size" value="131072" min="1" disabled />
                 </div>
               </div>
@@ -1049,7 +1051,7 @@ canonical: https://flash.na6d.com/
           <!-- Card 2: RX Audio / VU Meter Card -->
           <section class="card">
             <h2 class="card-title">
-              <span>RX Audio (Squelch)</span>
+              <span>RX Audio &amp; Squelch</span>
               <span id="rx-status" class="status-pill status-disconnected">Disconnected</span>
             </h2>
 
@@ -1060,7 +1062,7 @@ canonical: https://flash.na6d.com/
                   <div class="form-group">
                     <label for="select-audio-input">Select Audio Input Device (RX)</label>
                     <select id="select-audio-input">
-                      <option value="">-- Enumerate Devices --</option>
+                      <option value="">-- Click to Load Audio Devices --</option>
                     </select>
                   </div>
                 </div>
@@ -1112,7 +1114,7 @@ canonical: https://flash.na6d.com/
                 <!-- Connect/Disconnect button -->
                 <div id="pins-monitor-action" class="cos-pins-action">
                   <button id="btn-connect-pins-hid" class="btn btn-secondary cos-pins-btn">
-                    Connect HID Monitor
+                    Connect Squelch Pin Monitor
                   </button>
                 </div>
 

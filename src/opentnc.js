@@ -474,7 +474,7 @@ async function rebootOpenTncIntoBootloader() {
     });
 
     setProgress(100, 'OpenTNC is rebooting into bootloader mode!');
-    setStatusPill('Bootloader Mode', 'connected');
+    setStatusPill('Update Mode', 'connected');
     showAlert(
       'success',
       'OpenTNC is rebooting into bootloader mode. Wait 1–2 seconds for the RPI-RP2 / RP2350 drive to appear, then review Step 2 (if using custom firmware) and click "Select RPI-RP2 / RP2350 Drive & Flash" in Step 3.'
@@ -714,7 +714,7 @@ async function connectBlackpillDfu() {
     if (err?.name === 'NotFoundError') {
       showAlert(
         'warning',
-        'No DFU device selected. Ensure the BlackPill is in DFU mode (BOOT0 + NRST) and check your USB cable.'
+        'No DFU device selected. Ensure the BlackPill is in Update Mode (BOOT0 + NRST) and check your USB cable.'
       );
       return;
     }
@@ -815,7 +815,7 @@ async function leaveBlackpillDfu() {
     setStatusPill('Ready', 'ready');
     const stepWrite = document.getElementById('opentnc-step-write');
     if (stepWrite) stepWrite.classList.add('inactive');
-    showWriteAlert('info', 'Exited DFU mode. Your BlackPill is rebooting.');
+    showWriteAlert('info', 'Exited Update Mode. Your BlackPill is rebooting.');
   } catch (err) {
     trackException(err, { module: 'opentnc', action: 'blackpill_leave_dfu' });
     showWriteAlert('error', err.message || String(err));
@@ -878,7 +878,7 @@ async function loadOpenTncManifest() {
 
     const customOpt = document.createElement('option');
     customOpt.value = 'custom';
-    customOpt.textContent = 'Upload Local File...';
+    customOpt.textContent = 'Choose Local File...';
     fwSelect.appendChild(customOpt);
 
     openTncReleases = nextReleases;

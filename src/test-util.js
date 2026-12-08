@@ -578,7 +578,7 @@ function showPinsMonitorType() {
   } else if (monitorHidConnected) {
     if (els.pinsMonitorAction) els.pinsMonitorAction.style.display = 'block';
     if (els.btnConnectPinsHid) {
-      els.btnConnectPinsHid.textContent = 'Disconnect HID Monitor';
+      els.btnConnectPinsHid.textContent = 'Disconnect Squelch Pin Monitor';
       els.btnConnectPinsHid.className = 'btn btn-muted';
       els.btnConnectPinsHid.style.boxShadow = 'none';
     }
@@ -590,7 +590,7 @@ function showPinsMonitorType() {
   } else {
     if (els.pinsMonitorAction) els.pinsMonitorAction.style.display = 'block';
     if (els.btnConnectPinsHid) {
-      els.btnConnectPinsHid.textContent = 'Connect HID Monitor';
+      els.btnConnectPinsHid.textContent = 'Connect Squelch Pin Monitor';
       els.btnConnectPinsHid.className = 'btn btn-secondary';
       els.btnConnectPinsHid.style.boxShadow = '';
     }
