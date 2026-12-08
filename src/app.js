@@ -1438,7 +1438,7 @@ async function connectDFU(isAutoRetry = false, bootloaderOnly = false) {
       dfuManifestationTolerant = desc.ManifestationTolerant;
       document.querySelector('#dfu-xfer-size').value = dfuTransferSize;
 
-      logInfo(
+      logDebug(
         `DFU properties: Detach=${desc.WillDetach}, ManifestTolerant=${desc.ManifestationTolerant}, Upload=${desc.CanUpload}, Dnload=${desc.CanDnload}, XferSize=${desc.TransferSize}, DFUVer=${hex16(desc.DFUVersion)}`
       );
 
@@ -1447,7 +1447,7 @@ async function connectDFU(isAutoRetry = false, bootloaderOnly = false) {
         desc.DFUVersion === 0x011a ||
         selected_device.settings.alternate.interfaceProtocol === 0x02
       ) {
-        logInfo('DfuSe protocol detected. Parsing memory sectors...');
+        logDebug('DfuSe protocol detected. Parsing memory sectors...');
         dfuDevice = new dfuse.Device(selected_device.device_, selected_device.settings);
         dfuDevice.properties = desc;
 
@@ -1462,7 +1462,7 @@ async function connectDFU(isAutoRetry = false, bootloaderOnly = false) {
             dfuDevice.startAddress = firstWritable.start;
             document.querySelector('#dfu-start-addr').value =
               '0x' + firstWritable.start.toString(16);
-            logInfo(`Default DfuSe write segment: ${hex32(firstWritable.start)}`);
+            logDebug(`Default DfuSe write segment: ${hex32(firstWritable.start)}`);
           }
         }
       } else {
@@ -1477,34 +1477,32 @@ async function connectDFU(isAutoRetry = false, bootloaderOnly = false) {
 
     // Hook up log methods
     dfuDevice.logDebug = logDebug;
-    dfuDevice.logInfo = logInfo;
-    dfuDevice.logWarning = logWarning;
-    dfuDevice.logError = logError;
+    dfuDevice.logInfo = (msg) => logInfo(msg, 'dfu-write');
+    dfuDevice.logWarning = (msg) => logWarning(msg, 'dfu-write');
+    dfuDevice.logError = (msg) => logError(msg, 'dfu-write');
     dfuDevice.logProgress = logProgress;
 
     if (isRuntimeMode) {
-      logWarning(
-        'Device is connected in normal mode. Automatically restarting AIOC into firmware update mode...'
-      );
+      logWarning('AIOC is in normal mode. Restarting into Update Mode...');
       await dfuDevice.detach();
-      logSuccess('Detach command sent successfully. Rebooting...');
+      logDebug('Detach command sent successfully. Rebooting...');
 
       // Close interface
       await dfuDevice.close();
-      logInfo('DFU runtime interface closed.');
+      logDebug('DFU runtime interface closed.');
 
       // Wait for disconnect
       try {
         await dfuDevice.waitDisconnected(5000);
-        logSuccess('Device disconnected.');
+        logDebug('Device disconnected.');
       } catch (err) {
-        logWarning('Timeout waiting for disconnect.');
+        logDebug('Timeout waiting for disconnect.');
       }
 
       dfuDevice = null;
 
       // Wait 2.5 seconds for reboot and USB enumeration
-      logInfo('Waiting for DFU bootloader to enumerate...');
+      logInfo('Waiting for Update Mode to enumerate...');
       await new Promise((resolve) => setTimeout(resolve, 2500));
 
       // Re-trigger connection!
