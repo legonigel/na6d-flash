@@ -475,6 +475,17 @@ function log(type, msg, module = null) {
   }
 }
 
+function logHtml(type, html, module = null) {
+  const targetModule = module || currentModule;
+
+  const alertEl = document.querySelector(`#${targetModule}-alert`);
+  if (alertEl) {
+    alertEl.className = `alert-box ${type}`;
+    alertEl.innerHTML = html;
+    alertEl.hidden = false;
+  }
+}
+
 function logInfo(msg, module = null) {
   log('info', msg, module);
 }
@@ -489,6 +500,9 @@ function logDebug(msg) {
 }
 function logSuccess(msg, module = null) {
   log('success', msg, module);
+}
+function logSuccessHtml(html, module = null) {
+  logHtml('success', html, module);
 }
 
 function hideAlert(module) {
@@ -640,7 +654,8 @@ async function writeRegister(device, address, value) {
 }
 
 async function connectHID() {
-  disconnectDFU(); // Prevent concurrent USB access
+  await disconnectDFU(); // Prevent concurrent USB access
+  await window.disconnectTestUtilInterfaces?.();
   const btn = document.querySelector('#btn-connect-hid');
   if (btn) btn.disabled = true;
   try {
@@ -675,7 +690,7 @@ async function connectHID() {
                     <li>If "AIOC HID" is not visible or you are on firmware v1.2.0 or older, please upgrade your AIOC firmware to v1.3.0+ using the <strong>Update Firmware</strong> tab.</li>
                 </ul>
             `;
-      log('error', warningHtml, 'hid');
+      logHtml('error', warningHtml, 'hid');
       trackException(new Error('Selected HID interface does not support configuration'), {
         module: 'hid',
         action: 'connect_hid',
@@ -740,35 +755,33 @@ async function connectHID() {
   }
 }
 
-function disconnectHID() {
+async function disconnectHID() {
   if (hidDevice) {
     const btn = document.querySelector('#btn-connect-hid');
     if (btn) btn.disabled = true;
-    hidDevice
-      .close()
-      .then(() => {
-        logInfo('HID interface closed.');
-        trackPostHog('disconnect_device', { mode: 'hid' });
-        hidDevice = null;
-        originalDeviceVid = null;
-        originalDevicePid = null;
-        appliedSettings = null;
-        matchStatus = { state: null, msg: '' };
-        document.querySelector('#hid-status').textContent = 'Disconnected';
-        document.querySelector('#hid-status').className = 'status-pill status-disconnected';
-        if (btn) {
-          btn.textContent = 'Connect AIOC Settings';
-          btn.disabled = false;
-        }
-        enableHIDControls(false);
-        clearHIDFields();
-        showSettingsStatus(null);
-      })
-      .catch((err) => {
-        logError(`Error closing HID device: ${err.message}`);
-        trackException(err, { module: 'hid', action: 'disconnect_hid' });
-        if (btn) btn.disabled = false;
-      });
+    try {
+      await hidDevice.close();
+      logInfo('HID interface closed.');
+      trackPostHog('disconnect_device', { mode: 'hid' });
+    } catch (err) {
+      logError(`Error closing HID device: ${err.message}`);
+      trackException(err, { module: 'hid', action: 'disconnect_hid' });
+    } finally {
+      hidDevice = null;
+      originalDeviceVid = null;
+      originalDevicePid = null;
+      appliedSettings = null;
+      matchStatus = { state: null, msg: '' };
+      document.querySelector('#hid-status').textContent = 'Disconnected';
+      document.querySelector('#hid-status').className = 'status-pill status-disconnected';
+      if (btn) {
+        btn.textContent = 'Connect AIOC Settings';
+        btn.disabled = false;
+      }
+      enableHIDControls(false);
+      clearHIDFields();
+      showSettingsStatus(null);
+    }
   }
 }
 
@@ -894,6 +907,16 @@ function checkMatchingPreset() {
   const vpttTim = parseInt(document.querySelector('#vptt-timeout').value) || 0;
   const vidVal = document.querySelector('#usb-vid').value.trim().toLowerCase();
   const pidVal = document.querySelector('#usb-pid').value.trim().toLowerCase();
+  const foxVolume = parseInt(document.querySelector('#fox-volume').value, 10);
+  const foxWpm = parseInt(document.querySelector('#fox-wpm').value, 10);
+  const foxInterval = parseInt(document.querySelector('#fox-interval').value, 10);
+  const foxMessage = document.querySelector('#fox-message').value.trim();
+  const isFoxDefault =
+    foxMessage === '' && foxInterval === 0 && foxWpm === 20 && foxVolume === 32768;
+
+  if (!isFoxDefault) {
+    return;
+  }
 
   // Standardize hex strings (e.g. 0x1209 vs 1209)
   const normalizeHex = (str) => {
@@ -1004,6 +1027,11 @@ async function writeAllSettings(store = false) {
   // Check if USB ID has been modified from original value read from device
   const vidStr = document.querySelector('#usb-vid').value.trim();
   const pidStr = document.querySelector('#usb-pid').value.trim();
+  const hex4Regex = /^(0x)?[0-9a-f]{4}$/i;
+  if (!hex4Regex.test(vidStr) || !hex4Regex.test(pidStr)) {
+    logError('USB VID and PID must each be a 4-digit hex value (e.g. 0x1209 and 0x7388).', 'hid');
+    return;
+  }
   const vid = parseInt(
     vidStr.startsWith('0x') || vidStr.startsWith('0X') ? vidStr : '0x' + vidStr,
     16
@@ -1013,13 +1041,17 @@ async function writeAllSettings(store = false) {
     16
   );
 
-  if (originalDeviceVid !== null && originalDevicePid !== null && !isNaN(vid) && !isNaN(pid)) {
+  if (originalDeviceVid !== null && originalDevicePid !== null) {
     if (vid !== originalDeviceVid || pid !== originalDevicePid) {
+      const lockoutWarning =
+        vid !== 0x1209 || pid !== 0x7388
+          ? `\n\nIMPORTANT: This web configurator only detects the default AIOC USB ID (0x1209:0x7388) in normal mode. Once saved and rebooted, this page will NOT be able to reconnect on the Configure tab—you will need to short the hardware BOOT pins for DFU recovery or use aioc-util to restore 0x1209:0x7388.`
+          : '';
       const confirmed = confirm(
         `⚠️ WARNING: You are changing the USB Vendor ID (VID) / Product ID (PID) from the values currently read on the device.\n\n` +
           `Current: ${hex16(originalDeviceVid)}:${hex16(originalDevicePid)}\n` +
           `New: ${hex16(vid)}:${hex16(pid)}\n\n` +
-          `This will change how your operating system and browser recognize the device when it reboots. If this is incorrect, the AIOC may become unrecognized.\n\n` +
+          `This will change how your operating system and browser recognize the device when it reboots.${lockoutWarning}\n\n` +
           `Are you sure you want to proceed with this change?`
       );
       if (!confirmed) {
@@ -1265,7 +1297,8 @@ async function trySoftwareRebootToDFU() {
 }
 
 async function connectDFU(isAutoRetry = false) {
-  disconnectHID(); // Prevent concurrent USB access conflicts
+  await disconnectHID(); // Prevent concurrent USB access conflicts
+  await window.disconnectTestUtilInterfaces?.();
   const btn = document.querySelector('#btn-connect-dfu');
   if (btn) btn.disabled = true;
   try {
@@ -1354,7 +1387,7 @@ async function connectDFU(isAutoRetry = false) {
                         </div>
                     `;
         }
-        log('error', warningHtml, 'dfu');
+        logHtml('error', warningHtml, 'dfu');
       } else {
         logError(`DFU Connection failed: ${error.message}`, 'dfu');
       }
@@ -1647,7 +1680,7 @@ async function startDownload() {
     }
 
     const successMsg = `<strong>Success!</strong> Your AIOC is ready for action. Need a 3D-printed case or an extension cable to finish your HT setup? Browse <a href="https://na6d.com/collections/accessories" target="_blank" rel="noopener noreferrer">NA6D Accessories</a>.`;
-    logSuccess(successMsg, 'dfu');
+    logSuccessHtml(successMsg, 'dfu');
   } catch (err) {
     logError(`Error during download: ${err}`);
     trackException(err, { module: 'dfu', action: 'flash', firmware_version: firmwareName });
@@ -2131,7 +2164,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     setConfigDetailsOpen(false);
     setActivePreset('#preset-asl');
-    logInfo('Applied preset: AllStarLink (CM108 Emulation)');
+    logWarning(
+      'Applied AllStarLink (CM108 Emulation) preset. Note: Saving changes USB VID/PID to 0x0D8C:0x000C, which prevents this web configurator from detecting the AIOC in normal mode until restored via BOOT pins or aioc-util.',
+      'hid'
+    );
 
     updateSettingsStatus(true);
   });
@@ -2187,11 +2223,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // Handle File Drop / Select
   const fileInput = document.querySelector('#dfu-file-input');
-  fileInput.addEventListener('change', (e) => {
+  const dropZoneEl = document.querySelector('#drop-zone');
+
+  function loadCustomFirmwareFile(file) {
     firmwareFile = null;
     document.querySelector('#step-write')?.classList.add('inactive');
-    if (fileInput.files.length > 0) {
-      const file = fileInput.files[0];
+    if (file) {
       document.querySelector('#file-info').textContent =
         `Selected: ${file.name} (${niceSize(file.size)})`;
 
@@ -2211,7 +2248,30 @@ document.addEventListener('DOMContentLoaded', async () => {
       document.querySelector('#file-info').textContent =
         'Drag & drop your firmware file or click to browse';
     }
+  }
+
+  fileInput.addEventListener('change', () => {
+    loadCustomFirmwareFile(fileInput.files.length > 0 ? fileInput.files[0] : null);
   });
+
+  if (dropZoneEl) {
+    dropZoneEl.addEventListener('dragover', (e) => {
+      if (dropZoneEl.classList.contains('disabled')) return;
+      e.preventDefault();
+      dropZoneEl.style.borderStyle = 'solid';
+    });
+    dropZoneEl.addEventListener('dragleave', () => {
+      dropZoneEl.style.borderStyle = '';
+    });
+    dropZoneEl.addEventListener('drop', (e) => {
+      if (dropZoneEl.classList.contains('disabled')) return;
+      e.preventDefault();
+      dropZoneEl.style.borderStyle = '';
+      if (e.dataTransfer?.files?.length > 0) {
+        loadCustomFirmwareFile(e.dataTransfer.files[0]);
+      }
+    });
+  }
 
   document.querySelector('#btn-flash').addEventListener('click', startDownload);
   document.querySelector('#btn-upload').addEventListener('click', startUpload);
@@ -2305,6 +2365,14 @@ document.addEventListener('DOMContentLoaded', async () => {
           disconnectDFU();
         }
       }
+    }
+  });
+
+  // WebHID disconnect event
+  navigator.hid?.addEventListener('disconnect', (event) => {
+    if (hidDevice && event.device === hidDevice) {
+      logWarning('AIOC HID device disconnected.', 'hid');
+      disconnectHID();
     }
   });
 });

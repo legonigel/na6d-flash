@@ -656,6 +656,12 @@
     if (state.echocall && !isValidCallsign(state.echocall)) {
       return 'ECHOCALL must be a valid callsign (e.g. NOCALL or NA6D-7).';
     }
+    if (state.bridgeCall && !isValidCallsign(state.bridgeCall)) {
+      return 'Bridge Callsign must be a valid callsign (e.g. NA6D-1).';
+    }
+    if (state.bridgeHost && !isValidCallsign(state.bridgeHost)) {
+      return 'Host Callsign must be a valid callsign (e.g. NA6D-2).';
+    }
 
     for (const field of SIMPLE_FIELDS) {
       if (field.g3ruh && !g3ruhSupported) continue;
@@ -670,6 +676,33 @@
           return `${field.cmd} must be a valid character code (${field.min}–${field.max} or 0x00–0x7F).`;
         }
       }
+    }
+
+    if (g3ruhSupported) {
+      if (isNaN(state.txeqFreq) || state.txeqFreq < 2400 || state.txeqFreq > 10000) {
+        return 'TXEQ Frequency must be between 2400 and 10000 Hz.';
+      }
+      if (isNaN(state.txeqGain) || state.txeqGain < -100 || state.txeqGain > 100) {
+        return 'TXEQ Gain must be between -100 and +100 cB.';
+      }
+    }
+
+    if (
+      isNaN(state.compressionTxWin) ||
+      state.compressionTxWin < 9 ||
+      state.compressionTxWin > 15
+    ) {
+      return 'Compression TX Window Bits must be between 9 and 15.';
+    }
+    if (
+      isNaN(state.compressionRxWin) ||
+      state.compressionRxWin < 9 ||
+      state.compressionRxWin > 15
+    ) {
+      return 'Compression RX Window Bits must be between 9 and 15.';
+    }
+    if (isNaN(state.pactimeVal) || state.pactimeVal < 0 || state.pactimeVal > 255) {
+      return 'PACTIME Value must be between 0 and 255.';
     }
     return null;
   }

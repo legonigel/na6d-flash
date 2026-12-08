@@ -54,6 +54,7 @@ let monitorHidConnected = false;
 
 // Shared Serial port (PTT and Console share this single port if both connect via Serial)
 let sharedSerialPort = null;
+let sharedSerialBaudRate = null;
 let pttSerialConnected = false;
 let consoleSerialConnected = false;
 
@@ -367,6 +368,21 @@ function initEventListeners() {
 // Helper to manage sharing a single serial port for PTT and Console
 async function getOrRequestSerialPort(baudRate) {
   if (sharedSerialPort) {
+    if (sharedSerialBaudRate === baudRate) {
+      return sharedSerialPort;
+    }
+    if (pttSerialConnected || consoleSerialConnected) {
+      throw new Error(
+        `Serial port is already open at ${sharedSerialBaudRate} bps. Disconnect it first or select ${sharedSerialBaudRate} bps.`
+      );
+    }
+    try {
+      await sharedSerialPort.close();
+    } catch {
+      // Ignored
+    }
+    await sharedSerialPort.open({ baudRate });
+    sharedSerialBaudRate = baudRate;
     return sharedSerialPort;
   }
   const port = await navigator.serial.requestPort({
@@ -374,6 +390,7 @@ async function getOrRequestSerialPort(baudRate) {
   });
   await port.open({ baudRate });
   sharedSerialPort = port;
+  sharedSerialBaudRate = baudRate;
   return port;
 }
 
@@ -519,6 +536,7 @@ async function disconnectPtt() {
           // Ignored
         }
         sharedSerialPort = null;
+        sharedSerialBaudRate = null;
       }
     }
   }
@@ -1246,6 +1264,7 @@ async function disconnectSerialConsole() {
         // Ignored
       }
       sharedSerialPort = null;
+      sharedSerialBaudRate = null;
     }
   }
 
@@ -1271,7 +1290,7 @@ async function readSerialLoop() {
         const { value, done } = await serialConsoleReader.read();
         if (done) break;
         if (value) {
-          const text = decoder.decode(value);
+          const text = decoder.decode(value, { stream: true });
           appendConsoleOutput(text);
         }
       }
@@ -1333,14 +1352,17 @@ async function sendSerialCommand() {
 function appendConsoleOutput(text) {
   const term = els.serialTerminal;
 
-  // Escape raw HTML tags to prevent cross-site execution
-  const escaped = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  term.appendChild(document.createTextNode(text));
 
-  term.innerHTML += escaped;
-
-  // Cap console log content length (max 8000 chars) to prevent DOM performance slowdowns
-  if (term.innerHTML.length > 8000) {
-    term.innerHTML = term.innerHTML.substring(term.innerHTML.length - 6000);
+  // Cap console log content length (max 8000 chars) without slicing HTML tags/entities
+  while (term.textContent.length > 8000 && term.firstChild) {
+    const first = term.firstChild;
+    const excess = term.textContent.length - 6000;
+    if (first.nodeType === Node.TEXT_NODE && first.textContent.length > excess) {
+      first.textContent = first.textContent.slice(excess);
+      break;
+    }
+    term.removeChild(first);
   }
 
   // Scroll to bottom
@@ -1364,3 +1386,29 @@ function hideErrorAlert(element) {
     element.textContent = '';
   }
 }
+
+window.disconnectTestUtilInterfaces = async function () {
+  if (pttConnected) {
+    await disconnectPtt();
+  }
+  if (monitorHidConnected) {
+    disconnectHidMonitor();
+  }
+  if (consoleSerialConnected) {
+    await disconnectSerialConsole();
+  }
+};
+
+navigator.hid?.addEventListener('disconnect', (event) => {
+  if (sharedHidDevice && event.device === sharedHidDevice) {
+    if (pttHidConnected) disconnectPtt();
+    if (monitorHidConnected) disconnectHidMonitor();
+  }
+});
+
+navigator.serial?.addEventListener('disconnect', (event) => {
+  if (sharedSerialPort && event.target === sharedSerialPort) {
+    if (pttSerialConnected) disconnectPtt();
+    if (consoleSerialConnected) disconnectSerialConsole();
+  }
+});
