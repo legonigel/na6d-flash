@@ -7,6 +7,7 @@
 
   let loadedState = null;
   let loadedStats = [];
+  let factoryDefaultsState = null;
   let hasOfflineEdits = false;
   let g3ruhSupported = true;
   let il2pSupported = true;
@@ -474,10 +475,17 @@
 
   function updateSaveButtonLabel() {
     const saveBtn = document.getElementById('btn-cfg-save');
+    const saveStayBtn = document.getElementById('btn-cfg-save-stay');
     const kissVal = document.getElementById('cfg-kiss')?.value;
-    if (!saveBtn) return;
-    saveBtn.textContent =
-      kissVal === 'auto' ? 'Save to Flash & Enter KISS Mode' : 'Save Permanently to Flash';
+    const isAuto = kissVal === 'auto';
+    if (saveBtn) {
+      saveBtn.textContent = isAuto
+        ? 'Save to Flash & Enter KISS Mode'
+        : 'Save Permanently to Flash';
+    }
+    if (saveStayBtn) {
+      saveStayBtn.hidden = !isAuto;
+    }
   }
 
   function getChangedKeys(current, baseline) {
@@ -556,7 +564,13 @@
     const shareBtn = document.getElementById('btn-cfg-share-link');
     if (shareBtn) shareBtn.disabled = busy;
 
-    const deviceOnlyIds = ['btn-cfg-reload', 'btn-cfg-apply-ram', 'btn-cfg-save', 'btn-cfg-reset'];
+    const deviceOnlyIds = [
+      'btn-cfg-reload',
+      'btn-cfg-apply-ram',
+      'btn-cfg-save',
+      'btn-cfg-save-stay',
+      'btn-cfg-reset',
+    ];
     for (const id of deviceOnlyIds) {
       const el = document.getElementById(id);
       if (el) el.disabled = busy || !connected;
@@ -643,7 +657,9 @@
       const shouldPromptOffline = hasOfflineEdits;
 
       isBusy = true;
+      factoryDefaultsState = readFormState();
       setUiEnabled(false);
+      updateSaveButtonLabel();
       setCfgStatusPill('Connecting...', 'ready');
 
       await client.connect();
@@ -687,7 +703,9 @@
       await client.disconnect();
       loadedState = null;
       setCfgStatusPill('Disconnected', 'disconnected');
+      factoryDefaultsState = readFormState();
       setUiEnabled(false);
+      updateSaveButtonLabel();
       if (err?.name === 'NotFoundError') {
         showCfgAlert(
           'warning',
@@ -717,7 +735,9 @@
     renderDeviceIdentity(null);
     renderStats([]);
     refreshDirtyBanner();
+    factoryDefaultsState = readFormState();
     setUiEnabled(false);
+    updateSaveButtonLabel();
   }
 
   function validateForm(state) {
@@ -836,7 +856,7 @@
     return commands;
   }
 
-  async function applySettings(saveToFlash) {
+  async function applySettings(saveToFlash, { stayInCmd = false } = {}) {
     if (isBusy || !client.isConnected) return;
     hideCfgAlert();
     showPresetAlert(null, '');
@@ -857,7 +877,9 @@
 
     try {
       isBusy = true;
+      factoryDefaultsState = readFormState();
       setUiEnabled(false);
+      updateSaveButtonLabel();
       setCfgStatusPill(saveToFlash ? 'Saving...' : 'Applying...', 'ready');
 
       const cmds = buildCommandsToApply(current, loadedState);
@@ -884,7 +906,7 @@
         }
         await client.sendCommand('SAVE!', { timeoutMs: 4000 });
 
-        if (current.kiss === 'auto') {
+        if (current.kiss === 'auto' && !stayInCmd) {
           const enterKissCmd = kissUsesNowSyntax ? 'KISS now\r' : 'KISS on\r';
           await client.writeText(enterKissCmd);
           await new Promise((resolve) => setTimeout(resolve, 1200));
@@ -898,8 +920,16 @@
         }
 
         await loadConfigFromDevice();
-        setCfgStatusBanner('success', 'Configuration saved permanently to OpenTNC flash.');
-        trackPostHog('opentnc_config_save');
+        if (current.kiss === 'auto' && stayInCmd) {
+          setCfgStatusBanner(
+            'success',
+            'Configuration saved permanently to OpenTNC flash (stayed in cmd: mode; KISS will start on next boot).'
+          );
+          trackPostHog('opentnc_config_save_stay_cmd');
+        } else {
+          setCfgStatusBanner('success', 'Configuration saved permanently to OpenTNC flash.');
+          trackPostHog('opentnc_config_save');
+        }
       } else {
         // Do NOT send KISS off/auto/on during RAM-only apply: in OpenTNC firmware,
         // changing KISS startup mode immediately writes to flash (board_save_parameters).
@@ -941,7 +971,9 @@
 
     try {
       isBusy = true;
+      factoryDefaultsState = readFormState();
       setUiEnabled(false);
+      updateSaveButtonLabel();
       setCfgStatusPill('Resetting...', 'ready');
 
       await client.sendCommand('RESET');
@@ -977,7 +1009,10 @@
     hideCfgAlert();
     if (!client.isConnected) hasOfflineEdits = true;
     const current = readFormState();
-    const merged = { ...current, ...preset.values };
+    const base = factoryDefaultsState
+      ? { ...factoryDefaultsState, mycall: current.mycall }
+      : current;
+    const merged = { ...base, ...preset.values };
     populateForm(merged);
     setActivePresetButton(presetKey);
     refreshDirtyBanner();
@@ -1154,7 +1189,9 @@
     showPresetAlert(null, '');
     renderDeviceIdentity(null);
     renderStats([]);
+    factoryDefaultsState = readFormState();
     setUiEnabled(false);
+    updateSaveButtonLabel();
     showCfgAlert('info', 'OpenTNC disconnected.');
   };
 
@@ -1211,7 +1248,9 @@
       showPresetAlert(null, '');
       try {
         isBusy = true;
+        factoryDefaultsState = readFormState();
         setUiEnabled(false);
+        updateSaveButtonLabel();
         await loadConfigFromDevice();
         setCfgStatusBanner('info', 'Reloaded current settings from OpenTNC.');
       } catch (err) {
@@ -1225,6 +1264,9 @@
       .getElementById('btn-cfg-apply-ram')
       ?.addEventListener('click', () => applySettings(false));
     document.getElementById('btn-cfg-save')?.addEventListener('click', () => applySettings(true));
+    document
+      .getElementById('btn-cfg-save-stay')
+      ?.addEventListener('click', () => applySettings(true, { stayInCmd: true }));
     document.getElementById('btn-cfg-share-link')?.addEventListener('click', () => {
       const btn = document.getElementById('btn-cfg-share-link');
       const url = generateShareableLink();
@@ -1300,7 +1342,9 @@
       });
     }
 
+    factoryDefaultsState = readFormState();
     setUiEnabled(false);
+    updateSaveButtonLabel();
 
     if (hasConfigUrlParameters()) {
       applyUrlParameters();
