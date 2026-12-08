@@ -663,7 +663,23 @@ async function connectBlackpillDfu() {
       ? new dfuse.Device(usbDevice, settings)
       : new dfu.Device(usbDevice, settings);
 
-    await candidateDevice.open();
+    const openWithTimeout = (dev) =>
+      Promise.race([
+        dev.open(),
+        new Promise((_, reject) =>
+          setTimeout(
+            () =>
+              reject(
+                new Error(
+                  'Timed out opening BlackPill DFU device. On Windows, install the WinUSB driver for STM32 BOOTLOADER using Zadig (https://zadig.akeo.ie/).'
+                )
+              ),
+            2500
+          )
+        ),
+      ]);
+
+    await openWithTimeout(candidateDevice);
 
     // Check DFU functional descriptor if available
     try {

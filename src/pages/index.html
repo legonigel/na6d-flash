@@ -686,27 +686,31 @@ canonical: https://flash.na6d.com/
             <!-- How to Connect Guide -->
             <div id="dfu-connect-guide" class="device-info-box connect-guide">
               <p class="connect-guide-lead">
-                <strong>Device not connected.</strong> Connect the AIOC in update mode to program.
+                <strong>Device not connected.</strong> Connect your AIOC in Update Mode to write
+                firmware.
               </p>
               <p class="connect-guide-heading"><strong>How to connect:</strong></p>
               <ul class="connect-guide-list">
                 <li>
                   <strong>Automatic (v1.2.0+ firmware):</strong> Click
-                  <em>Connect AIOC for Update</em> above and select your device in the browser
-                  prompt. The app will automatically restart your AIOC into update mode.
+                  <em>Connect AIOC for Update</em> above and select your AIOC in the browser prompt.
+                  The app will automatically restart it into Update Mode.
                 </li>
                 <li>
-                  <strong>Manual (Older firmware or unresponsive devices):</strong> Unplug the USB
-                  cable, short the two hardware DFU pins (labeled <em>BOOT</em>, the two outermost
-                  pins), and plug the USB cable back in. (Or, keep the pins shorted and click
-                  <em>Restart AIOC</em> on the Configure Settings tab).
+                  <strong>Manual (Older firmware or unresponsive AIOC):</strong> Unplug USB, short
+                  the two outermost <em>BOOT</em> pins with a paperclip or tweezers, and plug USB
+                  back in (green LED stays off in Update Mode; dim green in normal mode). Or keep
+                  them shorted and click <em>Restart AIOC</em> on the Configure AIOC tab.
+                </li>
+                <li>
+                  <strong>Windows users:</strong> May require the <strong>WinUSB</strong> driver via
+                  <a href="https://zadig.akeo.ie/" target="_blank" rel="noopener">Zadig</a> — see
+                  troubleshooting below if connection times out.
                 </li>
               </ul>
               <div class="connect-guide-tip">
-                ⚠️ <strong>Stuck in Update Mode?</strong> If your device is in update/bootloader
-                mode but the browser fails to connect, simply
-                <strong>unplug the USB cable and plug it back in</strong> to reboot the AIOC back to
-                normal mode.
+                ⚠️ <strong>Stuck in Update Mode?</strong> Unplug the USB cable and plug it back in
+                to reboot back to normal mode.
               </div>
             </div>
 
@@ -722,61 +726,31 @@ canonical: https://flash.na6d.com/
 
                 <h4 class="troubleshoot-heading">1. Windows Driver Installation (Zadig)</h4>
                 <p class="troubleshoot-lead">
-                  Windows requires a <strong>WinUSB</strong> driver for the browser to communicate
-                  with the device. If your device is not found or fails to connect:
+                  Windows requires a <strong>WinUSB</strong> driver for WebUSB communication:
                 </p>
                 <ul class="troubleshoot-list">
                   <li>
                     Download and run
                     <a href="https://zadig.akeo.ie/" target="_blank" rel="noopener">Zadig</a>.
                   </li>
-                  <li>Click <strong>Options</strong> > check <strong>List All Devices</strong>.</li>
                   <li>
-                    Select the target device from the dropdown:
+                    Click <strong>Options</strong> &gt; check <strong>List All Devices</strong>.
+                  </li>
+                  <li>
+                    Select your device from the dropdown:
                     <ul>
-                      <li>
-                        If the AIOC is in normal mode: Select
-                        <strong>AIOC DFU Runtime (Interface 6)</strong>.
-                      </li>
-                      <li>
-                        If the AIOC is in bootloader/update mode: Select
-                        <strong>STM32 BOOTLOADER</strong>.
-                      </li>
+                      <li>Normal mode: <strong>AIOC DFU Runtime (Interface 6)</strong></li>
+                      <li>Update Mode: <strong>STM32 BOOTLOADER</strong></li>
                     </ul>
                   </li>
                   <li>
-                    Select <strong>WinUSB</strong> in the target driver field (to the right of the
-                    green arrow).
+                    Select <strong>WinUSB</strong> as the target driver (to the right of the green
+                    arrow) and click <strong>Replace Driver</strong> (or
+                    <strong>Install Driver</strong>).
                   </li>
-                  <li>Click <strong>Replace Driver</strong> or <strong>Install Driver</strong>.</li>
                 </ul>
-                <p class="troubleshoot-tip">
-                  💡 <strong>Exit Update Mode Tip:</strong> If the device is stuck in update mode
-                  during driver installation, simply unplug the USB cable and plug it back in to
-                  reboot back to normal operation.
-                </p>
 
-                <h4 class="troubleshoot-heading">2. Manually Enter Firmware Update (DFU) Mode</h4>
-                <p class="troubleshoot-lead">
-                  If the software reboot fails or the device is unresponsive, you can manually
-                  trigger update mode:
-                </p>
-                <ol class="troubleshoot-list">
-                  <li>Unplug the USB cable from the AIOC.</li>
-                  <li>
-                    Use a paperclip or tweezers to
-                    <strong>short (connect) the two bootloader pins</strong> on the board (labeled
-                    <em>BOOT</em>, which are the two outermost pins).
-                  </li>
-                  <li>
-                    While holding the pins shorted, plug the USB cable back in. The green LED will
-                    remain off (in normal mode, the green LED is dim when plugged in), indicating it
-                    has successfully entered DFU mode. You can now release the short and click
-                    <strong>Connect AIOC for Update</strong>.
-                  </li>
-                </ol>
-
-                <h4 class="troubleshoot-heading">3. Check Browser Compatibility</h4>
+                <h4 class="troubleshoot-heading">2. Check Browser Compatibility</h4>
                 <p>
                   Ensure you are using a Chromium-based browser like
                   <strong>Google Chrome</strong> or <strong>Microsoft Edge</strong>. Firefox,
