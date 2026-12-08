@@ -933,9 +933,10 @@
     if (isBusy || !client.isConnected) return;
     hideCfgAlert();
     showPresetAlert(null, '');
-    const confirmed = window.confirm(
-      'Reset all OpenTNC parameters to factory defaults? (This will also reset MYCALL to NOCALL.)'
-    );
+    const promptMsg = hasUnsavedChanges()
+      ? 'You have unsaved changes. Reset all OpenTNC parameters to factory defaults and discard your changes? (This will also reset MYCALL to NOCALL.)'
+      : 'Reset all OpenTNC parameters to factory defaults? (This will also reset MYCALL to NOCALL.)';
+    const confirmed = window.confirm(promptMsg);
     if (!confirmed) return;
 
     try {
@@ -1157,7 +1158,14 @@
     showCfgAlert('info', 'OpenTNC disconnected.');
   };
 
+  function hasUnsavedChanges() {
+    return Boolean(
+      client.isConnected && loadedState && getChangedKeys(readFormState(), loadedState).length > 0
+    );
+  }
+
   window.disconnectOpenTncConfig = disconnectOpenTncConfig;
+  window.hasOpenTncUnsavedChanges = hasUnsavedChanges;
 
   document.addEventListener('DOMContentLoaded', () => {
     const isFirefox = /Firefox\//i.test(navigator.userAgent);
@@ -1175,19 +1183,30 @@
 
     document.getElementById('btn-cfg-connect')?.addEventListener('click', connectOpenTncConfig);
     document.getElementById('btn-cfg-disconnect')?.addEventListener('click', () => {
-      if (client.isConnected && loadedState) {
-        const changed = getChangedKeys(readFormState(), loadedState);
-        if (changed.length > 0) {
-          const confirmed = confirm(
-            'You have unsaved changes that have not been written to the OpenTNC. Disconnect anyway?'
-          );
-          if (!confirmed) return;
-        }
+      if (hasUnsavedChanges()) {
+        const confirmed = confirm(
+          'You have unsaved changes that have not been written to the OpenTNC. Disconnect anyway?'
+        );
+        if (!confirmed) return;
       }
       disconnectOpenTncConfig();
     });
+    window.addEventListener('beforeunload', (e) => {
+      if (hasUnsavedChanges()) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
     document.getElementById('btn-cfg-reload')?.addEventListener('click', async () => {
       if (isBusy || !client.isConnected) return;
+      if (
+        hasUnsavedChanges() &&
+        !confirm(
+          'You have unsaved changes that have not been written to the OpenTNC. Reload from the OpenTNC and discard your changes?'
+        )
+      ) {
+        return;
+      }
       hideCfgAlert();
       showPresetAlert(null, '');
       try {

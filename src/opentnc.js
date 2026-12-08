@@ -444,7 +444,13 @@ async function rebootOpenTncIntoBootloader() {
     return;
   }
 
-  // If the configurator tab currently holds an open serial connection, disconnect it first
+  // If the configurator tab currently holds an open serial connection, confirm unsaved changes & disconnect
+  if (typeof window.hasOpenTncUnsavedChanges === 'function' && window.hasOpenTncUnsavedChanges()) {
+    const confirmed = confirm(
+      'You have unsaved OpenTNC configuration changes. Reboot into Update Mode and discard your unsaved changes?'
+    );
+    if (!confirmed) return;
+  }
   if (typeof window.disconnectOpenTncConfig === 'function') {
     await window.disconnectOpenTncConfig();
   }

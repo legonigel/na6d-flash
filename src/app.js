@@ -1242,8 +1242,22 @@ async function writeAllSettings(store = false) {
   }
 }
 
+function hasUnsavedAiocChanges() {
+  return Boolean(
+    hidDevice && appliedSettings && !areSettingsEqual(collectUISettings(), appliedSettings)
+  );
+}
+
 async function loadDefaults() {
   if (!hidDevice) return;
+  if (
+    hasUnsavedAiocChanges() &&
+    !confirm(
+      'You have unsaved changes that have not been saved to the AIOC. Restore factory defaults and discard your changes?'
+    )
+  ) {
+    return;
+  }
   try {
     logDebug('Resetting AIOC registers to factory defaults...');
     trackPostHog('load_defaults_attempt');
@@ -1264,6 +1278,14 @@ async function loadDefaults() {
 
 async function rebootDevice() {
   if (!hidDevice) return;
+  if (
+    hasUnsavedAiocChanges() &&
+    !confirm(
+      'You have unsaved changes that have not been saved to the AIOC. Restart the AIOC and discard your unsaved changes?'
+    )
+  ) {
+    return;
+  }
   try {
     logDebug('Rebooting device...');
     trackPostHog('reboot_device_attempt');
@@ -2208,7 +2230,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // 3. WebHID configuration buttons
   document.querySelector('#btn-connect-hid').addEventListener('click', () => {
     if (hidDevice) {
-      if (appliedSettings && !areSettingsEqual(collectUISettings(), appliedSettings)) {
+      if (hasUnsavedAiocChanges()) {
         const confirmed = confirm(
           'You have unsaved changes that have not been sent to the AIOC. Disconnect anyway?'
         );
@@ -2221,9 +2243,24 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   });
 
-  document
-    .querySelector('#btn-read-settings')
-    .addEventListener('click', () => readAllSettings(true));
+  window.addEventListener('beforeunload', (e) => {
+    if (hasUnsavedAiocChanges()) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  });
+
+  document.querySelector('#btn-read-settings').addEventListener('click', () => {
+    if (
+      hasUnsavedAiocChanges() &&
+      !confirm(
+        'You have unsaved changes that have not been saved to the AIOC. Reload settings from the AIOC and discard your changes?'
+      )
+    ) {
+      return;
+    }
+    readAllSettings(true);
+  });
   document
     .querySelector('#btn-write-settings')
     .addEventListener('click', () => writeAllSettings(false));
