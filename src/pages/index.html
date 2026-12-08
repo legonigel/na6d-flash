@@ -27,6 +27,14 @@ canonical: https://flash.na6d.com/
     <p class="page-subtitle">
       Configure settings, audio gains, and easily update firmware on your AIOC
     </p>
+    <p class="page-orientation">
+      New unit? It ships with current firmware—jump to
+      <button type="button" class="inline-tab-link" data-jump-tab="tab-config">
+        Configure AIOC
+      </button>
+      to set up PTT &amp; audio, or stay here to update. Use a data-capable USB-C cable and close
+      CHIRP/Direwolf first.
+    </p>
   </div>
 
   <!-- Tab navigation -->
@@ -92,6 +100,10 @@ canonical: https://flash.na6d.com/
                 <button id="btn-connect-hid" class="btn btn-primary">Connect AIOC Settings</button>
               </div>
             </div>
+            <p id="hid-connect-hint" class="connect-hint">
+              Select <strong>&ldquo;AIOC HID&rdquo;</strong> in the browser prompt (not
+              &ldquo;CM108&rdquo;). Requires firmware v1.3.0+.
+            </p>
             <!-- Compact unsaved/temporary warning near Disconnect -->
             <div
               id="settings-unsaved-top"

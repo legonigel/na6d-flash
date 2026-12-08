@@ -792,6 +792,8 @@ function enableHIDControls(enable) {
     '#hid-panel input, #hid-panel select, #hid-panel button:not(#btn-connect-hid)'
   );
   fields.forEach((el) => (el.disabled = !enable));
+  const hint = document.querySelector('#hid-connect-hint');
+  if (hint) hint.hidden = enable;
 }
 
 function clearHIDFields() {
@@ -1993,6 +1995,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   // 2. Tab switching logic
   const tabs = document.querySelectorAll('.tab-btn');
   const panels = document.querySelectorAll('.panel');
+
+  document.querySelectorAll('[data-jump-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.getElementById(btn.dataset.jumpTab)?.click();
+    });
+  });
 
   tabs.forEach((tab) => {
     tab.addEventListener('click', () => {

@@ -31,6 +31,15 @@ canonical: https://flash.na6d.com/opentnc
         >View OpenTNC on GitLab ↗</a
       >
     </p>
+    <p class="page-orientation">
+      New or recently received unit? OpenTNC firmware updates frequently—check
+      <strong>Update Firmware</strong> below first for the latest release, or jump to
+      <button type="button" class="inline-tab-link" data-jump-tab="tab-opentnc-config">
+        Configure OpenTNC
+      </button>
+      to set your callsign and mode. Use a data-capable USB-C cable and close APRS/packet apps
+      first.
+    </p>
   </div>
 
   <!-- Tab navigation -->
@@ -413,6 +422,10 @@ canonical: https://flash.na6d.com/opentnc
                 </button>
               </div>
             </div>
+            <p id="opentnc-cfg-connect-hint" class="connect-hint">
+              Close any serial or APRS software (Direwolf, Winlink, PuTTY) using the port before
+              connecting.
+            </p>
             <div
               id="opentnc-cfg-device-info"
               class="device-info-box device-info-box--compact"

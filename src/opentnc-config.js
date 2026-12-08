@@ -532,8 +532,10 @@
     const busy = isBusy;
     const connectBtn = document.getElementById('btn-cfg-connect');
     const disconnectGroup = document.getElementById('cfg-disconnect-group');
+    const connectHint = document.getElementById('opentnc-cfg-connect-hint');
     if (connectBtn) connectBtn.disabled = busy || connected;
     if (disconnectGroup) disconnectGroup.hidden = !connected;
+    if (connectHint) connectHint.hidden = connected;
 
     for (const field of SIMPLE_FIELDS) {
       const el = document.getElementById(field.id);
@@ -1127,6 +1129,12 @@
     if (serialWarn) serialWarn.hidden = hasNativeSerial;
     const connectBtn = document.getElementById('btn-cfg-connect');
     if (connectBtn && !hasNativeSerial) connectBtn.disabled = true;
+
+    document.querySelectorAll('[data-jump-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.getElementById(btn.dataset.jumpTab)?.click();
+      });
+    });
 
     document.getElementById('btn-cfg-connect')?.addEventListener('click', connectOpenTncConfig);
     document.getElementById('btn-cfg-disconnect')?.addEventListener('click', () => {
