@@ -386,7 +386,10 @@ async function getOrRequestSerialPort(baudRate) {
     return sharedSerialPort;
   }
   const port = await navigator.serial.requestPort({
-    filters: [{ usbVendorId: 0x1209, usbProductId: 0x7388 }], // AIOC VID/PID
+    filters: [
+      { usbVendorId: 0x1209, usbProductId: 0x7388 }, // AIOC VID/PID
+      { usbVendorId: 0x0d8c }, // AIOC with C-Media CM108 VID/PID
+    ],
   });
   await port.open({ baudRate });
   sharedSerialPort = port;

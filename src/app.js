@@ -12,6 +12,23 @@ class HidDeviceError extends Error {
 }
 
 // Constants matching AIOC hardware
+const AIOC_USB_VID = 0x1209;
+const AIOC_USB_PID = 0x7388;
+const CM108_USB_VID = 0x0d8c;
+const STM32_DFU_VID = 0x0483;
+const STM32_DFU_PID = 0xdf11;
+
+function isSupportedAiocUsbId(vendorId, productId) {
+  return (vendorId === AIOC_USB_VID && productId === AIOC_USB_PID) || vendorId === CM108_USB_VID;
+}
+
+function hasHidFeatureReports(device) {
+  return Boolean(
+    device.collections &&
+    device.collections.some((c) => c.featureReports && c.featureReports.length > 0)
+  );
+}
+
 const Register = {
   MAGIC: 0x00,
   USBID: 0x08,
@@ -682,7 +699,7 @@ async function connectHID() {
     trackPostHog('connect_device_attempt', { mode: 'hid' });
     trackGA('connect_hid_attempt');
     const devices = await navigator.hid.requestDevice({
-      filters: [{ vendorId: 0x1209, productId: 0x7388 }],
+      filters: [{ vendorId: AIOC_USB_VID, productId: AIOC_USB_PID }, { vendorId: CM108_USB_VID }],
     });
 
     if (devices.length === 0) {
@@ -691,14 +708,12 @@ async function connectHID() {
       return;
     }
 
-    hidDevice = devices[0];
+    hidDevice = devices.find(hasHidFeatureReports) || devices[0];
     await hidDevice.open();
     logSuccess(`Connected to HID: ${hidDevice.productName}`);
 
     // Validate if this interface supports feature reports (i.e. is the AIOC configuration interface)
-    const hasFeatureReports =
-      hidDevice.collections &&
-      hidDevice.collections.some((c) => c.featureReports && c.featureReports.length > 0);
+    const hasFeatureReports = hasHidFeatureReports(hidDevice);
 
     if (!hasFeatureReports) {
       const warningHtml = `
@@ -1067,10 +1082,9 @@ async function writeAllSettings(store = false) {
 
   if (originalDeviceVid !== null && originalDevicePid !== null) {
     if (vid !== originalDeviceVid || pid !== originalDevicePid) {
-      const lockoutWarning =
-        vid !== 0x1209 || pid !== 0x7388
-          ? `\n\nIMPORTANT: This web configurator only detects the default AIOC USB ID (0x1209:0x7388) in normal mode. Once saved and rebooted, this page will NOT be able to reconnect on the Configure tab—you will need to short the hardware BOOT pins for DFU recovery or use aioc-util to restore 0x1209:0x7388.`
-          : '';
+      const lockoutWarning = !isSupportedAiocUsbId(vid, pid)
+        ? `\n\nIMPORTANT: This web configurator only detects the default AIOC USB ID (0x1209:0x7388) and C-Media CM108 USB IDs (0x0D8C:*) in normal mode. Once saved and rebooted, this page will NOT be able to reconnect on the Configure tab—you will need to short the hardware BOOT pins for DFU recovery or use aioc-util to restore 0x1209:0x7388.`
+        : '';
       const confirmed = confirm(
         `⚠️ WARNING: You are changing the USB Vendor ID (VID) / Product ID (PID) from the values currently read on the device.\n\n` +
           `Current: ${hex16(originalDeviceVid)}:${hex16(originalDevicePid)}\n` +
@@ -1298,7 +1312,9 @@ async function trySoftwareRebootToDFU() {
     }
 
     const hid_devices = await navigator.hid.getDevices();
-    const aioc_hid = hid_devices.find((d) => d.vendorId === 0x1209 && d.productId === 0x7388);
+    const aioc_hid = hid_devices.find(
+      (d) => isSupportedAiocUsbId(d.vendorId, d.productId) && hasHidFeatureReports(d)
+    );
 
     if (aioc_hid) {
       logInfo(
@@ -1333,12 +1349,11 @@ async function connectDFU(isAutoRetry = false, bootloaderOnly = false) {
     }
     let dfu_devices = await dfu.findAllDfuInterfaces();
 
-    // Filter to match DFU bootloader (0483:df11) AND normal-mode AIOC DFU runtime interface (1209:7388)
-    dfu_devices = dfu_devices.filter(
-      (d) =>
-        (d.device_.vendorId === 0x0483 && d.device_.productId === 0xdf11) ||
-        (!bootloaderOnly && d.device_.vendorId === 0x1209 && d.device_.productId === 0x7388)
-    );
+    // Filter to match DFU bootloader (0483:df11) AND normal-mode AIOC DFU runtime interface (1209:7388 or 0d8c:*)
+    const isMatchingDfuInterface = (d) =>
+      (d.device_.vendorId === STM32_DFU_VID && d.device_.productId === STM32_DFU_PID) ||
+      (!bootloaderOnly && isSupportedAiocUsbId(d.device_.vendorId, d.device_.productId));
+    dfu_devices = dfu_devices.filter(isMatchingDfuInterface);
 
     let didRebootToDfu = isAutoRetry;
     if (dfu_devices.length === 0 && !isAutoRetry && !bootloaderOnly) {
@@ -1347,11 +1362,7 @@ async function connectDFU(isAutoRetry = false, bootloaderOnly = false) {
         didRebootToDfu = true;
         logInfo('Scanning again for DFU bootloader...');
         dfu_devices = await dfu.findAllDfuInterfaces();
-        dfu_devices = dfu_devices.filter(
-          (d) =>
-            (d.device_.vendorId === 0x0483 && d.device_.productId === 0xdf11) ||
-            (d.device_.vendorId === 0x1209 && d.device_.productId === 0x7388)
-        );
+        dfu_devices = dfu_devices.filter(isMatchingDfuInterface);
       }
     }
 
@@ -1382,10 +1393,11 @@ async function connectDFU(isAutoRetry = false, bootloaderOnly = false) {
       }
       logInfo('No active DFU device found. Requesting USB DFU device from user...');
       const usbFilters = bootloaderOnly
-        ? [{ vendorId: 0x0483, productId: 0xdf11 }]
+        ? [{ vendorId: STM32_DFU_VID, productId: STM32_DFU_PID }]
         : [
-            { vendorId: 0x0483, productId: 0xdf11 },
-            { vendorId: 0x1209, productId: 0x7388 },
+            { vendorId: STM32_DFU_VID, productId: STM32_DFU_PID },
+            { vendorId: AIOC_USB_VID, productId: AIOC_USB_PID },
+            { vendorId: CM108_USB_VID },
           ];
       const rawUsbDevice = await navigator.usb.requestDevice({
         filters: usbFilters,
@@ -1413,7 +1425,7 @@ async function connectDFU(isAutoRetry = false, bootloaderOnly = false) {
     } catch (error) {
       if (error.message.includes('Timeout opening USB device')) {
         let warningHtml = '';
-        if (selected_device.device_.vendorId === 0x1209) {
+        if (selected_device.device_.vendorId !== STM32_DFU_VID) {
           warningHtml = `
                         <strong>Windows Driver Issue Detected</strong>
                         <p>Your AIOC is in normal mode, but the browser is blocked trying to access its firmware update interface (Interface 6).</p>
@@ -2242,8 +2254,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     setConfigDetailsOpen(false);
     setActivePreset('#preset-asl');
-    logWarning(
-      'Applied AllStarLink (CM108 Emulation) preset. Note: Saving changes USB VID/PID to 0x0D8C:0x000C, which prevents this web configurator from detecting the AIOC in normal mode until restored via BOOT pins or aioc-util.',
+    logInfo(
+      'Applied AllStarLink (CM108 Emulation) preset (USB VID/PID 0x0D8C:0x000C). Save to Flash to persist.',
       'hid'
     );
 
