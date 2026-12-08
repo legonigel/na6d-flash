@@ -1,9 +1,9 @@
 // OpenTNC Web Configurator Logic
 // Communicates with OpenTNC over Web Serial using OpenTncSerialClient.
-/* global OpenTncSerialClient */
+/* global getSharedOpenTncClient, copyToClipboard, trackPostHog, trackException */
 
 (() => {
-  const client = new OpenTncSerialClient();
+  const client = getSharedOpenTncClient();
 
   let loadedState = null;
   let loadedStats = [];
@@ -738,6 +738,41 @@
     factoryDefaultsState = readFormState();
     setUiEnabled(false);
     updateSaveButtonLabel();
+
+    client.onConnectionChange((connected) => {
+      if (!connected) {
+        loadedState = null;
+        loadedStats = [];
+        ramOnlyApplied = false;
+        setActivePresetButton(null);
+        setCfgStatusPill('Disconnected', 'disconnected');
+        renderDeviceIdentity(null);
+        renderStats([]);
+        refreshDirtyBanner();
+        factoryDefaultsState = readFormState();
+        setUiEnabled(false);
+        updateSaveButtonLabel();
+      }
+    });
+
+    document.getElementById('tab-opentnc-config')?.addEventListener('click', async () => {
+      if (client.isConnected && !loadedState && !isBusy) {
+        try {
+          isBusy = true;
+          setUiEnabled(false);
+          setCfgStatusPill('Loading...', 'ready');
+          if (typeof window.stopOpenTncTestSession === 'function') {
+            await window.stopOpenTncTestSession();
+          }
+          await loadConfigFromDevice();
+        } catch (err) {
+          showCfgAlert('error', err.message || String(err));
+        } finally {
+          isBusy = false;
+          setUiEnabled(client.isConnected);
+        }
+      }
+    });
   }
 
   function validateForm(state) {
@@ -1192,6 +1227,41 @@
     factoryDefaultsState = readFormState();
     setUiEnabled(false);
     updateSaveButtonLabel();
+
+    client.onConnectionChange((connected) => {
+      if (!connected) {
+        loadedState = null;
+        loadedStats = [];
+        ramOnlyApplied = false;
+        setActivePresetButton(null);
+        setCfgStatusPill('Disconnected', 'disconnected');
+        renderDeviceIdentity(null);
+        renderStats([]);
+        refreshDirtyBanner();
+        factoryDefaultsState = readFormState();
+        setUiEnabled(false);
+        updateSaveButtonLabel();
+      }
+    });
+
+    document.getElementById('tab-opentnc-config')?.addEventListener('click', async () => {
+      if (client.isConnected && !loadedState && !isBusy) {
+        try {
+          isBusy = true;
+          setUiEnabled(false);
+          setCfgStatusPill('Loading...', 'ready');
+          if (typeof window.stopOpenTncTestSession === 'function') {
+            await window.stopOpenTncTestSession();
+          }
+          await loadConfigFromDevice();
+        } catch (err) {
+          showCfgAlert('error', err.message || String(err));
+        } finally {
+          isBusy = false;
+          setUiEnabled(client.isConnected);
+        }
+      }
+    });
     showCfgAlert('info', 'OpenTNC disconnected.');
   };
 
@@ -1345,6 +1415,41 @@
     factoryDefaultsState = readFormState();
     setUiEnabled(false);
     updateSaveButtonLabel();
+
+    client.onConnectionChange((connected) => {
+      if (!connected) {
+        loadedState = null;
+        loadedStats = [];
+        ramOnlyApplied = false;
+        setActivePresetButton(null);
+        setCfgStatusPill('Disconnected', 'disconnected');
+        renderDeviceIdentity(null);
+        renderStats([]);
+        refreshDirtyBanner();
+        factoryDefaultsState = readFormState();
+        setUiEnabled(false);
+        updateSaveButtonLabel();
+      }
+    });
+
+    document.getElementById('tab-opentnc-config')?.addEventListener('click', async () => {
+      if (client.isConnected && !loadedState && !isBusy) {
+        try {
+          isBusy = true;
+          setUiEnabled(false);
+          setCfgStatusPill('Loading...', 'ready');
+          if (typeof window.stopOpenTncTestSession === 'function') {
+            await window.stopOpenTncTestSession();
+          }
+          await loadConfigFromDevice();
+        } catch (err) {
+          showCfgAlert('error', err.message || String(err));
+        } finally {
+          isBusy = false;
+          setUiEnabled(client.isConnected);
+        }
+      }
+    });
 
     if (hasConfigUrlParameters()) {
       applyUrlParameters();

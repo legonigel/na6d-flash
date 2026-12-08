@@ -1,5 +1,5 @@
 // Shared Web Serial transport and command-mode client for OpenTNC
-/* exported OPENTNC_USB_FILTERS, OpenTncSerialClient */
+/* exported OPENTNC_USB_FILTERS, OpenTncSerialClient, getSharedOpenTncClient */
 
 const OPENTNC_USB_FILTERS = [{ usbVendorId: 0x1209, usbProductId: 0xae6e }];
 
@@ -7,10 +7,11 @@ function sleepMs(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-function createOpenTncMonitor(reader) {
+function createOpenTncMonitor(reader, onChunk = null) {
   const decoder = new TextDecoder();
   let rxBuffer = '';
   let notifyWaiter = null;
+  let chunkHandler = onChunk;
   let closed = false;
 
   const loopPromise = (async () => {
@@ -19,9 +20,13 @@ function createOpenTncMonitor(reader) {
         const { value, done } = await reader.read();
         if (done) break;
         if (value) {
-          rxBuffer += decoder.decode(value, { stream: true });
+          const text = decoder.decode(value, { stream: true });
+          rxBuffer += text;
           if (rxBuffer.length > 32768) {
             rxBuffer = rxBuffer.slice(-8192);
+          }
+          if (typeof chunkHandler === 'function' && text) {
+            chunkHandler(text);
           }
           if (notifyWaiter) notifyWaiter();
         }
@@ -32,6 +37,9 @@ function createOpenTncMonitor(reader) {
   })();
 
   return {
+    setOnChunk(cb) {
+      chunkHandler = cb;
+    },
     async waitFor(pattern, timeoutMs) {
       const existingIdx = rxBuffer.indexOf(pattern);
       if (existingIdx !== -1) {
@@ -83,6 +91,9 @@ class OpenTncSerialClient {
     this.queue = Promise.resolve();
     this.encoder = new TextEncoder();
     this.onDisconnectCallback = null;
+    this.dataListeners = new Set();
+    this.connectionListeners = new Set();
+    this.activeSession = 'idle';
     this._handlePortDisconnect = this._handlePortDisconnect.bind(this);
   }
 
@@ -90,10 +101,39 @@ class OpenTncSerialClient {
     return Boolean(this.port && this.writer && this.monitor);
   }
 
+  onData(listener) {
+    if (typeof listener === 'function') {
+      this.dataListeners.add(listener);
+    }
+    return () => this.dataListeners.delete(listener);
+  }
+
+  onConnectionChange(listener) {
+    if (typeof listener === 'function') {
+      this.connectionListeners.add(listener);
+    }
+    return () => this.connectionListeners.delete(listener);
+  }
+
+  _notifyConnectionChange(connected) {
+    for (const listener of this.connectionListeners) {
+      try {
+        listener(connected);
+      } catch {
+        // Ignore listener errors
+      }
+    }
+  }
+
+  setActiveSession(session) {
+    this.activeSession = session || 'idle';
+  }
+
   _handlePortDisconnect(event) {
     if (this.port && event.target === this.port) {
       const cb = this.onDisconnectCallback;
       this.cleanupLocalState();
+      this._notifyConnectionChange(false);
       if (typeof cb === 'function') {
         cb();
       }
@@ -120,9 +160,19 @@ class OpenTncSerialClient {
     this.port = port;
     this.writer = port.writable.getWriter();
     this.reader = port.readable.getReader();
-    this.monitor = createOpenTncMonitor(this.reader);
+    this.monitor = createOpenTncMonitor(this.reader, (text) => {
+      for (const listener of this.dataListeners) {
+        try {
+          listener(text);
+        } catch {
+          // Ignore listener errors
+        }
+      }
+    });
+    this.activeSession = 'idle';
 
     navigator.serial.addEventListener('disconnect', this._handlePortDisconnect);
+    this._notifyConnectionChange(true);
     return port;
   }
 
@@ -198,10 +248,19 @@ class OpenTncSerialClient {
     this.reader = null;
     this.writer = null;
     this.port = null;
+    this.activeSession = 'idle';
   }
 
   async disconnect() {
     navigator.serial?.removeEventListener('disconnect', this._handlePortDisconnect);
+    if (this.activeSession !== 'idle' && this.writer) {
+      try {
+        await this.writer.write(new Uint8Array([0x03]));
+        await sleepMs(50);
+      } catch {
+        // Ignore write errors during teardown
+      }
+    }
     if (this.monitor) {
       await this.monitor.stop().catch(() => {});
     }
@@ -221,5 +280,15 @@ class OpenTncSerialClient {
       // Ignore cleanup errors on expected USB disconnect
     }
     this.cleanupLocalState();
+    this._notifyConnectionChange(false);
   }
+}
+
+let sharedOpenTncClient = null;
+
+function getSharedOpenTncClient() {
+  if (!sharedOpenTncClient) {
+    sharedOpenTncClient = new OpenTncSerialClient();
+  }
+  return sharedOpenTncClient;
 }

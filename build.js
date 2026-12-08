@@ -173,6 +173,7 @@ async function runBuild() {
       'src/app.js',
       'src/opentnc-serial.js',
       'src/opentnc-config.js',
+      'src/opentnc-test.js',
       'src/opentnc.js',
       'src/dfu.js',
       'src/dfuse.js',

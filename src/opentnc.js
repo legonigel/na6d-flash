@@ -451,6 +451,9 @@ async function rebootOpenTncIntoBootloader() {
     );
     if (!confirmed) return;
   }
+  if (typeof window.stopOpenTncTestSession === 'function') {
+    await window.stopOpenTncTestSession();
+  }
   if (typeof window.disconnectOpenTncConfig === 'function') {
     await window.disconnectOpenTncConfig();
   }
@@ -909,12 +912,21 @@ document.addEventListener('DOMContentLoaded', async () => {
     tabPanels.forEach((panel) => {
       panel.classList.toggle('active', panel.id === tabId);
     });
+    const grid = document.querySelector('.layout-grid');
+    if (grid) {
+      grid.classList.toggle('layout-wide', tabId === 'opentnc-test-panel');
+    }
   };
   tabButtons.forEach((btn, index) => {
     btn.addEventListener('click', () => {
       const tabId = btn.dataset.tab;
       activateTab(tabId);
-      const newHash = tabId === 'opentnc-config-panel' ? '#config' : '#flash';
+      let newHash = '#flash';
+      if (tabId === 'opentnc-config-panel') {
+        newHash = '#config';
+      } else if (tabId === 'opentnc-test-panel') {
+        newHash = '#test';
+      }
       if (window.location.hash !== newHash) {
         history.replaceState(null, null, newHash);
       }
@@ -973,6 +985,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     const hash = window.location.hash;
     if (hash === '#config' || hash === '#opentnc-config-panel') {
       activateTab('opentnc-config-panel');
+    } else if (hash === '#test' || hash === '#opentnc-test-panel') {
+      activateTab('opentnc-test-panel');
     } else if (hash === '#flash' || hash === '#opentnc-flash-panel') {
       activateTab('opentnc-flash-panel');
     }

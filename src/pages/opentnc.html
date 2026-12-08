@@ -18,6 +18,7 @@ canonical: https://flash.na6d.com/opentnc
   <script src="shared.js" defer></script>
   <script src="opentnc-serial.js" defer></script>
   <script src="opentnc-config.js" defer></script>
+  <script src="opentnc-test.js" defer></script>
   <script src="opentnc.js" defer></script>
 </template>
 
@@ -65,6 +66,17 @@ canonical: https://flash.na6d.com/opentnc
       tabindex="-1"
     >
       Configure OpenTNC
+    </button>
+    <button
+      class="tab-btn"
+      role="tab"
+      aria-selected="false"
+      aria-controls="opentnc-test-panel"
+      data-tab="opentnc-test-panel"
+      id="tab-opentnc-test"
+      tabindex="-1"
+    >
+      Test Interface
     </button>
   </div>
 
@@ -2134,6 +2146,400 @@ canonical: https://flash.na6d.com/opentnc
               Restore Factory Defaults
             </button>
           </div>
+        </div>
+      </div>
+
+      <!-- OpenTNC Test Interface Panel -->
+      <div id="opentnc-test-panel" class="panel" role="tabpanel" aria-labelledby="tab-opentnc-test">
+        <div
+          id="opentnc-test-unsupported-warning"
+          class="warning-banner warning-banner--flush"
+          hidden
+        >
+          Your browser does not support Web Serial API. Please use Google Chrome, Microsoft Edge, or
+          another Chromium-based desktop browser.
+        </div>
+
+        <div class="test-layout-grid">
+          <!-- Card 1: TX Audio & PTT -->
+          <section class="card">
+            <h2 class="card-title">
+              <span>TX Audio &amp; PTT</span>
+              <span
+                id="opentnc-test-ptt-status"
+                class="status-pill status-disconnected"
+                role="status"
+                aria-live="polite"
+                >Disconnected</span
+              >
+            </h2>
+
+            <!-- Connection setup -->
+            <div class="form-section">
+              <p class="form-hint" style="margin-top: 0">
+                Uses USB Serial (<code>cmd:</code>) and shares your connection with
+                <strong>Configure OpenTNC</strong>. Connect a dummy load or antenna before
+                transmitting.
+              </p>
+
+              <div class="form-row details-form-row">
+                <button
+                  id="btn-opentnc-test-connect"
+                  class="btn btn-primary btn-full"
+                  type="button"
+                >
+                  Connect OpenTNC
+                </button>
+              </div>
+
+              <div
+                id="opentnc-test-ptt-alert"
+                class="alert-box error details-form-row"
+                role="alert"
+                aria-live="assertive"
+                hidden
+              ></div>
+            </div>
+
+            <!-- Calibration Tone & PTT Control -->
+            <div class="form-section ptt-trigger-section">
+              <div class="form-row" style="text-align: left">
+                <div class="form-group">
+                  <label for="select-opentnc-cal-tone">Calibration Tone</label>
+                  <select id="select-opentnc-cal-tone" disabled>
+                    <option value="alt">Alternating Tones (1200 / 2200 Hz)</option>
+                    <option value="low">Low Tone (1200 Hz)</option>
+                    <option value="high">High Tone (2200 Hz)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-row" style="text-align: left">
+                <div class="form-group">
+                  <label for="select-opentnc-cal-mod">Modulator</label>
+                  <select id="select-opentnc-cal-mod" disabled>
+                    <option value="">Default (Current Setting)</option>
+                    <option value="0">PWM Modulator (0)</option>
+                    <option value="1">Delta-Sigma Modulator (1)</option>
+                  </select>
+                </div>
+              </div>
+              <button id="btn-opentnc-ptt-trigger" class="btn btn-ptt" type="button" disabled>
+                PRESS TO TALK &amp; SEND TONE
+              </button>
+              <div class="ptt-controls-row">
+                <label class="checkbox-item" for="check-opentnc-ptt-toggle">
+                  <input type="checkbox" id="check-opentnc-ptt-toggle" />
+                  Toggle Mode (Click to lock)
+                </label>
+                <div class="ptt-source-indicator">
+                  <span id="indicator-opentnc-tx-dot" class="tx-active-indicator"></span>
+                  <span class="ptt-tx-label">TX Active</span>
+                </div>
+              </div>
+              <p class="ptt-hint">
+                Or press and hold the <strong>Spacebar</strong> while this tab is active. Keys PTT
+                and sends the selected tone via <code>CALibrate</code> (8-min firmware safety
+                timeout).
+              </p>
+            </div>
+
+            <!-- Test Packets & G3RUH Waveform -->
+            <div class="form-section form-section--last">
+              <h3 class="stepper-title section-subtitle">Test Packet &amp; Waveform Transmitter</h3>
+              <p class="form-hint" style="margin-top: 0">
+                Sends numbered AX.25 test packets addressed to <code>TEST</code> (requires
+                <code>MYCALL</code>). Temporarily enables Expert mode while running.
+              </p>
+              <div class="form-row details-form-row">
+                <button
+                  id="btn-opentnc-test-packets"
+                  class="btn btn-secondary btn-full"
+                  type="button"
+                  disabled
+                >
+                  Start Test Packets
+                </button>
+              </div>
+              <div id="group-opentnc-test-waveform" class="form-row details-form-row" hidden>
+                <button
+                  id="btn-opentnc-test-waveform"
+                  class="btn btn-secondary btn-full"
+                  type="button"
+                  disabled
+                >
+                  Start G3RUH Test Waveform
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Card 2: LEDs & RX Monitor -->
+          <section class="card">
+            <h2 class="card-title">
+              <span>LEDs &amp; RX Monitor</span>
+              <span
+                id="opentnc-test-rx-status"
+                class="status-pill status-disconnected"
+                role="status"
+                aria-live="polite"
+                >Disconnected</span
+              >
+            </h2>
+
+            <div
+              id="opentnc-test-rx-alert"
+              class="alert-box error"
+              role="alert"
+              aria-live="assertive"
+              hidden
+            ></div>
+
+            <!-- LED Lamp Test -->
+            <div class="form-section">
+              <h3 class="stepper-title section-subtitle">LED Lamp Test</h3>
+              <p class="form-hint" style="margin-top: 0">
+                Turns on all 5 status LEDs (or cycles Red/Green/Blue on RGB LED builds) via
+                <code>LAMPtest</code>.
+              </p>
+              <div class="form-row details-form-row">
+                <button
+                  id="btn-opentnc-lamptest"
+                  class="btn btn-primary btn-full"
+                  type="button"
+                  disabled
+                >
+                  Start LED Lamp Test
+                </button>
+              </div>
+              <div
+                class="device-info-box"
+                style="
+                  margin-top: 0.75rem;
+                  margin-bottom: 0;
+                  font-size: 0.85rem;
+                  white-space: normal;
+                "
+              >
+                <strong>5-LED Order (Left → Right)</strong>
+                <ol style="margin: 0.4rem 0 0 1.25rem; padding: 0; line-height: 1.6">
+                  <li>
+                    <strong>RUN</strong> — Heartbeat / USB / RX Clip
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-led-run"
+                        aria-label="RGB colors for RUN LED"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-led-run" class="tooltip-text" role="tooltip">
+                        <strong>RGB LED Colors:</strong><br />
+                        • <strong>Green</strong> (1 Hz blink): Firmware running<br />
+                        • <strong>Blue</strong> (blink): USB data activity<br />
+                        • <strong>Red</strong> (long/solid): RX audio clipping (&gt;2 Vpp)
+                      </span>
+                    </span>
+                  </li>
+                  <li>
+                    <strong>CONNECT</strong> — Link / KISS
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-led-connect"
+                        aria-label="RGB colors for CONNECT LED"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-led-connect" class="tooltip-text" role="tooltip">
+                        <strong>RGB LED Colors:</strong><br />
+                        • <strong>Red</strong>: Establishing connection<br />
+                        • <strong>Green</strong>: AX.25 connected<br />
+                        • <strong>Blue</strong>: FX.25 connected<br />
+                        • <strong>Yellow</strong>: Tearing down connection<br />
+                        • <strong>White</strong>: KISS mode
+                      </span>
+                    </span>
+                  </li>
+                  <li>
+                    <strong>CARRIER</strong> — HDLC / Audio / Squelch
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-led-carrier"
+                        aria-label="RGB colors for CARRIER LED"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-led-carrier" class="tooltip-text" role="tooltip">
+                        <strong>RGB LED Colors:</strong><br />
+                        • <strong>Green</strong>: Valid HDLC carrier detected<br />
+                        • <strong>Red</strong>: Audio detected (CARRIER AUDIO)<br />
+                        • <strong>Blue</strong>: Squelch open (CARRIER SQUELCH)
+                      </span>
+                    </span>
+                  </li>
+                  <li>
+                    <strong>PACKET</strong> — RX / TX Queue
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-led-packet"
+                        aria-label="RGB colors for PACKET LED"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-led-packet" class="tooltip-text" role="tooltip">
+                        <strong>RGB LED Colors:</strong><br />
+                        • <strong>Green</strong> (blink): Valid AX.25 packet received<br />
+                        • <strong>Blue</strong> (blink): Valid FX.25 packet received<br />
+                        • <strong>Red</strong> (solid): AX.25 packet(s) queued to send
+                      </span>
+                    </span>
+                  </li>
+                  <li>
+                    <strong>PTT</strong> — Transmitting
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-led-ptt"
+                        aria-label="RGB colors for PTT LED"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-led-ptt" class="tooltip-text" role="tooltip">
+                        <strong>RGB LED Colors:</strong><br />
+                        • <strong>Red</strong>: PTT + guard tones (TXDELAY / ABORT)<br />
+                        • <strong>Green</strong>: Transmitting AX.25 frame<br />
+                        • <strong>Blue</strong>: Transmitting FX.25 frame
+                      </span>
+                    </span>
+                  </li>
+                </ol>
+              </div>
+            </div>
+
+            <!-- RX Packet Monitor & Counters -->
+            <div class="form-section form-section--last">
+              <h3 class="stepper-title section-subtitle">RX Packet Monitor &amp; Counters</h3>
+              <div class="form-row rx-monitor-row">
+                <div class="form-group rx-monitor-group">
+                  <label class="checkbox-item" for="check-opentnc-rx-monitor">
+                    <input type="checkbox" id="check-opentnc-rx-monitor" disabled />
+                    <span>Monitor Received Packets (<code>Monitor on</code>)</span>
+                  </label>
+                </div>
+              </div>
+              <div class="form-row details-form-row">
+                <button
+                  id="btn-opentnc-refresh-stats"
+                  class="btn btn-secondary btn-full"
+                  type="button"
+                  disabled
+                >
+                  Refresh Device Counters
+                </button>
+              </div>
+              <div id="opentnc-test-stats" class="device-info-box" style="margin-top: 0.75rem">
+                Connect to an OpenTNC to inspect packet counters.
+              </div>
+            </div>
+          </section>
+
+          <!-- Card 3: Serial Console -->
+          <section class="card grid-span-2 serial-card">
+            <h2 class="card-title">
+              <span>Serial Console</span>
+              <span
+                id="opentnc-serial-console-status"
+                class="status-pill status-disconnected"
+                role="status"
+                aria-live="polite"
+                >Disconnected</span
+              >
+            </h2>
+
+            <div
+              id="opentnc-serial-alert"
+              class="alert-box error"
+              role="alert"
+              aria-live="assertive"
+              hidden
+            ></div>
+
+            <div class="serial-console-body">
+              <div class="serial-console-header">
+                <span class="serial-console-title">Console Output</span>
+                <div style="display: flex; gap: 0.5rem">
+                  <button
+                    id="btn-opentnc-console-ctrlc"
+                    class="btn btn-secondary btn-compact"
+                    type="button"
+                    disabled
+                  >
+                    Ctrl-C
+                  </button>
+                  <button
+                    id="btn-opentnc-console-help"
+                    class="btn btn-secondary btn-compact"
+                    type="button"
+                    disabled
+                  >
+                    Help
+                  </button>
+                  <button
+                    id="btn-opentnc-clear-console"
+                    class="btn btn-secondary btn-compact"
+                    type="button"
+                  >
+                    Clear
+                  </button>
+                </div>
+              </div>
+              <div id="opentnc-serial-terminal" class="terminal-window serial-terminal-box">
+                --- Serial Terminal Disconnected ---
+              </div>
+
+              <div class="serial-cmd-section">
+                <div class="form-row serial-cmd-row">
+                  <div class="form-group serial-cmd-group">
+                    <label for="input-opentnc-serial-cmd" class="sr-only">Send Command</label>
+                    <div class="serial-cmd-input-row">
+                      <input
+                        type="text"
+                        id="input-opentnc-serial-cmd"
+                        class="serial-cmd-input"
+                        placeholder="Type OpenTNC command (e.g. display, help, mycall)..."
+                        disabled
+                      />
+                      <button
+                        id="btn-opentnc-send-serial-cmd"
+                        class="btn btn-primary serial-cmd-btn"
+                        type="button"
+                        disabled
+                      >
+                        Send
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <div class="serial-eol-row">
+                  <label class="checkbox-item" for="check-opentnc-send-cr">
+                    <input type="checkbox" id="check-opentnc-send-cr" checked />
+                    Append CR (\r)
+                  </label>
+                  <label class="checkbox-item" for="check-opentnc-send-lf">
+                    <input type="checkbox" id="check-opentnc-send-lf" />
+                    Append LF (\n)
+                  </label>
+                </div>
+              </div>
+            </div>
+          </section>
         </div>
       </div>
     </main>
