@@ -848,8 +848,12 @@
   window.disconnectOpenTncConfig = disconnectOpenTncConfig;
 
   document.addEventListener('DOMContentLoaded', () => {
+    const isFirefox = /Firefox\//i.test(navigator.userAgent);
+    const hasNativeSerial = 'serial' in navigator && !isFirefox;
     const serialWarn = document.getElementById('opentnc-serial-warning');
-    if (serialWarn) serialWarn.hidden = 'serial' in navigator;
+    if (serialWarn) serialWarn.hidden = hasNativeSerial;
+    const connectBtn = document.getElementById('btn-cfg-connect');
+    if (connectBtn && !hasNativeSerial) connectBtn.disabled = true;
 
     document.getElementById('btn-cfg-connect')?.addEventListener('click', connectOpenTncConfig);
     document

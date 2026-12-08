@@ -342,9 +342,10 @@ async function revalidateCustomFile() {
 function updateBoardUI() {
   const board = BOARDS[selectedBoardId];
   const isDfu = board.mode === 'dfu';
+  const isFirefox = /Firefox\//i.test(navigator.userAgent);
   const hasDirPicker = typeof window.showDirectoryPicker === 'function';
-  const hasSerial = 'serial' in navigator;
-  const hasUsb = 'usb' in navigator;
+  const hasSerial = 'serial' in navigator && !isFirefox;
+  const hasUsb = 'usb' in navigator && !isFirefox;
 
   document.querySelectorAll('.board-card').forEach((btn) => {
     const active = btn.dataset.board === selectedBoardId;
@@ -356,6 +357,7 @@ function updateBoardUI() {
   const bpDfu = document.getElementById('blackpill-dfu-section');
   const uf2Act = document.getElementById('uf2-actions-section');
   const bpAct = document.getElementById('blackpill-actions-section');
+  const flashWarn = document.getElementById('opentnc-flash-browser-warning');
   const dfuWarn = document.getElementById('opentnc-dfu-browser-warning');
   const stepWrite = document.getElementById('opentnc-step-write');
 
@@ -363,7 +365,8 @@ function updateBoardUI() {
   if (bpDfu) bpDfu.hidden = !isDfu;
   if (uf2Act) uf2Act.hidden = isDfu;
   if (bpAct) bpAct.hidden = !isDfu;
-  if (dfuWarn) dfuWarn.hidden = !isDfu || hasUsb;
+  if (flashWarn) flashWarn.hidden = hasSerial && hasDirPicker;
+  if (dfuWarn) dfuWarn.hidden = !isDfu || hasUsb || !flashWarn?.hidden;
 
   if (!isDfu && blackpillDfuDevice) {
     resetBlackpillState(true);

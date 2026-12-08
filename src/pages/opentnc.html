@@ -66,6 +66,15 @@ canonical: https://flash.na6d.com/opentnc
         role="tabpanel"
         aria-labelledby="tab-opentnc-flash"
       >
+        <!-- Non-Chromium / Firefox Browser Warning -->
+        <div id="opentnc-flash-browser-warning" class="warning-banner warning-banner--flush" hidden>
+          Automatic bootloader reboot, direct UF2 drive flashing, and BlackPill DFU require a
+          Chromium-based desktop browser (Google Chrome, Microsoft Edge, or Brave). In Firefox or
+          Safari, hold <strong>BOOT / BOOTSEL</strong> while plugging in USB, then use
+          <strong>Download .uf2 File</strong> below. Third-party Web Serial extensions in Firefox
+          are not supported.
+        </div>
+
         <!-- BlackPill WebUSB Warning (shown only when BlackPill is selected in unsupported browsers) -->
         <div id="opentnc-dfu-browser-warning" class="warning-banner warning-banner--flush" hidden>
           Your browser does not support WebUSB. BlackPill DFU flashing requires Google Chrome,
@@ -374,8 +383,9 @@ canonical: https://flash.na6d.com/opentnc
         aria-labelledby="tab-opentnc-config"
       >
         <div id="opentnc-serial-warning" class="warning-banner warning-banner--flush" hidden>
-          Your browser does not support Web Serial. OpenTNC configuration requires Google Chrome,
-          Microsoft Edge, or another Chromium-based desktop browser.
+          OpenTNC configuration requires a Chromium-based desktop browser (Google Chrome, Microsoft
+          Edge, or Brave) with built-in Web Serial. Firefox and Safari are not supported, and
+          third-party Web Serial extensions (especially on Linux) should not be used.
         </div>
 
         <div class="card">
