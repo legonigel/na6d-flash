@@ -483,6 +483,7 @@ canonical: https://flash.na6d.com/opentnc
                   <input
                     type="text"
                     id="cfg-mycall"
+                    aria-describedby="tooltip-cfg-mycall"
                     placeholder="e.g. NA6D-1"
                     maxlength="9"
                     disabled
@@ -506,7 +507,14 @@ canonical: https://flash.na6d.com/opentnc
                       >
                     </span>
                   </div>
-                  <input type="text" id="cfg-unproto" placeholder="CQ" maxlength="9" disabled />
+                  <input
+                    type="text"
+                    id="cfg-unproto"
+                    aria-describedby="tooltip-cfg-unproto"
+                    placeholder="CQ"
+                    maxlength="9"
+                    disabled
+                  />
                 </div>
               </div>
 
@@ -529,7 +537,7 @@ canonical: https://flash.na6d.com/opentnc
                       >
                     </span>
                   </div>
-                  <select id="cfg-kiss" disabled>
+                  <select id="cfg-kiss" aria-describedby="tooltip-cfg-kiss" disabled>
                     <option value="off">Off (Command Prompt on Boot)</option>
                     <option value="auto">Auto (Enter KISS Mode on Boot)</option>
                   </select>
@@ -552,7 +560,11 @@ canonical: https://flash.na6d.com/opentnc
                       >
                     </span>
                   </div>
-                  <select id="cfg-aprsdigipeatmode" disabled>
+                  <select
+                    id="cfg-aprsdigipeatmode"
+                    aria-describedby="tooltip-cfg-aprsdigi"
+                    disabled
+                  >
                     <option value="Off">Off</option>
                     <option value="WIDE1-1">WIDE1-1 (Fill-in)</option>
                     <option value="WIDE2-1">WIDE2-1</option>
@@ -563,22 +575,85 @@ canonical: https://flash.na6d.com/opentnc
 
               <div class="form-row">
                 <div class="form-group">
-                  <label class="checkbox-item" for="cfg-conok">
-                    <input type="checkbox" id="cfg-conok" disabled />
-                    Allow Inbound Connections (CONOK)
-                  </label>
+                  <div class="label-wrapper">
+                    <label class="checkbox-item" for="cfg-conok">
+                      <input
+                        type="checkbox"
+                        id="cfg-conok"
+                        aria-describedby="tooltip-cfg-conok"
+                        disabled
+                      />
+                      Allow Inbound Connections (CONOK)
+                    </label>
+                    <span class="tooltip-container tooltip-container--spaced">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-conok"
+                        aria-label="More information about CONOK"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-conok" class="tooltip-text" role="tooltip"
+                        >Allow or disallow automatic acceptance of incoming AX.25 connection
+                        requests (Command: CONOk).</span
+                      >
+                    </span>
+                  </div>
                 </div>
                 <div class="form-group">
-                  <label class="checkbox-item" for="cfg-digipeat">
-                    <input type="checkbox" id="cfg-digipeat" disabled />
-                    Enable AX.25 Digipeating (DIGIPEAT)
-                  </label>
+                  <div class="label-wrapper">
+                    <label class="checkbox-item" for="cfg-digipeat">
+                      <input
+                        type="checkbox"
+                        id="cfg-digipeat"
+                        aria-describedby="tooltip-cfg-digipeat"
+                        disabled
+                      />
+                      Enable AX.25 Digipeating (DIGIPEAT)
+                    </label>
+                    <span class="tooltip-container tooltip-container--spaced">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-digipeat"
+                        aria-label="More information about DIGIPEAT"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-digipeat" class="tooltip-text" role="tooltip"
+                        >Relay AX.25 packets addressed via your MYCALL as a digipeater (Command:
+                        DIGIpeat).</span
+                      >
+                    </span>
+                  </div>
                 </div>
                 <div class="form-group">
-                  <label class="checkbox-item" for="cfg-monitor">
-                    <input type="checkbox" id="cfg-monitor" disabled />
-                    Packet Monitor (MONITOR)
-                  </label>
+                  <div class="label-wrapper">
+                    <label class="checkbox-item" for="cfg-monitor">
+                      <input
+                        type="checkbox"
+                        id="cfg-monitor"
+                        aria-describedby="tooltip-cfg-monitor"
+                        disabled
+                      />
+                      Packet Monitor (MONITOR)
+                    </label>
+                    <span class="tooltip-container tooltip-container--spaced">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-monitor"
+                        aria-label="More information about MONITOR"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-monitor" class="tooltip-text" role="tooltip"
+                        >Print decoded received AX.25 frames to the serial console when in command
+                        mode (Command: Monitor).</span
+                      >
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -592,36 +667,173 @@ canonical: https://flash.na6d.com/opentnc
             <div class="details-content">
               <div class="form-row">
                 <div class="form-group">
-                  <label for="cfg-txdelay">TX Delay (× 10 ms, 0–120)</label>
-                  <input type="number" id="cfg-txdelay" min="0" max="120" disabled />
+                  <div class="label-wrapper">
+                    <label for="cfg-txdelay">TX Delay (× 10 ms, 0–120)</label>
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-txdelay"
+                        aria-label="More information about TX Delay"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-txdelay" class="tooltip-text" role="tooltip"
+                        >Key-down delay after asserting PTT before sending data, in 10 ms units
+                        (e.g. 40 = 400 ms). Gives the radio transmitter time to stabilize. (Command:
+                        TXDelay)</span
+                      >
+                    </span>
+                  </div>
+                  <input
+                    type="number"
+                    id="cfg-txdelay"
+                    aria-describedby="tooltip-cfg-txdelay"
+                    min="0"
+                    max="120"
+                    disabled
+                  />
                 </div>
                 <div class="form-group">
-                  <label for="cfg-txtail">TX Tail (× 10 ms, 0–120)</label>
-                  <input type="number" id="cfg-txtail" min="0" max="120" disabled />
+                  <div class="label-wrapper">
+                    <label for="cfg-txtail">TX Tail (× 10 ms, 0–120)</label>
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-txtail"
+                        aria-label="More information about TX Tail"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-txtail" class="tooltip-text" role="tooltip"
+                        >Delay after the final flag before releasing PTT, in 10 ms units. Usually 0
+                        for modern radios. (Command: TXTail)</span
+                      >
+                    </span>
+                  </div>
+                  <input
+                    type="number"
+                    id="cfg-txtail"
+                    aria-describedby="tooltip-cfg-txtail"
+                    min="0"
+                    max="120"
+                    disabled
+                  />
                 </div>
               </div>
               <div class="form-row">
                 <div class="form-group">
-                  <label for="cfg-persist">P-Persist (0–255)</label>
-                  <input type="number" id="cfg-persist" min="0" max="255" disabled />
+                  <div class="label-wrapper">
+                    <label for="cfg-persist">P-Persist (0–255)</label>
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-persist"
+                        aria-label="More information about P-Persist"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-persist" class="tooltip-text" role="tooltip"
+                        >CSMA transmit probability (P = value/256) when channel is clear. Higher
+                        values transmit sooner; 63 (~25%) is typical. (Command: PERsist)</span
+                      >
+                    </span>
+                  </div>
+                  <input
+                    type="number"
+                    id="cfg-persist"
+                    aria-describedby="tooltip-cfg-persist"
+                    min="0"
+                    max="255"
+                    disabled
+                  />
                 </div>
                 <div class="form-group">
-                  <label for="cfg-slottime">Slot Time (× 10 ms, 0–255)</label>
-                  <input type="number" id="cfg-slottime" min="0" max="255" disabled />
+                  <div class="label-wrapper">
+                    <label for="cfg-slottime">Slot Time (× 10 ms, 0–255)</label>
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-slottime"
+                        aria-label="More information about Slot Time"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-slottime" class="tooltip-text" role="tooltip"
+                        >Wait interval between P-Persist channel-access checks, in 10 ms units (e.g.
+                        10 = 100 ms). (Command: SLottime)</span
+                      >
+                    </span>
+                  </div>
+                  <input
+                    type="number"
+                    id="cfg-slottime"
+                    aria-describedby="tooltip-cfg-slottime"
+                    min="0"
+                    max="255"
+                    disabled
+                  />
                 </div>
               </div>
               <div class="form-row">
                 <div class="form-group">
-                  <label for="cfg-carrierdetect">Carrier Detect Method</label>
-                  <select id="cfg-carrierdetect" disabled>
+                  <div class="label-wrapper">
+                    <label for="cfg-carrierdetect">Carrier Detect Method</label>
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-carrierdetect"
+                        aria-label="More information about Carrier Detect Method"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-carrierdetect" class="tooltip-text" role="tooltip"
+                        >How the TNC detects a busy channel: HDLC (valid packet sync), Audio (RX
+                        audio level), or Squelch (hardware squelch pin). (Command:
+                        CARrierdetect)</span
+                      >
+                    </span>
+                  </div>
+                  <select
+                    id="cfg-carrierdetect"
+                    aria-describedby="tooltip-cfg-carrierdetect"
+                    disabled
+                  >
                     <option value="Hdlc">HDLC (Valid Packet Sync)</option>
                     <option value="Audio">Audio Level</option>
                     <option value="Squelch">Hardware Squelch Pin</option>
                   </select>
                 </div>
                 <div class="form-group">
-                  <label for="cfg-audiocarrier">Audio Carrier Threshold (0–32767)</label>
-                  <input type="number" id="cfg-audiocarrier" min="0" max="32767" disabled />
+                  <div class="label-wrapper">
+                    <label for="cfg-audiocarrier">Audio Carrier Threshold (0–32767)</label>
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-audiocarrier"
+                        aria-label="More information about Audio Carrier Threshold"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-audiocarrier" class="tooltip-text" role="tooltip"
+                        >RX audio amplitude threshold used to declare channel busy when Carrier
+                        Detect is set to Audio Level. (Command: AUDIOcarrier)</span
+                      >
+                    </span>
+                  </div>
+                  <input
+                    type="number"
+                    id="cfg-audiocarrier"
+                    aria-describedby="tooltip-cfg-audiocarrier"
+                    min="0"
+                    max="32767"
+                    disabled
+                  />
                 </div>
               </div>
             </div>
@@ -635,23 +847,71 @@ canonical: https://flash.na6d.com/opentnc
             <div class="details-content">
               <div class="form-row">
                 <div class="form-group" id="cfg-g3ruh-baud-group">
-                  <label for="cfg-baud">Radio Baud Rate (BAUD)</label>
-                  <select id="cfg-baud" disabled>
+                  <div class="label-wrapper">
+                    <label for="cfg-baud">Radio Baud Rate (BAUD)</label>
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-baud"
+                        aria-label="More information about Radio Baud Rate"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-baud" class="tooltip-text" role="tooltip"
+                        >Over-the-air symbol rate: 1200 baud Bell 202 AFSK or 9600 baud G3RUH FSK
+                        (requires flat-audio/data jack). (Command: BAUD)</span
+                      >
+                    </span>
+                  </div>
+                  <select id="cfg-baud" aria-describedby="tooltip-cfg-baud" disabled>
                     <option value="1200">1200 baud (Bell 202 AFSK)</option>
                     <option value="9600">9600 baud (G3RUH)</option>
                   </select>
                 </div>
                 <div class="form-group">
-                  <label for="cfg-modulator">Modulator</label>
-                  <select id="cfg-modulator" disabled>
+                  <div class="label-wrapper">
+                    <label for="cfg-modulator">Modulator</label>
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-modulator"
+                        aria-label="More information about Modulator"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-modulator" class="tooltip-text" role="tooltip"
+                        >Transmit waveform generator: PWM or Delta-Sigma (recommended) for 1200
+                        baud, or G3RUH PWM for 9600 baud. (Command: MODUlator)</span
+                      >
+                    </span>
+                  </div>
+                  <select id="cfg-modulator" aria-describedby="tooltip-cfg-modulator" disabled>
                     <option value="0">0 — PWM</option>
                     <option value="1">1 — Delta-Sigma</option>
                     <option value="2">2 — G3RUH PWM</option>
                   </select>
                 </div>
                 <div class="form-group">
-                  <label for="cfg-demodulator">Demodulator</label>
-                  <select id="cfg-demodulator" disabled>
+                  <div class="label-wrapper">
+                    <label for="cfg-demodulator">Demodulator</label>
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-demodulator"
+                        aria-label="More information about Demodulator"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-demodulator" class="tooltip-text" role="tooltip"
+                        >Receive decoder algorithm. 4 (Biquad Filter) is recommended for 1200 baud;
+                        5 (G3RUH) is for 9600 baud. (Command: DEMODUlator)</span
+                      >
+                    </span>
+                  </div>
+                  <select id="cfg-demodulator" aria-describedby="tooltip-cfg-demodulator" disabled>
                     <option value="0">0 — Goertzel</option>
                     <option value="1">1 — Zero-Crossing Counter</option>
                     <option value="2">2 — Zero-Crossing Time</option>
@@ -663,8 +923,25 @@ canonical: https://flash.na6d.com/opentnc
               </div>
               <div class="form-row" id="cfg-g3ruh-pulse-row">
                 <div class="form-group" id="cfg-g3ruh-pulse-group">
-                  <label for="cfg-pulse">G3RUH Pulse Shape</label>
-                  <select id="cfg-pulse" disabled>
+                  <div class="label-wrapper">
+                    <label for="cfg-pulse">G3RUH Pulse Shape</label>
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-pulse"
+                        aria-label="More information about G3RUH Pulse Shape"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-pulse" class="tooltip-text" role="tooltip"
+                        >Transmit pulse-shaping filter for 9600-baud G3RUH. Sinc has the narrowest
+                        RF bandwidth; Raised Cosine reduces zero-crossing jitter. (Command:
+                        PULSE)</span
+                      >
+                    </span>
+                  </div>
+                  <select id="cfg-pulse" aria-describedby="tooltip-cfg-pulse" disabled>
                     <option value="sinc">Sinc</option>
                     <option value="rc50">Raised Cosine 0.50 (rc50)</option>
                     <option value="rc90">Raised Cosine 0.90 (rc90)</option>
@@ -672,8 +949,24 @@ canonical: https://flash.na6d.com/opentnc
                   </select>
                 </div>
                 <div class="form-group" id="cfg-g3ruh-txeq-mode-group">
-                  <label for="cfg-txeq-mode">TX Pre-Equalization (TXEQ)</label>
-                  <select id="cfg-txeq-mode" disabled>
+                  <div class="label-wrapper">
+                    <label for="cfg-txeq-mode">TX Pre-Equalization (TXEQ)</label>
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-txeq-mode"
+                        aria-label="More information about TX Pre-Equalization"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-txeq-mode" class="tooltip-text" role="tooltip"
+                        >Peaking filter phase mode for G3RUH TX equalization. Leading compensates
+                        for analog high-frequency rolloff; Flat disables TXEQ. (Command: TXEQ)</span
+                      >
+                    </span>
+                  </div>
+                  <select id="cfg-txeq-mode" aria-describedby="tooltip-cfg-txeq-mode" disabled>
                     <option value="Flat">Flat</option>
                     <option value="Leading">Leading</option>
                     <option value="Noshift">Noshift</option>
@@ -681,12 +974,58 @@ canonical: https://flash.na6d.com/opentnc
                   </select>
                 </div>
                 <div class="form-group" id="cfg-g3ruh-txeq-freq-group">
-                  <label for="cfg-txeq-freq">TXEQ Frequency (2400–10000 Hz)</label>
-                  <input type="number" id="cfg-txeq-freq" min="2400" max="10000" disabled />
+                  <div class="label-wrapper">
+                    <label for="cfg-txeq-freq">TXEQ Frequency (2400–10000 Hz)</label>
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-txeq-freq"
+                        aria-label="More information about TXEQ Frequency"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-txeq-freq" class="tooltip-text" role="tooltip"
+                        >Center frequency (Hz) of the G3RUH TX pre-equalization peaking filter,
+                        typically 4000–5000 Hz. (Command: TXEQ)</span
+                      >
+                    </span>
+                  </div>
+                  <input
+                    type="number"
+                    id="cfg-txeq-freq"
+                    aria-describedby="tooltip-cfg-txeq-freq"
+                    min="2400"
+                    max="10000"
+                    disabled
+                  />
                 </div>
                 <div class="form-group" id="cfg-g3ruh-txeq-gain-group">
-                  <label for="cfg-txeq-gain">TXEQ Gain (-100 to +100 cB)</label>
-                  <input type="number" id="cfg-txeq-gain" min="-100" max="100" disabled />
+                  <div class="label-wrapper">
+                    <label for="cfg-txeq-gain">TXEQ Gain (-100 to +100 cB)</label>
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-txeq-gain"
+                        aria-label="More information about TXEQ Gain"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-txeq-gain" class="tooltip-text" role="tooltip"
+                        >Gain of the G3RUH TXEQ peaking filter in centiBels (10 cB = 1 dB). Positive
+                        values boost high frequencies. (Command: TXEQ)</span
+                      >
+                    </span>
+                  </div>
+                  <input
+                    type="number"
+                    id="cfg-txeq-gain"
+                    aria-describedby="tooltip-cfg-txeq-gain"
+                    min="-100"
+                    max="100"
+                    disabled
+                  />
                 </div>
               </div>
             </div>
@@ -700,51 +1039,250 @@ canonical: https://flash.na6d.com/opentnc
             <div class="details-content">
               <div class="form-row">
                 <div class="form-group">
-                  <label for="cfg-ax25version">AX.25 Version</label>
-                  <select id="cfg-ax25version" disabled>
+                  <div class="label-wrapper">
+                    <label for="cfg-ax25version">AX.25 Version</label>
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-ax25version"
+                        aria-label="More information about AX.25 Version"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-ax25version" class="tooltip-text" role="tooltip"
+                        >Protocol version for outbound connections: 2.0 (legacy) or 2.2 (extended
+                        windows, XID, selective reject). Inbound v2.2 is always accepted. (Command:
+                        AX25Version)</span
+                      >
+                    </span>
+                  </div>
+                  <select id="cfg-ax25version" aria-describedby="tooltip-cfg-ax25version" disabled>
                     <option value="2.0">2.0</option>
                     <option value="2.2">2.2</option>
                   </select>
                 </div>
                 <div class="form-group">
-                  <label for="cfg-paclen">PACLEN (32–256 bytes)</label>
-                  <input type="number" id="cfg-paclen" min="32" max="256" disabled />
+                  <div class="label-wrapper">
+                    <label for="cfg-paclen">PACLEN (32–256 bytes)</label>
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-paclen"
+                        aria-label="More information about PACLEN"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-paclen" class="tooltip-text" role="tooltip"
+                        >Maximum payload bytes per transmitted AX.25 packet. Automatically capped
+                        when FX.25 is active to fit the 255-byte RS block. (Command: Paclen)</span
+                      >
+                    </span>
+                  </div>
+                  <input
+                    type="number"
+                    id="cfg-paclen"
+                    aria-describedby="tooltip-cfg-paclen"
+                    min="32"
+                    max="256"
+                    disabled
+                  />
                 </div>
               </div>
               <div class="form-row">
                 <div class="form-group">
-                  <label for="cfg-maxframe">MAXFRAME (1–4)</label>
-                  <input type="number" id="cfg-maxframe" min="1" max="4" disabled />
+                  <div class="label-wrapper">
+                    <label for="cfg-maxframe">MAXFRAME (1–4)</label>
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-maxframe"
+                        aria-label="More information about MAXFRAME"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-maxframe" class="tooltip-text" role="tooltip"
+                        >Initial/base AX.25 transmit window size (number of unacknowledged frames
+                        sent at once). (Command: MAXframe)</span
+                      >
+                    </span>
+                  </div>
+                  <input
+                    type="number"
+                    id="cfg-maxframe"
+                    aria-describedby="tooltip-cfg-maxframe"
+                    min="1"
+                    max="4"
+                    disabled
+                  />
                 </div>
                 <div class="form-group">
-                  <label for="cfg-maxxframe">MAXXFRAME (1–7)</label>
-                  <input type="number" id="cfg-maxxframe" min="1" max="7" disabled />
+                  <div class="label-wrapper">
+                    <label for="cfg-maxxframe">MAXXFRAME (1–7)</label>
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-maxxframe"
+                        aria-label="More information about MAXXFRAME"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-maxxframe" class="tooltip-text" role="tooltip"
+                        >Upper limit for OpenTNC's dynamic transmit window when link quality is
+                        good. (Command: MAXXframe)</span
+                      >
+                    </span>
+                  </div>
+                  <input
+                    type="number"
+                    id="cfg-maxxframe"
+                    aria-describedby="tooltip-cfg-maxxframe"
+                    min="1"
+                    max="7"
+                    disabled
+                  />
                 </div>
               </div>
               <div class="form-row">
                 <div class="form-group">
-                  <label for="cfg-frack">FRACK (1–15 s)</label>
-                  <input type="number" id="cfg-frack" min="1" max="15" disabled />
+                  <div class="label-wrapper">
+                    <label for="cfg-frack">FRACK (1–15 s)</label>
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-frack"
+                        aria-label="More information about FRACK"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-frack" class="tooltip-text" role="tooltip"
+                        >Frame acknowledgement timeout in seconds before retransmitting an
+                        unacknowledged frame. (Command: FRack)</span
+                      >
+                    </span>
+                  </div>
+                  <input
+                    type="number"
+                    id="cfg-frack"
+                    aria-describedby="tooltip-cfg-frack"
+                    min="1"
+                    max="15"
+                    disabled
+                  />
                 </div>
                 <div class="form-group">
-                  <label for="cfg-resptime">RESPTIME (1–20 × 100 ms)</label>
-                  <input type="number" id="cfg-resptime" min="1" max="20" disabled />
+                  <div class="label-wrapper">
+                    <label for="cfg-resptime">RESPTIME (1–20 × 100 ms)</label>
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-resptime"
+                        aria-label="More information about RESPTIME"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-resptime" class="tooltip-text" role="tooltip"
+                        >Minimum delay before sending an acknowledgement frame, in 100 ms units, to
+                        allow batching multiple frames. (Command: RESptime)</span
+                      >
+                    </span>
+                  </div>
+                  <input
+                    type="number"
+                    id="cfg-resptime"
+                    aria-describedby="tooltip-cfg-resptime"
+                    min="1"
+                    max="20"
+                    disabled
+                  />
                 </div>
               </div>
               <div class="form-row">
                 <div class="form-group">
-                  <label for="cfg-retry">RETRY (1–20)</label>
-                  <input type="number" id="cfg-retry" min="1" max="20" disabled />
+                  <div class="label-wrapper">
+                    <label for="cfg-retry">RETRY (1–20)</label>
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-retry"
+                        aria-label="More information about RETRY"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-retry" class="tooltip-text" role="tooltip"
+                        >Maximum number of retransmission attempts before dropping a connection.
+                        (Command: RETry)</span
+                      >
+                    </span>
+                  </div>
+                  <input
+                    type="number"
+                    id="cfg-retry"
+                    aria-describedby="tooltip-cfg-retry"
+                    min="1"
+                    max="20"
+                    disabled
+                  />
                 </div>
                 <div class="form-group">
-                  <label for="cfg-check">CHECK (0–250 × 10 s)</label>
-                  <input type="number" id="cfg-check" min="0" max="250" disabled />
+                  <div class="label-wrapper">
+                    <label for="cfg-check">CHECK (0–250 × 10 s)</label>
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-check"
+                        aria-label="More information about CHECK"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-check" class="tooltip-text" role="tooltip"
+                        >Idle connection keepalive poll interval in 10-second units (0 = disabled).
+                        (Command: CHeck)</span
+                      >
+                    </span>
+                  </div>
+                  <input
+                    type="number"
+                    id="cfg-check"
+                    aria-describedby="tooltip-cfg-check"
+                    min="0"
+                    max="250"
+                    disabled
+                  />
                 </div>
               </div>
               <div class="form-row">
                 <div class="form-group">
-                  <label for="cfg-fx25encoding">FX.25 Encoding</label>
-                  <select id="cfg-fx25encoding" disabled>
+                  <div class="label-wrapper">
+                    <label for="cfg-fx25encoding">FX.25 Encoding</label>
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-fx25encoding"
+                        aria-label="More information about FX.25 Encoding"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-fx25encoding" class="tooltip-text" role="tooltip"
+                        >Reed-Solomon FEC strength: Off, Minimum (16 check bytes), Maximum (64 check
+                        bytes), or Automatic (16–32 bytes by frame size). (Command:
+                        FX25Encoding)</span
+                      >
+                    </span>
+                  </div>
+                  <select
+                    id="cfg-fx25encoding"
+                    aria-describedby="tooltip-cfg-fx25encoding"
+                    disabled
+                  >
                     <option value="Off">Off</option>
                     <option value="Automatic">Automatic</option>
                     <option value="MInimum">Minimum</option>
@@ -752,8 +1290,29 @@ canonical: https://flash.na6d.com/opentnc
                   </select>
                 </div>
                 <div class="form-group">
-                  <label for="cfg-fx25connection">FX.25 Connection Mode</label>
-                  <select id="cfg-fx25connection" disabled>
+                  <div class="label-wrapper">
+                    <label for="cfg-fx25connection">FX.25 Connection Mode</label>
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-fx25connection"
+                        aria-label="More information about FX.25 Connection Mode"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-fx25connection" class="tooltip-text" role="tooltip"
+                        >When to transmit FX.25 FEC: Off, Responsive (only if peer uses it),
+                        Opportunistic (try on SABM, keep if peer replies with FX.25), or On.
+                        (Command: FX25Connection)</span
+                      >
+                    </span>
+                  </div>
+                  <select
+                    id="cfg-fx25connection"
+                    aria-describedby="tooltip-cfg-fx25connection"
+                    disabled
+                  >
                     <option value="OFf">Off</option>
                     <option value="Responsive">Responsive</option>
                     <option value="OPportunistic">Opportunistic</option>
@@ -763,42 +1322,168 @@ canonical: https://flash.na6d.com/opentnc
               </div>
               <div class="form-row" id="cfg-il2p-row">
                 <div class="form-group">
-                  <label for="cfg-il2p">IL2P Mode</label>
-                  <select id="cfg-il2p" disabled>
+                  <div class="label-wrapper">
+                    <label for="cfg-il2p">IL2P Mode</label>
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-il2p"
+                        aria-label="More information about IL2P Mode"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-il2p" class="tooltip-text" role="tooltip"
+                        >Improved Layer 2 Protocol framing with lower overhead and FEC: Off,
+                        Responsive (use if peer sends IL2P), or On. (Command: IL2P)</span
+                      >
+                    </span>
+                  </div>
+                  <select id="cfg-il2p" aria-describedby="tooltip-cfg-il2p" disabled>
                     <option value="OFf">Off</option>
                     <option value="Responsive">Responsive</option>
                     <option value="ON">On</option>
                   </select>
                 </div>
                 <div class="form-group">
-                  <label class="checkbox-item" for="cfg-il2pcrc">
-                    <input type="checkbox" id="cfg-il2pcrc" disabled />
-                    IL2P CRC (IL2PCrc)
-                  </label>
+                  <div class="label-wrapper">
+                    <label class="checkbox-item" for="cfg-il2pcrc">
+                      <input
+                        type="checkbox"
+                        id="cfg-il2pcrc"
+                        aria-describedby="tooltip-cfg-il2pcrc"
+                        disabled
+                      />
+                      IL2P CRC (IL2PCrc)
+                    </label>
+                    <span class="tooltip-container tooltip-container--spaced">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-il2pcrc"
+                        aria-label="More information about IL2P CRC"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-il2pcrc" class="tooltip-text" role="tooltip"
+                        >Include an additional CRC in IL2P frames for stronger error detection.
+                        (Command: IL2PCrc)</span
+                      >
+                    </span>
+                  </div>
                 </div>
                 <div class="form-group">
-                  <label class="checkbox-item" for="cfg-il2pkiss">
-                    <input type="checkbox" id="cfg-il2pkiss" disabled />
-                    IL2P KISS (IL2PKiss)
-                  </label>
+                  <div class="label-wrapper">
+                    <label class="checkbox-item" for="cfg-il2pkiss">
+                      <input
+                        type="checkbox"
+                        id="cfg-il2pkiss"
+                        aria-describedby="tooltip-cfg-il2pkiss"
+                        disabled
+                      />
+                      IL2P KISS (IL2PKiss)
+                    </label>
+                    <span class="tooltip-container tooltip-container--spaced">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-il2pkiss"
+                        aria-label="More information about IL2P KISS"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-il2pkiss" class="tooltip-text" role="tooltip"
+                        >Allow IL2P framing to be used for packets sent in KISS mode. (Command:
+                        IL2PKiss)</span
+                      >
+                    </span>
+                  </div>
                 </div>
               </div>
               <div class="form-row">
                 <div class="form-group">
-                  <label for="cfg-compression-mode">Zlib Compression</label>
-                  <select id="cfg-compression-mode" disabled>
+                  <div class="label-wrapper">
+                    <label for="cfg-compression-mode">Zlib Compression</label>
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-compression-mode"
+                        aria-label="More information about Zlib Compression"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-compression-mode" class="tooltip-text" role="tooltip"
+                        >DEFLATE payload compression for text frames: Off, Auto (negotiated via
+                        AX.25 v2.2 XID), or Force. Recommend pairing with FX.25. (Command:
+                        COMPression)</span
+                      >
+                    </span>
+                  </div>
+                  <select
+                    id="cfg-compression-mode"
+                    aria-describedby="tooltip-cfg-compression-mode"
+                    disabled
+                  >
                     <option value="Off">Off</option>
                     <option value="Auto">Auto</option>
                     <option value="Force">Force</option>
                   </select>
                 </div>
                 <div class="form-group">
-                  <label for="cfg-compression-txwin">TX Window Bits (9–15)</label>
-                  <input type="number" id="cfg-compression-txwin" min="9" max="15" disabled />
+                  <div class="label-wrapper">
+                    <label for="cfg-compression-txwin">TX Window Bits (9–15)</label>
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-compression-txwin"
+                        aria-label="More information about Compression TX Window Bits"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-compression-txwin" class="tooltip-text" role="tooltip"
+                        >Zlib transmit window size (2^N bytes). Higher values compress better but
+                        use more RAM; 9–10 is best for multi-user bridges. (Command:
+                        COMPression)</span
+                      >
+                    </span>
+                  </div>
+                  <input
+                    type="number"
+                    id="cfg-compression-txwin"
+                    aria-describedby="tooltip-cfg-compression-txwin"
+                    min="9"
+                    max="15"
+                    disabled
+                  />
                 </div>
                 <div class="form-group">
-                  <label for="cfg-compression-rxwin">RX Window Bits (9–15)</label>
-                  <input type="number" id="cfg-compression-rxwin" min="9" max="15" disabled />
+                  <div class="label-wrapper">
+                    <label for="cfg-compression-rxwin">RX Window Bits (9–15)</label>
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-compression-rxwin"
+                        aria-label="More information about Compression RX Window Bits"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-compression-rxwin" class="tooltip-text" role="tooltip"
+                        >Zlib receive window size (2^N bytes) advertised to peers during XID
+                        negotiation. (Command: COMPression)</span
+                      >
+                    </span>
+                  </div>
+                  <input
+                    type="number"
+                    id="cfg-compression-rxwin"
+                    aria-describedby="tooltip-cfg-compression-rxwin"
+                    min="9"
+                    max="15"
+                    disabled
+                  />
                 </div>
               </div>
             </div>
@@ -812,23 +1497,71 @@ canonical: https://flash.na6d.com/opentnc
             <div class="details-content">
               <div class="form-row">
                 <div class="form-group">
-                  <label for="cfg-mode">Console Mode (MODE)</label>
-                  <select id="cfg-mode" disabled>
+                  <div class="label-wrapper">
+                    <label for="cfg-mode">Console Mode (MODE)</label>
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-mode"
+                        aria-label="More information about Console Mode"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-mode" class="tooltip-text" role="tooltip"
+                        >Normal shows standard TNC commands; Expert exposes advanced/diagnostic
+                        commands (marked with * in help). (Command: MODE)</span
+                      >
+                    </span>
+                  </div>
+                  <select id="cfg-mode" aria-describedby="tooltip-cfg-mode" disabled>
                     <option value="Normal">Normal</option>
                     <option value="Expert">Expert</option>
                   </select>
                 </div>
                 <div class="form-group">
-                  <label for="cfg-ekiss">Extended KISS (EKISS)</label>
-                  <select id="cfg-ekiss" disabled>
+                  <div class="label-wrapper">
+                    <label for="cfg-ekiss">Extended KISS (EKISS)</label>
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-ekiss"
+                        aria-label="More information about Extended KISS"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-ekiss" class="tooltip-text" role="tooltip"
+                        >Hybrid KISS mode allowing FX.25, V2.2 bridging, and compression alongside a
+                        standard KISS host/BBS. (Command: EKiss)</span
+                      >
+                    </span>
+                  </div>
+                  <select id="cfg-ekiss" aria-describedby="tooltip-cfg-ekiss" disabled>
                     <option value="Off">Off</option>
                     <option value="Partial">Partial</option>
                     <option value="All">All</option>
                   </select>
                 </div>
                 <div class="form-group">
-                  <label for="cfg-damask">DAMASK Scheduling</label>
-                  <select id="cfg-damask" disabled>
+                  <div class="label-wrapper">
+                    <label for="cfg-damask">DAMASK Scheduling</label>
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-damask"
+                        aria-label="More information about DAMASK Scheduling"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-damask" class="tooltip-text" role="tooltip"
+                        >DAMA-like round-robin/priority scheduling in KISS mode to reduce
+                        hidden-node collisions on multi-client BBSs. (Command: DAMASk)</span
+                      >
+                    </span>
+                  </div>
+                  <select id="cfg-damask" aria-describedby="tooltip-cfg-damask" disabled>
                     <option value="Off">Off</option>
                     <option value="Roundrobin">Roundrobin</option>
                     <option value="Priority">Priority</option>
@@ -840,47 +1573,213 @@ canonical: https://flash.na6d.com/opentnc
 
               <div class="form-row">
                 <div class="form-group">
-                  <label for="cfg-bridge-mode">Protocol Bridge (BRIDGE)</label>
-                  <select id="cfg-bridge-mode" disabled>
+                  <div class="label-wrapper">
+                    <label for="cfg-bridge-mode">Protocol Bridge (BRIDGE)</label>
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-bridge-mode"
+                        aria-label="More information about Protocol Bridge"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-bridge-mode" class="tooltip-text" role="tooltip"
+                        >Proxies AX.25 v2.2/FX.25/compressed connections over the air to a v2.0 KISS
+                        BBS/host: Off, V2.2 (v2.2 only), or All. (Command: BRIDGE)</span
+                      >
+                    </span>
+                  </div>
+                  <select id="cfg-bridge-mode" aria-describedby="tooltip-cfg-bridge-mode" disabled>
                     <option value="Off">Off</option>
                     <option value="V2.2">V2.2</option>
                     <option value="All">All</option>
                   </select>
                 </div>
                 <div class="form-group">
-                  <label for="cfg-bridge-call">Bridge Callsign</label>
-                  <input type="text" id="cfg-bridge-call" maxlength="9" disabled />
+                  <div class="label-wrapper">
+                    <label for="cfg-bridge-call">Bridge Callsign</label>
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-bridge-call"
+                        aria-label="More information about Bridge Callsign"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-bridge-call" class="tooltip-text" role="tooltip"
+                        >Radio-side callsign (with SSID) that the OpenTNC bridge answers on.
+                        (Command: BRIDGE)</span
+                      >
+                    </span>
+                  </div>
+                  <input
+                    type="text"
+                    id="cfg-bridge-call"
+                    aria-describedby="tooltip-cfg-bridge-call"
+                    maxlength="9"
+                    disabled
+                  />
                 </div>
               </div>
               <div class="form-row">
                 <div class="form-group">
-                  <label for="cfg-bridge-host">Host Callsign</label>
-                  <input type="text" id="cfg-bridge-host" maxlength="9" disabled />
+                  <div class="label-wrapper">
+                    <label for="cfg-bridge-host">Host Callsign</label>
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-bridge-host"
+                        aria-label="More information about Host Callsign"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-bridge-host" class="tooltip-text" role="tooltip"
+                        >KISS-side callsign of the local BBS/host if different from Bridge Callsign.
+                        Leave blank if they match. (Command: BRIDGE)</span
+                      >
+                    </span>
+                  </div>
+                  <input
+                    type="text"
+                    id="cfg-bridge-host"
+                    aria-describedby="tooltip-cfg-bridge-host"
+                    maxlength="9"
+                    disabled
+                  />
                 </div>
                 <div class="form-group">
-                  <label for="cfg-echocall">Echoback Callsign (ECHOCALL)</label>
-                  <input type="text" id="cfg-echocall" maxlength="9" disabled />
+                  <div class="label-wrapper">
+                    <label for="cfg-echocall">Echoback Callsign (ECHOCALL)</label>
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-echocall"
+                        aria-label="More information about ECHOCALL"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-echocall" class="tooltip-text" role="tooltip"
+                        >Callsign for the built-in packet echoback test service (set to NOCALL to
+                        disable). (Command: ECHOcall)</span
+                      >
+                    </span>
+                  </div>
+                  <input
+                    type="text"
+                    id="cfg-echocall"
+                    aria-describedby="tooltip-cfg-echocall"
+                    maxlength="9"
+                    disabled
+                  />
                 </div>
               </div>
 
               <div class="form-row">
                 <div class="form-group">
-                  <label for="cfg-txlatency">TX Latency (0–1000 ms)</label>
-                  <input type="number" id="cfg-txlatency" min="0" max="1000" disabled />
+                  <div class="label-wrapper">
+                    <label for="cfg-txlatency">TX Latency (0–1000 ms)</label>
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-txlatency"
+                        aria-label="More information about TX Latency"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-txlatency" class="tooltip-text" role="tooltip"
+                        >Transmit coupler timeout in milliseconds. (Command: TXLatency)</span
+                      >
+                    </span>
+                  </div>
+                  <input
+                    type="number"
+                    id="cfg-txlatency"
+                    aria-describedby="tooltip-cfg-txlatency"
+                    min="0"
+                    max="1000"
+                    disabled
+                  />
                 </div>
                 <div class="form-group">
-                  <label for="cfg-outpost">Outpost Delay (0–10000 ms)</label>
-                  <input type="number" id="cfg-outpost" min="0" max="10000" disabled />
+                  <div class="label-wrapper">
+                    <label for="cfg-outpost">Outpost Delay (0–10000 ms)</label>
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-outpost"
+                        aria-label="More information about Outpost Delay"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-outpost" class="tooltip-text" role="tooltip"
+                        >Command-prompt delay in milliseconds for Outpost Packet Message Manager
+                        compatibility (0 = disabled). (Command: OUTPOST)</span
+                      >
+                    </span>
+                  </div>
+                  <input
+                    type="number"
+                    id="cfg-outpost"
+                    aria-describedby="tooltip-cfg-outpost"
+                    min="0"
+                    max="10000"
+                    disabled
+                  />
                 </div>
               </div>
               <div class="form-row">
                 <div class="form-group">
-                  <label for="cfg-syncs">Initial Syncs (1–60)</label>
-                  <input type="number" id="cfg-syncs" min="1" max="60" disabled />
+                  <div class="label-wrapper">
+                    <label for="cfg-syncs">Initial Syncs (1–60)</label>
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-syncs"
+                        aria-label="More information about Initial Syncs"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-syncs" class="tooltip-text" role="tooltip"
+                        >Number of HDLC frame sync flags transmitted at the start of a packet burst.
+                        (Command: SYNCs)</span
+                      >
+                    </span>
+                  </div>
+                  <input
+                    type="number"
+                    id="cfg-syncs"
+                    aria-describedby="tooltip-cfg-syncs"
+                    min="1"
+                    max="60"
+                    disabled
+                  />
                 </div>
                 <div class="form-group">
-                  <label for="cfg-conmode">Converse Mode (CONMODE)</label>
-                  <select id="cfg-conmode" disabled>
+                  <div class="label-wrapper">
+                    <label for="cfg-conmode">Converse Mode (CONMODE)</label>
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-conmode"
+                        aria-label="More information about CONMODE"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-conmode" class="tooltip-text" role="tooltip"
+                        >Mode entered automatically when a connection is established: convers
+                        (line-oriented) or trans (transparent). (Command: CONMode)</span
+                      >
+                    </span>
+                  </div>
+                  <select id="cfg-conmode" aria-describedby="tooltip-cfg-conmode" disabled>
                     <option value="convers">convers</option>
                     <option value="trans">trans</option>
                   </select>
@@ -889,57 +1788,252 @@ canonical: https://flash.na6d.com/opentnc
 
               <div class="form-row">
                 <div class="form-group">
-                  <label for="cfg-pactime-mode">PACTIME Mode</label>
-                  <select id="cfg-pactime-mode" disabled>
+                  <div class="label-wrapper">
+                    <label for="cfg-pactime-mode">PACTIME Mode</label>
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-pactime-mode"
+                        aria-label="More information about PACTIME Mode"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-pactime-mode" class="tooltip-text" role="tooltip"
+                        >Automatic packet-push timing in converse/transparent mode: after (idle
+                        time), every (fixed interval), or sendpac (trigger char only). (Command:
+                        PACTime)</span
+                      >
+                    </span>
+                  </div>
+                  <select
+                    id="cfg-pactime-mode"
+                    aria-describedby="tooltip-cfg-pactime-mode"
+                    disabled
+                  >
                     <option value="after">after</option>
                     <option value="every">every</option>
                     <option value="sendpac">sendpac</option>
                   </select>
                 </div>
                 <div class="form-group">
-                  <label for="cfg-pactime-val">PACTIME Value (× 100 ms)</label>
-                  <input type="number" id="cfg-pactime-val" min="0" max="255" disabled />
+                  <div class="label-wrapper">
+                    <label for="cfg-pactime-val">PACTIME Value (× 100 ms)</label>
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-pactime-val"
+                        aria-label="More information about PACTIME Value"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-pactime-val" class="tooltip-text" role="tooltip"
+                        >Timer duration for automatic packet push in 100 ms units (e.g. 10 = 1
+                        second). (Command: PACTime)</span
+                      >
+                    </span>
+                  </div>
+                  <input
+                    type="number"
+                    id="cfg-pactime-val"
+                    aria-describedby="tooltip-cfg-pactime-val"
+                    min="0"
+                    max="255"
+                    disabled
+                  />
                 </div>
               </div>
               <div class="form-row">
                 <div class="form-group">
-                  <label class="checkbox-item" for="cfg-cpactime">
-                    <input type="checkbox" id="cfg-cpactime" disabled />
-                    CPACTIME
-                  </label>
+                  <div class="label-wrapper">
+                    <label class="checkbox-item" for="cfg-cpactime">
+                      <input
+                        type="checkbox"
+                        id="cfg-cpactime"
+                        aria-describedby="tooltip-cfg-cpactime"
+                        disabled
+                      />
+                      CPACTIME
+                    </label>
+                    <span class="tooltip-container tooltip-container--spaced">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-cpactime"
+                        aria-label="More information about CPACTIME"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-cpactime" class="tooltip-text" role="tooltip"
+                        >Enable or disable PACTIME timer-based packet sending in converse mode.
+                        (Command: CPactime)</span
+                      >
+                    </span>
+                  </div>
                 </div>
                 <div class="form-group">
-                  <label class="checkbox-item" for="cfg-fastpoll">
-                    <input type="checkbox" id="cfg-fastpoll" disabled />
-                    FASTPOLL
-                  </label>
+                  <div class="label-wrapper">
+                    <label class="checkbox-item" for="cfg-fastpoll">
+                      <input
+                        type="checkbox"
+                        id="cfg-fastpoll"
+                        aria-describedby="tooltip-cfg-fastpoll"
+                        disabled
+                      />
+                      FASTPOLL
+                    </label>
+                    <span class="tooltip-container tooltip-container--spaced">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-fastpoll"
+                        aria-label="More information about FASTPOLL"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-fastpoll" class="tooltip-text" role="tooltip"
+                        >Poll for acknowledgements more rapidly during active packet transmission.
+                        (Command: FASTpoll)</span
+                      >
+                    </span>
+                  </div>
                 </div>
                 <div class="form-group">
-                  <label class="checkbox-item" for="cfg-bkondel">
-                    <input type="checkbox" id="cfg-bkondel" disabled />
-                    BKONDEL
-                  </label>
+                  <div class="label-wrapper">
+                    <label class="checkbox-item" for="cfg-bkondel">
+                      <input
+                        type="checkbox"
+                        id="cfg-bkondel"
+                        aria-describedby="tooltip-cfg-bkondel"
+                        disabled
+                      />
+                      BKONDEL
+                    </label>
+                    <span class="tooltip-container tooltip-container--spaced">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-bkondel"
+                        aria-label="More information about BKONDEL"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-bkondel" class="tooltip-text" role="tooltip"
+                        >Echo backspace-space-backspace on character deletion in the serial console.
+                        (Command: BKondel)</span
+                      >
+                    </span>
+                  </div>
                 </div>
               </div>
 
               <div class="form-row">
                 <div class="form-group">
-                  <label for="cfg-sendpac">SENDPAC Char (hex/dec)</label>
-                  <input type="text" id="cfg-sendpac" placeholder="0x0D" disabled />
+                  <div class="label-wrapper">
+                    <label for="cfg-sendpac">SENDPAC Char (hex/dec)</label>
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-sendpac"
+                        aria-label="More information about SENDPAC Char"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-sendpac" class="tooltip-text" role="tooltip"
+                        >ASCII character code (0–127) that triggers immediate packet transmission in
+                        converse mode (default: 0x0D / CR). (Command: SEndpac)</span
+                      >
+                    </span>
+                  </div>
+                  <input
+                    type="text"
+                    id="cfg-sendpac"
+                    aria-describedby="tooltip-cfg-sendpac"
+                    placeholder="0x0D"
+                    disabled
+                  />
                 </div>
                 <div class="form-group">
-                  <label for="cfg-canline">CANLINE Char (hex/dec)</label>
-                  <input type="text" id="cfg-canline" placeholder="0x18" disabled />
+                  <div class="label-wrapper">
+                    <label for="cfg-canline">CANLINE Char (hex/dec)</label>
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-canline"
+                        aria-label="More information about CANLINE Char"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-canline" class="tooltip-text" role="tooltip"
+                        >ASCII character code (0–127) used to cancel the current input line
+                        (default: 0x18 / Ctrl-X). (Command: CANline)</span
+                      >
+                    </span>
+                  </div>
+                  <input
+                    type="text"
+                    id="cfg-canline"
+                    aria-describedby="tooltip-cfg-canline"
+                    placeholder="0x18"
+                    disabled
+                  />
                 </div>
               </div>
               <div class="form-row">
                 <div class="form-group">
-                  <label for="cfg-command">COMMAND Char (hex/dec)</label>
-                  <input type="text" id="cfg-command" placeholder="0x03" disabled />
+                  <div class="label-wrapper">
+                    <label for="cfg-command">COMMAND Char (hex/dec)</label>
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-command"
+                        aria-label="More information about COMMAND Char"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-command" class="tooltip-text" role="tooltip"
+                        >ASCII character code (0–127) used to exit converse mode back to cmd:
+                        (default: 0x03 / Ctrl-C). (Command: COMmand)</span
+                      >
+                    </span>
+                  </div>
+                  <input
+                    type="text"
+                    id="cfg-command"
+                    aria-describedby="tooltip-cfg-command"
+                    placeholder="0x03"
+                    disabled
+                  />
                 </div>
                 <div class="form-group">
-                  <label for="cfg-delete">DELETE Char (hex/dec)</label>
-                  <input type="text" id="cfg-delete" placeholder="0x08" disabled />
+                  <div class="label-wrapper">
+                    <label for="cfg-delete">DELETE Char (hex/dec)</label>
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-delete"
+                        aria-label="More information about DELETE Char"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-delete" class="tooltip-text" role="tooltip"
+                        >ASCII character code (0–127) used to backspace/delete the previous
+                        character (default: 0x08 / BS). (Command: DELete)</span
+                      >
+                    </span>
+                  </div>
+                  <input
+                    type="text"
+                    id="cfg-delete"
+                    aria-describedby="tooltip-cfg-delete"
+                    placeholder="0x08"
+                    disabled
+                  />
                 </div>
               </div>
             </div>
