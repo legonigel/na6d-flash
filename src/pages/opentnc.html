@@ -177,7 +177,7 @@ canonical: https://flash.na6d.com/opentnc
               </div>
 
               <div id="uf2-connect-guide" class="device-info-box opentnc-guide">
-                <p class="opentnc-guide-title"><strong>How to enter bootloader mode:</strong></p>
+                <p class="opentnc-guide-title"><strong>How to enter Update Mode:</strong></p>
                 <ul class="opentnc-guide-list">
                   <li id="serial-guide-item" class="opentnc-guide-item">
                     <strong>Automatic (Chrome / Edge Desktop):</strong> Plug in your OpenTNC and
@@ -186,24 +186,30 @@ canonical: https://flash.na6d.com/opentnc
                     drive.
                   </li>
                   <li class="opentnc-guide-item">
-                    <strong>Serial Terminal (Any Browser):</strong> Connect to OpenTNC in a serial
-                    terminal (e.g. PuTTY, <code>screen</code>, or <code>minicom</code>), exit
-                    KISS/Converse mode if active to reach <code>cmd:</code>, then run
-                    <code>mode expert</code> followed by <code>plugh!</code>.
-                  </li>
-                  <li class="opentnc-guide-item">
-                    <strong>Manual Button (Unresponsive Device):</strong> Unplug USB, hold down the
-                    <strong>BOOT / BOOTSEL</strong> button (inside the enclosure on the main board
-                    for the NA6D OpenTNC), plug the USB cable back in, then release. A drive named
-                    <code>RPI-RP2</code> (RP2040) or <code>RP2350</code> will appear.
+                    <strong>Manual Button (Any Browser / Unresponsive Device):</strong> Unplug USB,
+                    hold down the <strong>BOOT / BOOTSEL</strong> button (inside the enclosure on
+                    the main board for the NA6D OpenTNC), plug the USB cable back in, then release.
+                    A drive named <code>RPI-RP2</code> (RP2040) or <code>RP2350</code> will appear.
                   </li>
                   <li>
-                    <strong>Already in bootloader mode?</strong> If the <code>RPI-RP2</code> or
+                    <strong>Already in Update Mode?</strong> If the <code>RPI-RP2</code> or
                     <code>RP2350</code> drive is already mounted, skip Step 1 and go to Step 2 or
                     Step 3.
                   </li>
                 </ul>
               </div>
+
+              <details class="details-spaced-top">
+                <summary class="details-summary-compact details-summary-flush">
+                  Alternative: Enter Update Mode via Serial Terminal
+                </summary>
+                <p class="opentnc-guide-note details-form-row">
+                  Connect to OpenTNC in a serial terminal (e.g. PuTTY, <code>screen</code>, or
+                  <code>minicom</code>), exit KISS/Converse mode if active to reach
+                  <code>cmd:</code>, then run <code>mode expert</code> followed by
+                  <code>plugh!</code> (reboots into Update Mode).
+                </p>
+              </details>
             </div>
 
             <!-- BlackPill DFU Connect Controls (hidden unless BlackPill is selected) -->
