@@ -544,6 +544,27 @@
       stats.length > 0 ? stats.join('\n') : 'No non-zero packet statistics reported yet.';
   }
 
+  function renderDeviceIdentity(state) {
+    const infoBox = document.getElementById('opentnc-cfg-device-info');
+    if (!infoBox) return;
+    if (!client.isConnected || !state) {
+      infoBox.hidden = true;
+      infoBox.textContent = '';
+      return;
+    }
+    const callsign = state.mycall || '(unset)';
+    const kissLabel = state.kiss === 'auto' ? 'Auto (KISS on boot)' : 'Off (Command prompt)';
+    const features = [
+      'AX.25 / FX.25',
+      g3ruhSupported ? 'G3RUH 9600' : '1200 AFSK',
+      il2pSupported ? 'IL2P' : null,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    infoBox.textContent = `Connected OpenTNC — Callsign: ${callsign} | Startup KISS: ${kissLabel} | Features: ${features}`;
+    infoBox.hidden = false;
+  }
+
   async function loadConfigFromDevice() {
     setCfgStatusPill('Reading...', 'ready');
     // Query current mode, switch to expert so DISPLAY includes all parameters, then read DISPLAY
@@ -570,7 +591,9 @@
 
     populateForm(loadedState);
     renderStats(loadedStats);
-    setCfgStatusPill('Connected', 'connected');
+    renderDeviceIdentity(loadedState);
+    const idSuffix = loadedState.mycall ? ` (${loadedState.mycall})` : '';
+    setCfgStatusPill(`Connected${idSuffix}`, 'connected');
     refreshDirtyBanner();
   }
 
@@ -618,6 +641,7 @@
     setCfgStatusPill('Disconnected', 'disconnected');
     setCfgStatusBanner(null, '');
     showPresetAlert(null, '');
+    renderDeviceIdentity(null);
     renderStats([]);
     setUiEnabled(false);
   }
@@ -849,6 +873,7 @@
     setCfgStatusPill('Disconnected', 'disconnected');
     setCfgStatusBanner(null, '');
     showPresetAlert(null, '');
+    renderDeviceIdentity(null);
     renderStats([]);
     setUiEnabled(false);
     showCfgAlert('info', 'OpenTNC disconnected.');
