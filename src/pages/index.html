@@ -43,6 +43,7 @@ canonical: https://flash.na6d.com/
       class="tab-btn active"
       role="tab"
       aria-selected="true"
+      tabindex="0"
       aria-controls="dfu-panel"
       data-tab="dfu-panel"
       id="tab-flash"
@@ -53,6 +54,7 @@ canonical: https://flash.na6d.com/
       class="tab-btn"
       role="tab"
       aria-selected="false"
+      tabindex="-1"
       aria-controls="hid-panel"
       data-tab="hid-panel"
       id="tab-config"
@@ -63,6 +65,7 @@ canonical: https://flash.na6d.com/
       class="tab-btn"
       role="tab"
       aria-selected="false"
+      tabindex="-1"
       aria-controls="test-panel"
       data-tab="test-panel"
       id="tab-test"
@@ -74,7 +77,7 @@ canonical: https://flash.na6d.com/
   <!-- Main Layout Grid -->
   <div class="layout-grid">
     <!-- Left Side: Interactive Panels -->
-    <main>
+    <main id="main-content" tabindex="-1">
       <!-- HID Panel -->
       <div id="hid-panel" class="panel" role="tabpanel" aria-labelledby="tab-config">
         <div id="hid-browser-warning" class="warning-banner warning-banner--flush" hidden>
@@ -727,15 +730,16 @@ canonical: https://flash.na6d.com/
                 </li>
               </ul>
               <div class="connect-guide-tip">
-                ⚠️ <strong>Stuck in Update Mode?</strong> Unplug the USB cable and plug it back in
-                to reboot back to normal mode.
+                <span aria-hidden="true">⚠️</span> <strong>Stuck in Update Mode?</strong> Unplug the
+                USB cable and plug it back in to reboot back to normal mode.
               </div>
             </div>
 
             <!-- Troubleshooting / Driver Guide -->
             <details id="dfu-troubleshoot-details" class="troubleshoot-details">
               <summary class="troubleshoot-summary">
-                ❓ Don't see your device or having connection issues?
+                <span aria-hidden="true">❓</span> Don't see your device or having connection
+                issues?
               </summary>
               <div class="troubleshoot-body">
                 <p class="troubleshoot-intro">
@@ -910,7 +914,13 @@ canonical: https://flash.na6d.com/
           <section class="card">
             <h2 class="card-title">
               <span>TX Audio &amp; PTT</span>
-              <span id="ptt-status" class="status-pill status-disconnected">Disconnected</span>
+              <span
+                id="ptt-status"
+                class="status-pill status-disconnected"
+                role="status"
+                aria-live="polite"
+                >Disconnected</span
+              >
             </h2>
 
             <!-- Connection setup -->
@@ -970,7 +980,13 @@ canonical: https://flash.na6d.com/
               </div>
 
               <!-- Alert log for PTT errors -->
-              <div id="ptt-alert" class="alert-box error details-form-row" hidden></div>
+              <div
+                id="ptt-alert"
+                class="alert-box error details-form-row"
+                role="alert"
+                aria-live="assertive"
+                hidden
+              ></div>
             </div>
 
             <!-- Transmitter Control Trigger -->
@@ -1068,7 +1084,13 @@ canonical: https://flash.na6d.com/
           <section class="card">
             <h2 class="card-title">
               <span>RX Audio &amp; Squelch</span>
-              <span id="rx-status" class="status-pill status-disconnected">Disconnected</span>
+              <span
+                id="rx-status"
+                class="status-pill status-disconnected"
+                role="status"
+                aria-live="polite"
+                >Disconnected</span
+              >
             </h2>
 
             <div class="form-section">
@@ -1090,7 +1112,13 @@ canonical: https://flash.na6d.com/
               </div>
 
               <!-- Alert log for RX errors -->
-              <div id="rx-alert" class="alert-box error details-form-row" hidden></div>
+              <div
+                id="rx-alert"
+                class="alert-box error details-form-row"
+                role="alert"
+                aria-live="assertive"
+                hidden
+              ></div>
             </div>
 
             <div class="form-section form-section--last">
@@ -1104,6 +1132,7 @@ canonical: https://flash.na6d.com/
                   class="vu-meter-canvas"
                   width="400"
                   height="60"
+                  aria-hidden="true"
                 ></canvas>
               </div>
 
@@ -1123,6 +1152,8 @@ canonical: https://flash.na6d.com/
                   <span
                     id="pins-monitor-source"
                     class="status-pill status-disconnected cos-pins-pill"
+                    role="status"
+                    aria-live="polite"
                     >Off</span
                   >
                 </div>
@@ -1168,7 +1199,11 @@ canonical: https://flash.na6d.com/
           <section class="card grid-span-2 serial-card">
             <h2 class="card-title">
               <span>Serial Console</span>
-              <span id="serial-console-status" class="status-pill status-disconnected"
+              <span
+                id="serial-console-status"
+                class="status-pill status-disconnected"
+                role="status"
+                aria-live="polite"
                 >Disconnected</span
               >
             </h2>
@@ -1193,7 +1228,13 @@ canonical: https://flash.na6d.com/
               </div>
 
               <!-- Alert log for serial errors -->
-              <div id="serial-alert" class="alert-box error details-form-row" hidden></div>
+              <div
+                id="serial-alert"
+                class="alert-box error details-form-row"
+                role="alert"
+                aria-live="assertive"
+                hidden
+              ></div>
             </div>
 
             <!-- Terminal Window & Input -->

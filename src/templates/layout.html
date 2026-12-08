@@ -203,12 +203,12 @@
         --bg-input: #ffffff;
         --bg-terminal: #fffdf9;
         --color-charcoal: #2a2b2a;
-        --color-blue: #4b9ad2;
-        --color-orange: #ff430a;
+        --color-blue: #266fa3;
+        --color-orange: #c43000;
         --color-shadow: #625f55;
         --text-primary: #2a2b2a;
         --text-secondary: #575857;
-        --text-muted: #808180;
+        --text-muted: #5e5f5e;
         --status-success: #10b981;
         --status-warning: #f59e0b;
         --status-error: #ef4444;
@@ -243,6 +243,24 @@
         max-width: 1200px;
         margin: 0 auto;
         padding: 1.5rem 1.5rem 3rem 1.5rem;
+      }
+
+      .skip-link {
+        position: absolute;
+        left: -9999px;
+        top: 0;
+        z-index: 10001;
+        background: var(--color-blue);
+        color: #ffffff;
+        padding: 0.75rem 1.25rem;
+        font-weight: 700;
+        text-decoration: none;
+        border: var(--border-width-thick) solid var(--color-charcoal);
+      }
+
+      .skip-link:focus {
+        left: 1rem;
+        top: 1rem;
       }
 
       [hidden] {
@@ -365,6 +383,7 @@
       .tab-nav {
         display: flex;
         justify-content: center;
+        flex-wrap: wrap;
         gap: 1rem;
         margin-bottom: 2.5rem;
       }
@@ -432,8 +451,10 @@
         text-transform: uppercase;
         letter-spacing: 0.05em;
         display: flex;
+        flex-wrap: wrap;
         justify-content: space-between;
         align-items: center;
+        gap: 0.5rem;
         border-bottom: var(--border-width-thick) solid var(--color-charcoal);
         padding-bottom: 1rem;
         color: var(--text-primary);
@@ -658,6 +679,7 @@
   </head>
 
   <body>
+    <a href="#main-content" class="skip-link">Skip to main content</a>
     <div class="container">
       <!-- Header -->
       <header class="site-header">
@@ -689,7 +711,7 @@
         <div class="footer-links">
           <div class="footer-row">
             <span
-              >⚙️ Built by
+              ><span aria-hidden="true">⚙️</span> Built by
               <a href="https://na6d.com" target="_blank" rel="noopener noreferrer">NA6D</a></span
             >
             <span class="footer-separator">•</span>
@@ -721,7 +743,9 @@
               >Terms of Service</a
             >
             <span class="footer-separator">•</span>
-            <a href="#" id="open-cookie-settings">Cookie Settings</a>
+            <button type="button" id="open-cookie-settings" class="footer-link-btn">
+              Cookie Settings
+            </button>
           </div>
         </div>
         <p class="footer-copyright">
@@ -758,7 +782,13 @@
     </div>
 
     <!-- Cookie Consent Banner (Brutalist style) -->
-    <div id="consent-banner" class="consent-banner" style="display: none">
+    <div
+      id="consent-banner"
+      class="consent-banner"
+      role="region"
+      aria-label="Cookie and telemetry consent"
+      style="display: none"
+    >
       <div class="consent-banner-header">Telemetry & Cookies</div>
       <div class="consent-banner-body">
         We use analytics cookies to understand how people use the web flasher. Read our

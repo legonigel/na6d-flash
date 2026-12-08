@@ -51,6 +51,7 @@ canonical: https://flash.na6d.com/opentnc
       aria-controls="opentnc-flash-panel"
       data-tab="opentnc-flash-panel"
       id="tab-opentnc-flash"
+      tabindex="0"
     >
       Update Firmware
     </button>
@@ -61,6 +62,7 @@ canonical: https://flash.na6d.com/opentnc
       aria-controls="opentnc-config-panel"
       data-tab="opentnc-config-panel"
       id="tab-opentnc-config"
+      tabindex="-1"
     >
       Configure OpenTNC
     </button>
@@ -68,7 +70,7 @@ canonical: https://flash.na6d.com/opentnc
 
   <!-- Main Layout Grid -->
   <div class="layout-grid">
-    <main>
+    <main id="main-content" tabindex="-1">
       <div
         id="opentnc-flash-panel"
         class="panel active"

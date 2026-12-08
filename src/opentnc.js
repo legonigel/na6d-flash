@@ -898,12 +898,13 @@ document.addEventListener('DOMContentLoaded', async () => {
       const isMatch = btn.dataset.tab === tabId;
       btn.classList.toggle('active', isMatch);
       btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+      btn.setAttribute('tabindex', isMatch ? '0' : '-1');
     });
     tabPanels.forEach((panel) => {
       panel.classList.toggle('active', panel.id === tabId);
     });
   };
-  tabButtons.forEach((btn) => {
+  tabButtons.forEach((btn, index) => {
     btn.addEventListener('click', () => {
       const tabId = btn.dataset.tab;
       activateTab(tabId);
@@ -913,6 +914,53 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
       trackPostHog('opentnc_tab_switch', { tab: tabId });
     });
+
+    btn.addEventListener('keydown', (e) => {
+      let nextIndex = null;
+      if (e.key === 'ArrowRight') {
+        nextIndex = (index + 1) % tabButtons.length;
+      } else if (e.key === 'ArrowLeft') {
+        nextIndex = (index - 1 + tabButtons.length) % tabButtons.length;
+      } else if (e.key === 'Home') {
+        nextIndex = 0;
+      } else if (e.key === 'End') {
+        nextIndex = tabButtons.length - 1;
+      }
+      if (nextIndex !== null) {
+        e.preventDefault();
+        tabButtons[nextIndex].focus();
+        tabButtons[nextIndex].click();
+      }
+    });
+  });
+
+  // Tooltip click/tap toggle & Escape dismissal
+  document.querySelectorAll('.tooltip-icon-btn').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const container = btn.closest('.tooltip-container');
+      const wasOpen = container?.classList.contains('tooltip-open');
+      document.querySelectorAll('.tooltip-container.tooltip-open').forEach((c) => {
+        c.classList.remove('tooltip-open');
+      });
+      if (container && !wasOpen) {
+        container.classList.add('tooltip-open');
+      }
+    });
+  });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.tooltip-container')) {
+      document.querySelectorAll('.tooltip-container.tooltip-open').forEach((c) => {
+        c.classList.remove('tooltip-open');
+      });
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      document.querySelectorAll('.tooltip-container.tooltip-open').forEach((c) => {
+        c.classList.remove('tooltip-open');
+      });
+    }
   });
 
   function handleHashRouting() {
