@@ -799,6 +799,8 @@ function enableHIDControls(enable) {
   fields.forEach((el) => (el.disabled = !enable));
   const hint = document.querySelector('#hid-connect-hint');
   if (hint) hint.hidden = enable;
+  const lockedHint = document.querySelector('#hid-locked-hint');
+  if (lockedHint) lockedHint.hidden = enable;
 }
 
 function clearHIDFields() {

@@ -317,6 +317,7 @@ canonical: https://flash.na6d.com/opentnc
             <div class="stepper-header">
               <span class="stepper-badge">3</span>
               <h3 class="stepper-title">Write Firmware to OpenTNC</h3>
+              <span class="step-locked-hint">Connect BlackPill in Step 1 to unlock</span>
             </div>
 
             <!-- UF2 Flash Actions -->
@@ -473,6 +474,9 @@ canonical: https://flash.na6d.com/opentnc
             <div class="form-section-title presets-heading">
               Quick Presets (Populates fields below)
             </div>
+            <p id="opentnc-cfg-locked-hint" class="connect-hint locked-hint">
+              Connect your OpenTNC above to unlock presets and configuration settings.
+            </p>
             <div class="preset-row preset-row--flush">
               <button id="cfg-preset-kiss" class="btn-preset" type="button" disabled>
                 Generic KISS TNC (1200)

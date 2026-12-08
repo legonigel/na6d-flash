@@ -229,6 +229,33 @@ body {
   color: var(--text-muted);
 }
 
+.locked-hint {
+  margin-top: 0;
+  margin-bottom: 0.85rem;
+}
+
+.step-locked-hint {
+  margin-left: auto;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.stepper-step:not(.inactive) .step-locked-hint {
+  display: none;
+}
+
+@media (width <= 640px) {
+  .stepper-header {
+    flex-wrap: wrap;
+  }
+
+  .step-locked-hint {
+    margin-left: 0;
+    width: 100%;
+  }
+}
+
 @media (width <= 768px) {
   .header-main-row {
     grid-template-columns: 1fr;

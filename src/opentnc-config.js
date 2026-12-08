@@ -533,9 +533,11 @@
     const connectBtn = document.getElementById('btn-cfg-connect');
     const disconnectGroup = document.getElementById('cfg-disconnect-group');
     const connectHint = document.getElementById('opentnc-cfg-connect-hint');
+    const lockedHint = document.getElementById('opentnc-cfg-locked-hint');
     if (connectBtn) connectBtn.disabled = busy || connected;
     if (disconnectGroup) disconnectGroup.hidden = !connected;
     if (connectHint) connectHint.hidden = connected;
+    if (lockedHint) lockedHint.hidden = connected;
 
     for (const field of SIMPLE_FIELDS) {
       const el = document.getElementById(field.id);
