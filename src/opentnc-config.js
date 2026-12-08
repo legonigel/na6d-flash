@@ -663,7 +663,12 @@
       loadedState = null;
       setCfgStatusPill('Disconnected', 'disconnected');
       setUiEnabled(false);
-      if (err?.name !== 'NotFoundError') {
+      if (err?.name === 'NotFoundError') {
+        showCfgAlert(
+          'warning',
+          'No serial port selected. Check your USB data cable and close any other serial/APRS apps.'
+        );
+      } else {
         trackException(err, { module: 'opentnc_config', action: 'connect' });
         showCfgAlert('error', err.message || String(err));
       }

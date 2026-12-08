@@ -104,6 +104,8 @@ canonical: https://flash.na6d.com/
               Select <strong>&ldquo;AIOC HID&rdquo;</strong> in the browser prompt (not
               &ldquo;CM108&rdquo;). Requires firmware v1.3.0+.
             </p>
+            <!-- Status Alert Box (connection/disconnect feedback) -->
+            <div id="hid-alert" class="alert-box" role="alert" aria-live="assertive" hidden></div>
             <!-- Compact unsaved/temporary warning near Disconnect -->
             <div
               id="settings-unsaved-top"
@@ -606,15 +608,6 @@ canonical: https://flash.na6d.com/
               </p>
             </div>
           </details>
-
-          <!-- Status Alert Box (above Save actions) -->
-          <div
-            id="hid-alert"
-            class="alert-box details-spaced-top"
-            role="alert"
-            aria-live="assertive"
-            hidden
-          ></div>
 
           <!-- Unsaved changes & status tracking banner (above Save actions) -->
           <div

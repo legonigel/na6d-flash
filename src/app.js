@@ -671,7 +671,10 @@ async function connectHID() {
     });
 
     if (devices.length === 0) {
-      logWarning('No device selected.');
+      logWarning(
+        'No device selected. Check your USB data cable and ensure the AIOC is not in Update Mode.',
+        'hid'
+      );
       if (btn) btn.disabled = false;
       return;
     }
@@ -745,7 +748,9 @@ async function connectHID() {
       err.name === 'NotFoundError' &&
       (err.message.includes('No device selected') || err.message.includes('requestDevice'));
     if (isUserCancel) {
-      logWarning('No device selected.');
+      logWarning(
+        'No device selected. Check your USB data cable and ensure the AIOC is not in Update Mode.'
+      );
     } else {
       logError(`HID connection failed: ${err.message}`);
       trackException(err, { module: 'hid', action: 'connect_hid' });
@@ -1552,7 +1557,9 @@ async function connectDFU(isAutoRetry = false, bootloaderOnly = false) {
       err.name === 'NotFoundError' &&
       (err.message.includes('No device selected') || err.message.includes('requestDevice'));
     if (isUserCancel) {
-      logWarning('No device selected.');
+      logWarning(
+        'No device selected. Check your USB data cable or see the connection guide below.'
+      );
     } else if (err.name === 'SecurityError') {
       if (btn) {
         btn.textContent = 'Connect AIOC for Update';

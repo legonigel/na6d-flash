@@ -488,8 +488,12 @@ async function connectPtt() {
       showPinsMonitorType();
     }
   } catch (err) {
-    console.error('PTT Connection Error:', err);
-    showErrorAlert(els.pttAlert, `Failed to connect PTT interface: ${err.message}`);
+    if (err?.name === 'NotFoundError' || err?.message === 'No HID device selected.') {
+      showWarningAlert(els.pttAlert, 'No port or device selected. Check your USB data cable.');
+    } else {
+      console.error('PTT Connection Error:', err);
+      showErrorAlert(els.pttAlert, `Failed to connect PTT interface: ${err.message}`);
+    }
     els.pttStatus.textContent = 'Disconnected';
     els.pttStatus.className = 'status-pill status-disconnected';
     els.btnConnectPtt.disabled = false;
@@ -608,8 +612,12 @@ async function connectHidMonitor() {
     monitorHidConnected = true;
     showPinsMonitorType();
   } catch (err) {
-    console.error('HID Monitor Connection Error:', err);
-    showErrorAlert(els.rxAlert, `HID Monitor Error: ${err.message}`);
+    if (err?.name === 'NotFoundError' || err?.message === 'No HID device selected.') {
+      showWarningAlert(els.rxAlert, 'No HID device selected. Check your USB data cable.');
+    } else {
+      console.error('HID Monitor Connection Error:', err);
+      showErrorAlert(els.rxAlert, `HID Monitor Error: ${err.message}`);
+    }
     disconnectHidMonitor();
   } finally {
     if (els.btnConnectPinsHid) {
@@ -1236,8 +1244,12 @@ async function connectSerialConsole() {
     // Start background read loop
     readSerialLoop();
   } catch (err) {
-    console.error('Serial Console Connection Error:', err);
-    showErrorAlert(els.serialAlert, `Failed to open console: ${err.message}`);
+    if (err?.name === 'NotFoundError') {
+      showWarningAlert(els.serialAlert, 'No serial port selected. Check your USB data cable.');
+    } else {
+      console.error('Serial Console Connection Error:', err);
+      showErrorAlert(els.serialAlert, `Failed to open console: ${err.message}`);
+    }
     els.serialConsoleStatus.textContent = 'Disconnected';
     els.serialConsoleStatus.className = 'status-pill status-disconnected';
     els.btnConnectSerialConsole.disabled = false;
@@ -1378,6 +1390,15 @@ function appendConsoleOutput(text) {
 
 function showErrorAlert(element, message) {
   if (element) {
+    element.className = 'alert-box error';
+    element.textContent = message;
+    element.hidden = false;
+  }
+}
+
+function showWarningAlert(element, message) {
+  if (element) {
+    element.className = 'alert-box warning';
     element.textContent = message;
     element.hidden = false;
   }

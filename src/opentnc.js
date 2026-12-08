@@ -468,8 +468,18 @@ async function rebootOpenTncIntoBootloader() {
     );
     trackPostHog('opentnc_serial_bootloader_success', { board: selectedBoardId });
   } catch (err) {
-    trackException(err, { module: 'opentnc', action: 'serial_bootloader', board: selectedBoardId });
-    if (err?.name !== 'NotFoundError') {
+    if (err?.name === 'NotFoundError') {
+      showAlert(
+        'warning',
+        'No serial port selected. Check your USB data cable, or use the BOOT / BOOTSEL button below.'
+      );
+      setStatusPill('Ready', 'ready');
+    } else {
+      trackException(err, {
+        module: 'opentnc',
+        action: 'serial_bootloader',
+        board: selectedBoardId,
+      });
       showAlert('error', err.message || String(err));
       setStatusPill('Ready', 'ready');
     }
@@ -663,7 +673,13 @@ async function connectBlackpillDfu() {
     const stepWrite = document.getElementById('opentnc-step-write');
     if (stepWrite) stepWrite.classList.remove('inactive');
   } catch (err) {
-    if (err?.name === 'NotFoundError') return;
+    if (err?.name === 'NotFoundError') {
+      showAlert(
+        'warning',
+        'No DFU device selected. Ensure the BlackPill is in DFU mode (BOOT0 + NRST) and check your USB cable.'
+      );
+      return;
+    }
     trackException(err, { module: 'opentnc', action: 'blackpill_connect' });
     showAlert('error', err.message || String(err));
   } finally {
