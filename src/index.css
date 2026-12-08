@@ -1540,8 +1540,6 @@ select:focus-visible {
 
 .board-card:hover {
   background: #fffdf9;
-  transform: translate(-1px, -1px);
-  box-shadow: 4px 4px 0 var(--color-charcoal);
 }
 
 .board-card.active {
