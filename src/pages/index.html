@@ -656,9 +656,6 @@ canonical: https://flash.na6d.com/
             >
           </h2>
 
-          <!-- Status Alert Box -->
-          <div id="dfu-alert" class="alert-box" role="alert" aria-live="assertive" hidden></div>
-
           <!-- Step 1: Connect -->
           <div class="stepper-step" id="step-connect">
             <div class="stepper-header">
@@ -673,6 +670,8 @@ canonical: https://flash.na6d.com/
                   </button>
                 </div>
               </div>
+              <!-- Status Alert Box -->
+              <div id="dfu-alert" class="alert-box" role="alert" aria-live="assertive" hidden></div>
             </div>
             <!-- Connected DFU Device summary -->
             <div
@@ -847,6 +846,15 @@ canonical: https://flash.na6d.com/
               </div>
             </div>
 
+            <!-- Step 3 Result / Status Alert -->
+            <div
+              id="dfu-write-alert"
+              class="alert-box details-form-row"
+              role="alert"
+              aria-live="assertive"
+              hidden
+            ></div>
+
             <!-- DFU Progress Section (Moved below buttons) -->
             <div id="dfu-progress-container" style="display: none">
               <div
@@ -908,9 +916,6 @@ canonical: https://flash.na6d.com/
               <span id="ptt-status" class="status-pill status-disconnected">Disconnected</span>
             </h2>
 
-            <!-- Alert log for PTT errors -->
-            <div id="ptt-alert" class="alert-box error" hidden></div>
-
             <!-- Connection setup -->
             <div class="form-section">
               <details id="ptt-setup-details" open>
@@ -966,6 +971,9 @@ canonical: https://flash.na6d.com/
                   Connect PTT Interface
                 </button>
               </div>
+
+              <!-- Alert log for PTT errors -->
+              <div id="ptt-alert" class="alert-box error details-form-row" hidden></div>
             </div>
 
             <!-- Transmitter Control Trigger -->
@@ -1066,9 +1074,6 @@ canonical: https://flash.na6d.com/
               <span id="rx-status" class="status-pill status-disconnected">Disconnected</span>
             </h2>
 
-            <!-- Alert log for RX errors -->
-            <div id="rx-alert" class="alert-box error" hidden></div>
-
             <div class="form-section">
               <details id="rx-setup-details" open>
                 <summary class="details-summary-compact">Connection Settings</summary>
@@ -1086,6 +1091,9 @@ canonical: https://flash.na6d.com/
                   Connect RX Audio
                 </button>
               </div>
+
+              <!-- Alert log for RX errors -->
+              <div id="rx-alert" class="alert-box error details-form-row" hidden></div>
             </div>
 
             <div class="form-section form-section--last">
@@ -1168,9 +1176,6 @@ canonical: https://flash.na6d.com/
               >
             </h2>
 
-            <!-- Alert log for serial errors -->
-            <div id="serial-alert" class="alert-box error" hidden></div>
-
             <div class="form-section">
               <div class="form-row">
                 <div class="form-group serial-baud-group">
@@ -1189,6 +1194,9 @@ canonical: https://flash.na6d.com/
                   </button>
                 </div>
               </div>
+
+              <!-- Alert log for serial errors -->
+              <div id="serial-alert" class="alert-box error details-form-row" hidden></div>
             </div>
 
             <!-- Terminal Window & Input -->

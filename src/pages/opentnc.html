@@ -103,9 +103,6 @@ canonical: https://flash.na6d.com/opentnc
             >
           </h2>
 
-          <!-- Status Alert Box -->
-          <div id="opentnc-alert" class="alert-box" role="alert" aria-live="assertive" hidden></div>
-
           <!-- Step 1: Select Hardware & Enter Update Mode -->
           <div class="stepper-step" id="opentnc-step-hardware">
             <div class="stepper-header">
@@ -238,6 +235,15 @@ canonical: https://flash.na6d.com/opentnc
                 </p>
               </div>
             </div>
+
+            <!-- Step 1 Status Alert Box -->
+            <div
+              id="opentnc-alert"
+              class="alert-box details-form-row"
+              role="alert"
+              aria-live="assertive"
+              hidden
+            ></div>
           </div>
 
           <!-- Step 2: Select Firmware -->
@@ -360,6 +366,15 @@ canonical: https://flash.na6d.com/opentnc
                 </div>
               </div>
             </div>
+
+            <!-- Step 3 Result / Status Alert -->
+            <div
+              id="opentnc-write-alert"
+              class="alert-box details-form-row"
+              role="alert"
+              aria-live="assertive"
+              hidden
+            ></div>
 
             <!-- Progress Section -->
             <div

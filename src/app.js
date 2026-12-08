@@ -1314,6 +1314,7 @@ async function trySoftwareRebootToDFU() {
 async function connectDFU(isAutoRetry = false, bootloaderOnly = false) {
   await disconnectHID(); // Prevent concurrent USB access conflicts
   await window.disconnectTestUtilInterfaces?.();
+  hideAlert('dfu-write');
   const btn = document.querySelector('#btn-connect-dfu');
   if (btn) btn.disabled = true;
   try {
@@ -1669,14 +1670,15 @@ function enableDFUControls(enable) {
 
 async function startDownload() {
   if (!dfuDevice) {
-    logError('DFU Device not connected.');
+    logError('DFU Device not connected.', 'dfu-write');
     return;
   }
   if (!firmwareFile) {
-    logError('No firmware file selected.');
+    logError('No firmware file selected.', 'dfu-write');
     return;
   }
 
+  hideAlert('dfu-write');
   const connectBtn = document.querySelector('#btn-connect-dfu');
   if (connectBtn) connectBtn.disabled = true;
   enableDFUControls(false);
@@ -1685,14 +1687,14 @@ async function startDownload() {
   const firmwareName = firmwareSelect.value === 'custom' ? 'custom_file' : firmwareSelect.value;
 
   try {
-    logInfo('Preparing device status...');
+    logInfo('Preparing device status...', 'dfu-write');
     trackPostHog('flash_firmware_attempt', { firmware_version: firmwareName });
     let status = await dfuDevice.getStatus();
     if (status.state === dfu.dfuERROR) {
       await dfuDevice.clearStatus();
     }
 
-    logInfo('Writing firmware to device...');
+    logInfo('Writing firmware to device...', 'dfu-write');
     if (progressHideTimeout) {
       clearTimeout(progressHideTimeout);
       progressHideTimeout = null;
@@ -1723,7 +1725,7 @@ async function startDownload() {
     });
 
     // Wait for disconnect or reset
-    logInfo('Waiting for device reset...');
+    logInfo('Waiting for device reset...', 'dfu-write');
     try {
       if (deviceDisconnectedDuringFlash) {
         await disconnectDFU(true);
@@ -1734,14 +1736,14 @@ async function startDownload() {
         await disconnectDFU(true);
       }
     } catch (err) {
-      logWarning('Timeout waiting for device disconnect. Connection will be closed.');
+      logWarning('Timeout waiting for device disconnect. Connection will be closed.', 'dfu-write');
       await disconnectDFU(true);
     }
 
     const successMsg = `<strong>Success!</strong> Your AIOC is ready for action. Need a 3D-printed case or an extension cable to finish your HT setup? Browse <a href="https://na6d.com/collections/accessories" target="_blank" rel="noopener noreferrer">NA6D Accessories</a>.`;
-    logSuccessHtml(successMsg, 'dfu');
+    logSuccessHtml(successMsg, 'dfu-write');
   } catch (err) {
-    logError(`Error during download: ${err}`);
+    logError(`Error during download: ${err}`, 'dfu-write');
     trackException(err, { module: 'dfu', action: 'flash', firmware_version: firmwareName });
   } finally {
     expectingDisconnect = false;
@@ -1753,10 +1755,11 @@ async function startDownload() {
 
 async function startUpload() {
   if (!dfuDevice) {
-    logError('DFU Device not connected.');
+    logError('DFU Device not connected.', 'dfu-write');
     return;
   }
 
+  hideAlert('dfu-write');
   const connectBtn = document.querySelector('#btn-connect-dfu');
   if (connectBtn) connectBtn.disabled = true;
   enableDFUControls(false);
@@ -1765,7 +1768,7 @@ async function startUpload() {
     const sizeField = document.querySelector('#dfu-upload-size');
     const maxSize = parseInt(sizeField.value) || 1024 * 128; // Default 128KiB
 
-    logInfo(`Reading ${maxSize} bytes from device...`);
+    logInfo(`Reading ${maxSize} bytes from device...`, 'dfu-write');
     trackPostHog('backup_firmware_attempt', { max_size: maxSize });
     if (progressHideTimeout) {
       clearTimeout(progressHideTimeout);
@@ -1790,14 +1793,14 @@ async function startUpload() {
     const blob = await dfuDevice.do_upload(dfuTransferSize, maxSize);
     const duration = ((performance.now() - startTime) / 1000).toFixed(1);
 
-    logSuccess(`Upload completed in ${duration} seconds.`);
+    logSuccess(`Upload completed in ${duration} seconds.`, 'dfu-write');
     saveAs(blob, 'aioc_firmware_backup.bin');
     trackPostHog('backup_firmware_success', {
       duration_seconds: parseFloat(duration),
       file_size: blob.size,
     });
   } catch (err) {
-    logError(`Error during upload: ${err}`);
+    logError(`Error during upload: ${err}`, 'dfu-write');
     trackException(err, { module: 'dfu', action: 'backup' });
   } finally {
     if (connectBtn) connectBtn.disabled = false;
@@ -1808,16 +1811,17 @@ async function startUpload() {
 
 async function leaveDFUMode() {
   if (!dfuDevice) {
-    logError('DFU Device not connected.');
+    logError('DFU Device not connected.', 'dfu-write');
     return;
   }
 
+  hideAlert('dfu-write');
   const connectBtn = document.querySelector('#btn-connect-dfu');
   if (connectBtn) connectBtn.disabled = true;
   enableDFUControls(false);
 
   try {
-    logInfo('Attempting to exit DFU mode and reboot the device...');
+    logInfo('Attempting to exit DFU mode and reboot the device...', 'dfu-write');
     trackPostHog('leave_dfu_attempt');
 
     let startAddress = dfuDevice.startAddress;
@@ -1843,9 +1847,9 @@ async function leaveDFUMode() {
     deviceDisconnectedDuringFlash = false;
 
     if (dfuDevice instanceof dfuse.Device) {
-      logInfo(`Sending Go command (SET_ADDRESS 0x${startAddress.toString(16)})...`);
+      logDebug(`Sending Go command (SET_ADDRESS 0x${startAddress.toString(16)})...`);
       await dfuDevice.dfuseCommand(dfuse.SET_ADDRESS, startAddress, 4);
-      logInfo('Sending 0-length block to trigger manifestation...');
+      logDebug('Sending 0-length block to trigger manifestation...');
       await dfuDevice.download(new ArrayBuffer(), 0);
 
       try {
@@ -1854,7 +1858,7 @@ async function leaveDFUMode() {
         logDebug('Manifestation polling finished/error: ' + error);
       }
     } else {
-      logInfo('Sending empty download block to trigger manifestation...');
+      logDebug('Sending empty download block to trigger manifestation...');
       await dfuDevice.download(new ArrayBuffer(), 0);
 
       try {
@@ -1866,32 +1870,35 @@ async function leaveDFUMode() {
       }
     }
 
-    logInfo('Triggering USB reset...');
+    logDebug('Triggering USB reset...');
     try {
       await dfuDevice.device_.reset();
     } catch (error) {
       logDebug('Ignored reset error during exit: ' + error);
     }
 
-    logSuccess('Exit command sent successfully. Device should reboot into normal mode.');
+    logSuccess(
+      'Exit command sent successfully. Device should reboot into normal mode.',
+      'dfu-write'
+    );
     trackPostHog('leave_dfu_success');
 
     // Wait for disconnect
     try {
       if (deviceDisconnectedDuringFlash) {
-        logSuccess('Device disconnected.');
+        logSuccess('Device disconnected.', 'dfu-write');
         disconnectDFU();
       } else {
         await dfuDevice.waitDisconnected(2500);
-        logSuccess('Device disconnected.');
+        logSuccess('Device disconnected.', 'dfu-write');
         disconnectDFU();
       }
     } catch (err) {
-      logWarning('Timeout waiting for device disconnect. Connection will be closed.');
+      logWarning('Timeout waiting for device disconnect. Connection will be closed.', 'dfu-write');
       disconnectDFU();
     }
   } catch (err) {
-    logError(`Failed to exit DFU mode: ${err.message}`);
+    logError(`Failed to exit DFU mode: ${err.message}`, 'dfu-write');
     trackException(err, { module: 'dfu', action: 'leave_dfu' });
     expectingDisconnect = false;
     if (connectBtn) connectBtn.disabled = false;

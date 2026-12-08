@@ -103,6 +103,19 @@ function hideAlert() {
   if (el) el.hidden = true;
 }
 
+function showWriteAlert(type, message) {
+  const el = document.getElementById('opentnc-write-alert');
+  if (!el) return;
+  el.className = `alert-box details-form-row ${type}`;
+  el.textContent = message;
+  el.hidden = false;
+}
+
+function hideWriteAlert() {
+  const el = document.getElementById('opentnc-write-alert');
+  if (el) el.hidden = true;
+}
+
 function setStatusPill(text, state) {
   const pill = document.getElementById('opentnc-status');
   if (!pill) return;
@@ -502,9 +515,9 @@ async function getFirmwareBuffer() {
 
 async function flashUf2ViaDrivePicker() {
   if (isBusy) return;
-  hideAlert();
+  hideWriteAlert();
   if (typeof window.showDirectoryPicker !== 'function') {
-    showAlert(
+    showWriteAlert(
       'error',
       'Direct drive selection is not supported in this browser. Use Download .uf2 File instead.'
     );
@@ -571,7 +584,7 @@ async function flashUf2ViaDrivePicker() {
 
     setProgress(100, 'Flash complete! OpenTNC is rebooting.');
     setStatusPill('Flashed', 'connected');
-    showAlert(
+    showWriteAlert(
       'success',
       'Firmware written successfully! Your OpenTNC is rebooting into the new firmware (the USB drive will disconnect automatically).'
     );
@@ -584,7 +597,7 @@ async function flashUf2ViaDrivePicker() {
   } catch (err) {
     if (err?.name === 'AbortError') return;
     trackException(err, { module: 'opentnc', action: 'uf2_flash', board: selectedBoardId });
-    showAlert('error', err.message || String(err));
+    showWriteAlert('error', err.message || String(err));
   } finally {
     setBusy(false);
   }
@@ -592,20 +605,20 @@ async function flashUf2ViaDrivePicker() {
 
 async function downloadUf2Fallback() {
   if (isBusy) return;
-  hideAlert();
+  hideWriteAlert();
   try {
     setBusy(true);
     const buffer = await getFirmwareBuffer();
     const blob = new Blob([buffer], { type: 'application/octet-stream' });
     saveAs(blob, getSelectedFirmwareFilename());
-    showAlert(
+    showWriteAlert(
       'info',
       `Downloaded ${getSelectedFirmwareFilename()}. Drag and drop it onto your RPI-RP2 or RP2350 drive.`
     );
     trackPostHog('opentnc_uf2_download', { board: selectedBoardId });
   } catch (err) {
     trackException(err, { module: 'opentnc', action: 'uf2_download', board: selectedBoardId });
-    showAlert('error', err.message || String(err));
+    showWriteAlert('error', err.message || String(err));
   } finally {
     setBusy(false);
   }
@@ -689,7 +702,7 @@ async function connectBlackpillDfu() {
 
 async function flashBlackpillDfu() {
   if (isBusy || !blackpillDfuDevice) return;
-  hideAlert();
+  hideWriteAlert();
   try {
     setBusy(true);
     const status = await blackpillDfuDevice.getStatus();
@@ -716,7 +729,7 @@ async function flashBlackpillDfu() {
     }
 
     setProgress(100, 'BlackPill flash complete!');
-    showAlert(
+    showWriteAlert(
       'success',
       'BlackPill firmware written successfully! The device has been reset into the new firmware.'
     );
@@ -728,7 +741,7 @@ async function flashBlackpillDfu() {
     trackGA('opentnc_flash_success', { board: 'blackpill', method: 'dfu' });
   } catch (err) {
     trackException(err, { module: 'opentnc', action: 'blackpill_flash' });
-    showAlert('error', err.message || String(err));
+    showWriteAlert('error', err.message || String(err));
   } finally {
     setBusy(false);
   }
@@ -736,7 +749,7 @@ async function flashBlackpillDfu() {
 
 async function leaveBlackpillDfu() {
   if (isBusy || !blackpillDfuDevice) return;
-  hideAlert();
+  hideWriteAlert();
   try {
     setBusy(true);
     const status = await blackpillDfuDevice.getStatus();
@@ -777,10 +790,10 @@ async function leaveBlackpillDfu() {
     setStatusPill('Ready', 'ready');
     const stepWrite = document.getElementById('opentnc-step-write');
     if (stepWrite) stepWrite.classList.add('inactive');
-    showAlert('info', 'Exited DFU mode. Your BlackPill is rebooting.');
+    showWriteAlert('info', 'Exited DFU mode. Your BlackPill is rebooting.');
   } catch (err) {
     trackException(err, { module: 'opentnc', action: 'blackpill_leave_dfu' });
-    showAlert('error', err.message || String(err));
+    showWriteAlert('error', err.message || String(err));
   } finally {
     setBusy(false);
   }
