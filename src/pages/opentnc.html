@@ -400,14 +400,6 @@ canonical: https://flash.na6d.com/opentnc
             >
           </h2>
 
-          <div
-            id="opentnc-cfg-alert"
-            class="alert-box"
-            role="alert"
-            aria-live="assertive"
-            hidden
-          ></div>
-
           <div class="form-section">
             <div class="form-row">
               <div class="form-group">
@@ -424,6 +416,13 @@ canonical: https://flash.na6d.com/opentnc
             <div
               id="opentnc-cfg-device-info"
               class="device-info-box form-section--compact"
+              hidden
+            ></div>
+            <div
+              id="opentnc-cfg-unsaved-top"
+              class="alert-box alert-box--compact"
+              role="status"
+              aria-live="polite"
               hidden
             ></div>
           </div>
@@ -959,6 +958,13 @@ canonical: https://flash.na6d.com/opentnc
           </details>
 
           <!-- Action Buttons -->
+          <div
+            id="opentnc-cfg-alert"
+            class="alert-box details-spaced-top"
+            role="alert"
+            aria-live="assertive"
+            hidden
+          ></div>
           <div
             id="opentnc-cfg-status-banner"
             class="alert-box details-spaced-top"
