@@ -816,7 +816,7 @@
     const current = readFormState();
     const validationErr = validateForm(current);
     if (validationErr) {
-      showCfgAlert('error', validationErr);
+      setCfgStatusBanner('error', validationErr);
       return;
     }
 
@@ -861,7 +861,7 @@
           await client.writeText(enterKissCmd);
           await new Promise((resolve) => setTimeout(resolve, 1200));
           await disconnectOpenTncConfig();
-          showCfgAlert(
+          setCfgStatusBanner(
             'success',
             'Configuration saved to flash and OpenTNC entered KISS mode. You can now use your APRS / packet software.'
           );
@@ -870,7 +870,7 @@
         }
 
         await loadConfigFromDevice();
-        showCfgAlert('success', 'Configuration saved permanently to OpenTNC flash.');
+        setCfgStatusBanner('success', 'Configuration saved permanently to OpenTNC flash.');
         trackPostHog('opentnc_config_save');
       } else {
         // Do NOT send KISS off/auto/on during RAM-only apply: in OpenTNC firmware,
@@ -884,7 +884,7 @@
         }
         ramOnlyApplied = true;
         refreshDirtyBanner();
-        showCfgAlert(
+        setCfgStatusBanner(
           'info',
           kissChanged
             ? 'Settings applied to RAM only. KISS startup mode was not written to flash and KISS mode was not entered — click "Save to Flash & Enter KISS Mode" when ready.'
@@ -893,7 +893,7 @@
       }
     } catch (err) {
       trackException(err, { module: 'opentnc_config', action: saveToFlash ? 'save' : 'apply' });
-      showCfgAlert('error', err.message || String(err));
+      setCfgStatusBanner('error', err.message || String(err));
       setCfgStatusPill(client.isConnected ? 'Connected' : 'Disconnected', 'connected');
     } finally {
       isBusy = false;
@@ -919,14 +919,14 @@
       await loadConfigFromDevice();
       ramOnlyApplied = true;
       refreshDirtyBanner();
-      showCfgAlert(
+      setCfgStatusBanner(
         'info',
         'Working parameters reset to factory defaults in RAM. Set your MYCALL and click Save to persist.'
       );
       trackPostHog('opentnc_config_reset');
     } catch (err) {
       trackException(err, { module: 'opentnc_config', action: 'reset' });
-      showCfgAlert('error', err.message || String(err));
+      setCfgStatusBanner('error', err.message || String(err));
     } finally {
       isBusy = false;
       setUiEnabled(client.isConnected);
@@ -1162,9 +1162,9 @@
         isBusy = true;
         setUiEnabled(false);
         await loadConfigFromDevice();
-        showCfgAlert('info', 'Reloaded current settings from OpenTNC.');
+        setCfgStatusBanner('info', 'Reloaded current settings from OpenTNC.');
       } catch (err) {
-        showCfgAlert('error', err.message || String(err));
+        setCfgStatusBanner('error', err.message || String(err));
       } finally {
         isBusy = false;
         setUiEnabled(client.isConnected);
@@ -1190,14 +1190,14 @@
               btn.classList.add('btn-primary');
             }, 2000);
           }
-          showCfgAlert(
+          setCfgStatusBanner(
             'success',
             'Shareable configuration link copied to clipboard (MYCALL excluded).'
           );
           trackPostHog('opentnc_copy_shareable_link');
         })
         .catch((err) => {
-          showCfgAlert('error', `Failed to copy link: ${err.message}`);
+          setCfgStatusBanner('error', `Failed to copy link: ${err.message}`);
           trackException(err, { module: 'opentnc_config', action: 'copy_shareable_link' });
         });
     });
