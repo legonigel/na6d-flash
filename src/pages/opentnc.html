@@ -532,8 +532,8 @@ canonical: https://flash.na6d.com/opentnc
                         ?
                       </button>
                       <span id="tooltip-cfg-kiss" class="tooltip-text" role="tooltip"
-                        >Off: boots to command prompt. Auto: boots directly into KISS mode for APRS
-                        / Direwolf / Winlink software.</span
+                        >Off: boots to command prompt.<br />Auto: boots directly into KISS mode for
+                        APRS / Direwolf / Winlink software.</span
                       >
                     </span>
                   </div>
@@ -596,7 +596,7 @@ canonical: https://flash.na6d.com/opentnc
                       </button>
                       <span id="tooltip-cfg-conok" class="tooltip-text" role="tooltip"
                         >Allow or disallow automatic acceptance of incoming AX.25 connection
-                        requests (Command: CONOk).</span
+                        requests.<br />(Command: CONOk)</span
                       >
                     </span>
                   </div>
@@ -622,8 +622,8 @@ canonical: https://flash.na6d.com/opentnc
                         ?
                       </button>
                       <span id="tooltip-cfg-digipeat" class="tooltip-text" role="tooltip"
-                        >Relay AX.25 packets addressed via your MYCALL as a digipeater (Command:
-                        DIGIpeat).</span
+                        >Relay AX.25 packets addressed via your MYCALL as a digipeater.<br />(Command:
+                        DIGIpeat)</span
                       >
                     </span>
                   </div>
@@ -650,7 +650,7 @@ canonical: https://flash.na6d.com/opentnc
                       </button>
                       <span id="tooltip-cfg-monitor" class="tooltip-text" role="tooltip"
                         >Print decoded received AX.25 frames to the serial console when in command
-                        mode (Command: Monitor).</span
+                        mode.<br />(Command: Monitor)</span
                       >
                     </span>
                   </div>
@@ -680,7 +680,7 @@ canonical: https://flash.na6d.com/opentnc
                       </button>
                       <span id="tooltip-cfg-txdelay" class="tooltip-text" role="tooltip"
                         >Key-down delay after asserting PTT before sending data, in 10 ms units
-                        (e.g. 40 = 400 ms). Gives the radio transmitter time to stabilize. (Command:
+                        (e.g. 40 = 400 ms).<br />Gives the radio transmitter time to stabilize.<br />(Command:
                         TXDelay)</span
                       >
                     </span>
@@ -707,8 +707,8 @@ canonical: https://flash.na6d.com/opentnc
                         ?
                       </button>
                       <span id="tooltip-cfg-txtail" class="tooltip-text" role="tooltip"
-                        >Delay after the final flag before releasing PTT, in 10 ms units. Usually 0
-                        for modern radios. (Command: TXTail)</span
+                        >Delay after the final flag before releasing PTT, in 10 ms units.<br />Usually
+                        0 for modern radios.<br />(Command: TXTail)</span
                       >
                     </span>
                   </div>
@@ -736,8 +736,8 @@ canonical: https://flash.na6d.com/opentnc
                         ?
                       </button>
                       <span id="tooltip-cfg-persist" class="tooltip-text" role="tooltip"
-                        >CSMA transmit probability (P = value/256) when channel is clear. Higher
-                        values transmit sooner; 63 (~25%) is typical. (Command: PERsist)</span
+                        >CSMA transmit probability (P = value/256) when channel is clear.<br />Higher
+                        values transmit sooner; 63 (~25%) is typical.<br />(Command: PERsist)</span
                       >
                     </span>
                   </div>
@@ -764,7 +764,7 @@ canonical: https://flash.na6d.com/opentnc
                       </button>
                       <span id="tooltip-cfg-slottime" class="tooltip-text" role="tooltip"
                         >Wait interval between P-Persist channel-access checks, in 10 ms units (e.g.
-                        10 = 100 ms). (Command: SLottime)</span
+                        10 = 100 ms).<br />(Command: SLottime)</span
                       >
                     </span>
                   </div>
@@ -792,8 +792,8 @@ canonical: https://flash.na6d.com/opentnc
                         ?
                       </button>
                       <span id="tooltip-cfg-carrierdetect" class="tooltip-text" role="tooltip"
-                        >How the TNC detects a busy channel: HDLC (valid packet sync), Audio (RX
-                        audio level), or Squelch (hardware squelch pin). (Command:
+                        >How the TNC detects a busy channel:<br />• HDLC: valid packet sync<br />•
+                        Audio: RX audio level<br />• Squelch: hardware squelch pin<br />(Command:
                         CARrierdetect)</span
                       >
                     </span>
@@ -822,7 +822,7 @@ canonical: https://flash.na6d.com/opentnc
                       </button>
                       <span id="tooltip-cfg-audiocarrier" class="tooltip-text" role="tooltip"
                         >RX audio amplitude threshold used to declare channel busy when Carrier
-                        Detect is set to Audio Level. (Command: AUDIOcarrier)</span
+                        Detect is set to Audio Level.<br />(Command: AUDIOcarrier)</span
                       >
                     </span>
                   </div>
@@ -859,8 +859,8 @@ canonical: https://flash.na6d.com/opentnc
                         ?
                       </button>
                       <span id="tooltip-cfg-baud" class="tooltip-text" role="tooltip"
-                        >Over-the-air symbol rate: 1200 baud Bell 202 AFSK or 9600 baud G3RUH FSK
-                        (requires flat-audio/data jack). (Command: BAUD)</span
+                        >Over-the-air symbol rate:<br />• 1200 baud: Bell 202 AFSK<br />• 9600 baud:
+                        G3RUH FSK (requires flat-audio/data jack)<br />(Command: BAUD)</span
                       >
                     </span>
                   </div>
@@ -882,8 +882,9 @@ canonical: https://flash.na6d.com/opentnc
                         ?
                       </button>
                       <span id="tooltip-cfg-modulator" class="tooltip-text" role="tooltip"
-                        >Transmit waveform generator: PWM or Delta-Sigma (recommended) for 1200
-                        baud, or G3RUH PWM for 9600 baud. (Command: MODUlator)</span
+                        >Transmit waveform generator:<br />• 0–1: PWM or Delta-Sigma (recommended)
+                        for 1200 baud<br />• 2: G3RUH PWM for 9600 baud<br />(Command:
+                        MODUlator)</span
                       >
                     </span>
                   </div>
@@ -906,8 +907,8 @@ canonical: https://flash.na6d.com/opentnc
                         ?
                       </button>
                       <span id="tooltip-cfg-demodulator" class="tooltip-text" role="tooltip"
-                        >Receive decoder algorithm. 4 (Biquad Filter) is recommended for 1200 baud;
-                        5 (G3RUH) is for 9600 baud. (Command: DEMODUlator)</span
+                        >Receive decoder algorithm:<br />• 4 (Biquad Filter): recommended for 1200
+                        baud<br />• 5 (G3RUH): for 9600 baud<br />(Command: DEMODUlator)</span
                       >
                     </span>
                   </div>
@@ -935,8 +936,8 @@ canonical: https://flash.na6d.com/opentnc
                         ?
                       </button>
                       <span id="tooltip-cfg-pulse" class="tooltip-text" role="tooltip"
-                        >Transmit pulse-shaping filter for 9600-baud G3RUH. Sinc has the narrowest
-                        RF bandwidth; Raised Cosine reduces zero-crossing jitter. (Command:
+                        >Transmit pulse-shaping filter for 9600-baud G3RUH:<br />• Sinc: narrowest
+                        RF bandwidth<br />• Raised Cosine: reduces zero-crossing jitter<br />(Command:
                         PULSE)</span
                       >
                     </span>
@@ -961,8 +962,9 @@ canonical: https://flash.na6d.com/opentnc
                         ?
                       </button>
                       <span id="tooltip-cfg-txeq-mode" class="tooltip-text" role="tooltip"
-                        >Peaking filter phase mode for G3RUH TX equalization. Leading compensates
-                        for analog high-frequency rolloff; Flat disables TXEQ. (Command: TXEQ)</span
+                        >Peaking filter phase mode for G3RUH TX equalization:<br />• Leading:
+                        compensates for analog HF rolloff<br />• Flat: disables TXEQ<br />(Command:
+                        TXEQ)</span
                       >
                     </span>
                   </div>
@@ -986,8 +988,8 @@ canonical: https://flash.na6d.com/opentnc
                         ?
                       </button>
                       <span id="tooltip-cfg-txeq-freq" class="tooltip-text" role="tooltip"
-                        >Center frequency (Hz) of the G3RUH TX pre-equalization peaking filter,
-                        typically 4000–5000 Hz. (Command: TXEQ)</span
+                        >Center frequency (Hz) of the G3RUH TX pre-equalization peaking filter
+                        (typically 4000–5000 Hz).<br />(Command: TXEQ)</span
                       >
                     </span>
                   </div>
@@ -1013,8 +1015,8 @@ canonical: https://flash.na6d.com/opentnc
                         ?
                       </button>
                       <span id="tooltip-cfg-txeq-gain" class="tooltip-text" role="tooltip"
-                        >Gain of the G3RUH TXEQ peaking filter in centiBels (10 cB = 1 dB). Positive
-                        values boost high frequencies. (Command: TXEQ)</span
+                        >Gain of the G3RUH TXEQ peaking filter in centiBels (10 cB = 1 dB).<br />Positive
+                        values boost high frequencies.<br />(Command: TXEQ)</span
                       >
                     </span>
                   </div>
@@ -1051,9 +1053,9 @@ canonical: https://flash.na6d.com/opentnc
                         ?
                       </button>
                       <span id="tooltip-cfg-ax25version" class="tooltip-text" role="tooltip"
-                        >Protocol version for outbound connections: 2.0 (legacy) or 2.2 (extended
-                        windows, XID, selective reject). Inbound v2.2 is always accepted. (Command:
-                        AX25Version)</span
+                        >Protocol version for outbound connections:<br />• 2.0: legacy<br />• 2.2:
+                        extended windows, XID, selective reject<br />Inbound v2.2 is always
+                        accepted.<br />(Command: AX25Version)</span
                       >
                     </span>
                   </div>
@@ -1075,8 +1077,9 @@ canonical: https://flash.na6d.com/opentnc
                         ?
                       </button>
                       <span id="tooltip-cfg-paclen" class="tooltip-text" role="tooltip"
-                        >Maximum payload bytes per transmitted AX.25 packet. Automatically capped
-                        when FX.25 is active to fit the 255-byte RS block. (Command: Paclen)</span
+                        >Maximum payload bytes per transmitted AX.25 packet.<br />Automatically
+                        capped when FX.25 is active to fit the 255-byte RS block.<br />(Command:
+                        Paclen)</span
                       >
                     </span>
                   </div>
@@ -1104,8 +1107,8 @@ canonical: https://flash.na6d.com/opentnc
                         ?
                       </button>
                       <span id="tooltip-cfg-maxframe" class="tooltip-text" role="tooltip"
-                        >Initial/base AX.25 transmit window size (number of unacknowledged frames
-                        sent at once). (Command: MAXframe)</span
+                        >Initial/base AX.25 transmit window size (unacknowledged frames sent at
+                        once).<br />(Command: MAXframe)</span
                       >
                     </span>
                   </div>
@@ -1132,7 +1135,7 @@ canonical: https://flash.na6d.com/opentnc
                       </button>
                       <span id="tooltip-cfg-maxxframe" class="tooltip-text" role="tooltip"
                         >Upper limit for OpenTNC's dynamic transmit window when link quality is
-                        good. (Command: MAXXframe)</span
+                        good.<br />(Command: MAXXframe)</span
                       >
                     </span>
                   </div>
@@ -1161,7 +1164,7 @@ canonical: https://flash.na6d.com/opentnc
                       </button>
                       <span id="tooltip-cfg-frack" class="tooltip-text" role="tooltip"
                         >Frame acknowledgement timeout in seconds before retransmitting an
-                        unacknowledged frame. (Command: FRack)</span
+                        unacknowledged frame.<br />(Command: FRack)</span
                       >
                     </span>
                   </div>
@@ -1188,7 +1191,7 @@ canonical: https://flash.na6d.com/opentnc
                       </button>
                       <span id="tooltip-cfg-resptime" class="tooltip-text" role="tooltip"
                         >Minimum delay before sending an acknowledgement frame, in 100 ms units, to
-                        allow batching multiple frames. (Command: RESptime)</span
+                        allow batching multiple frames.<br />(Command: RESptime)</span
                       >
                     </span>
                   </div>
@@ -1216,8 +1219,8 @@ canonical: https://flash.na6d.com/opentnc
                         ?
                       </button>
                       <span id="tooltip-cfg-retry" class="tooltip-text" role="tooltip"
-                        >Maximum number of retransmission attempts before dropping a connection.
-                        (Command: RETry)</span
+                        >Maximum number of retransmission attempts before dropping a connection.<br />(Command:
+                        RETry)</span
                       >
                     </span>
                   </div>
@@ -1243,8 +1246,8 @@ canonical: https://flash.na6d.com/opentnc
                         ?
                       </button>
                       <span id="tooltip-cfg-check" class="tooltip-text" role="tooltip"
-                        >Idle connection keepalive poll interval in 10-second units (0 = disabled).
-                        (Command: CHeck)</span
+                        >Idle connection keepalive poll interval in 10-second units (0 =
+                        disabled).<br />(Command: CHeck)</span
                       >
                     </span>
                   </div>
@@ -1272,9 +1275,9 @@ canonical: https://flash.na6d.com/opentnc
                         ?
                       </button>
                       <span id="tooltip-cfg-fx25encoding" class="tooltip-text" role="tooltip"
-                        >Reed-Solomon FEC strength: Off, Minimum (16 check bytes), Maximum (64 check
-                        bytes), or Automatic (16–32 bytes by frame size). (Command:
-                        FX25Encoding)</span
+                        >Reed-Solomon FEC strength:<br />• Off: disabled<br />• Minimum: 16 check
+                        bytes<br />• Maximum: 64 check bytes<br />• Automatic: 16–32 bytes by frame
+                        size<br />(Command: FX25Encoding)</span
                       >
                     </span>
                   </div>
@@ -1302,9 +1305,9 @@ canonical: https://flash.na6d.com/opentnc
                         ?
                       </button>
                       <span id="tooltip-cfg-fx25connection" class="tooltip-text" role="tooltip"
-                        >When to transmit FX.25 FEC: Off, Responsive (only if peer uses it),
-                        Opportunistic (try on SABM, keep if peer replies with FX.25), or On.
-                        (Command: FX25Connection)</span
+                        >When to transmit FX.25 FEC:<br />• Off: never<br />• Responsive: only if
+                        peer uses it<br />• Opportunistic: try on SABM, keep if peer uses FX.25<br />•
+                        On: always<br />(Command: FX25Connection)</span
                       >
                     </span>
                   </div>
@@ -1334,8 +1337,9 @@ canonical: https://flash.na6d.com/opentnc
                         ?
                       </button>
                       <span id="tooltip-cfg-il2p" class="tooltip-text" role="tooltip"
-                        >Improved Layer 2 Protocol framing with lower overhead and FEC: Off,
-                        Responsive (use if peer sends IL2P), or On. (Command: IL2P)</span
+                        >Improved Layer 2 Protocol framing (lower overhead + FEC):<br />• Off:
+                        disabled<br />• Responsive: use if peer sends IL2P<br />• On: always<br />(Command:
+                        IL2P)</span
                       >
                     </span>
                   </div>
@@ -1366,8 +1370,8 @@ canonical: https://flash.na6d.com/opentnc
                         ?
                       </button>
                       <span id="tooltip-cfg-il2pcrc" class="tooltip-text" role="tooltip"
-                        >Include an additional CRC in IL2P frames for stronger error detection.
-                        (Command: IL2PCrc)</span
+                        >Include an additional CRC in IL2P frames for stronger error detection.<br />(Command:
+                        IL2PCrc)</span
                       >
                     </span>
                   </div>
@@ -1393,7 +1397,7 @@ canonical: https://flash.na6d.com/opentnc
                         ?
                       </button>
                       <span id="tooltip-cfg-il2pkiss" class="tooltip-text" role="tooltip"
-                        >Allow IL2P framing to be used for packets sent in KISS mode. (Command:
+                        >Allow IL2P framing to be used for packets sent in KISS mode.<br />(Command:
                         IL2PKiss)</span
                       >
                     </span>
@@ -1414,9 +1418,9 @@ canonical: https://flash.na6d.com/opentnc
                         ?
                       </button>
                       <span id="tooltip-cfg-compression-mode" class="tooltip-text" role="tooltip"
-                        >DEFLATE payload compression for text frames: Off, Auto (negotiated via
-                        AX.25 v2.2 XID), or Force. Recommend pairing with FX.25. (Command:
-                        COMPression)</span
+                        >DEFLATE payload compression for text frames:<br />• Off: disabled<br />•
+                        Auto: negotiated via AX.25 v2.2 XID<br />• Force: always compress<br />Recommend
+                        pairing with FX.25.<br />(Command: COMPression)</span
                       >
                     </span>
                   </div>
@@ -1443,8 +1447,8 @@ canonical: https://flash.na6d.com/opentnc
                         ?
                       </button>
                       <span id="tooltip-cfg-compression-txwin" class="tooltip-text" role="tooltip"
-                        >Zlib transmit window size (2^N bytes). Higher values compress better but
-                        use more RAM; 9–10 is best for multi-user bridges. (Command:
+                        >Zlib transmit window size (2^N bytes).<br />Higher values compress better
+                        but use more RAM; 9–10 is best for multi-user bridges.<br />(Command:
                         COMPression)</span
                       >
                     </span>
@@ -1472,7 +1476,7 @@ canonical: https://flash.na6d.com/opentnc
                       </button>
                       <span id="tooltip-cfg-compression-rxwin" class="tooltip-text" role="tooltip"
                         >Zlib receive window size (2^N bytes) advertised to peers during XID
-                        negotiation. (Command: COMPression)</span
+                        negotiation.<br />(Command: COMPression)</span
                       >
                     </span>
                   </div>
@@ -1509,8 +1513,9 @@ canonical: https://flash.na6d.com/opentnc
                         ?
                       </button>
                       <span id="tooltip-cfg-mode" class="tooltip-text" role="tooltip"
-                        >Normal shows standard TNC commands; Expert exposes advanced/diagnostic
-                        commands (marked with * in help). (Command: MODE)</span
+                        >Normal: shows standard TNC commands.<br />Expert: exposes
+                        advanced/diagnostic commands (marked with * in help).<br />(Command:
+                        MODE)</span
                       >
                     </span>
                   </div>
@@ -1533,7 +1538,7 @@ canonical: https://flash.na6d.com/opentnc
                       </button>
                       <span id="tooltip-cfg-ekiss" class="tooltip-text" role="tooltip"
                         >Hybrid KISS mode allowing FX.25, V2.2 bridging, and compression alongside a
-                        standard KISS host/BBS. (Command: EKiss)</span
+                        standard KISS host/BBS.<br />(Command: EKiss)</span
                       >
                     </span>
                   </div>
@@ -1557,7 +1562,7 @@ canonical: https://flash.na6d.com/opentnc
                       </button>
                       <span id="tooltip-cfg-damask" class="tooltip-text" role="tooltip"
                         >DAMA-like round-robin/priority scheduling in KISS mode to reduce
-                        hidden-node collisions on multi-client BBSs. (Command: DAMASk)</span
+                        hidden-node collisions on multi-client BBSs.<br />(Command: DAMASk)</span
                       >
                     </span>
                   </div>
@@ -1585,8 +1590,9 @@ canonical: https://flash.na6d.com/opentnc
                         ?
                       </button>
                       <span id="tooltip-cfg-bridge-mode" class="tooltip-text" role="tooltip"
-                        >Proxies AX.25 v2.2/FX.25/compressed connections over the air to a v2.0 KISS
-                        BBS/host: Off, V2.2 (v2.2 only), or All. (Command: BRIDGE)</span
+                        >Proxies AX.25 v2.2/FX.25/compressed connections to a v2.0 KISS BBS/host:<br />•
+                        Off: disabled<br />• V2.2: bridge v2.2 only<br />• All: bridge all
+                        connections<br />(Command: BRIDGE)</span
                       >
                     </span>
                   </div>
@@ -1609,8 +1615,8 @@ canonical: https://flash.na6d.com/opentnc
                         ?
                       </button>
                       <span id="tooltip-cfg-bridge-call" class="tooltip-text" role="tooltip"
-                        >Radio-side callsign (with SSID) that the OpenTNC bridge answers on.
-                        (Command: BRIDGE)</span
+                        >Radio-side callsign (with SSID) that the OpenTNC bridge answers on.<br />(Command:
+                        BRIDGE)</span
                       >
                     </span>
                   </div>
@@ -1637,8 +1643,8 @@ canonical: https://flash.na6d.com/opentnc
                         ?
                       </button>
                       <span id="tooltip-cfg-bridge-host" class="tooltip-text" role="tooltip"
-                        >KISS-side callsign of the local BBS/host if different from Bridge Callsign.
-                        Leave blank if they match. (Command: BRIDGE)</span
+                        >KISS-side callsign of the local BBS/host if different from Bridge
+                        Callsign.<br />Leave blank if they match.<br />(Command: BRIDGE)</span
                       >
                     </span>
                   </div>
@@ -1664,7 +1670,7 @@ canonical: https://flash.na6d.com/opentnc
                       </button>
                       <span id="tooltip-cfg-echocall" class="tooltip-text" role="tooltip"
                         >Callsign for the built-in packet echoback test service (set to NOCALL to
-                        disable). (Command: ECHOcall)</span
+                        disable).<br />(Command: ECHOcall)</span
                       >
                     </span>
                   </div>
@@ -1692,7 +1698,7 @@ canonical: https://flash.na6d.com/opentnc
                         ?
                       </button>
                       <span id="tooltip-cfg-txlatency" class="tooltip-text" role="tooltip"
-                        >Transmit coupler timeout in milliseconds. (Command: TXLatency)</span
+                        >Transmit coupler timeout in milliseconds.<br />(Command: TXLatency)</span
                       >
                     </span>
                   </div>
@@ -1719,7 +1725,7 @@ canonical: https://flash.na6d.com/opentnc
                       </button>
                       <span id="tooltip-cfg-outpost" class="tooltip-text" role="tooltip"
                         >Command-prompt delay in milliseconds for Outpost Packet Message Manager
-                        compatibility (0 = disabled). (Command: OUTPOST)</span
+                        compatibility (0 = disabled).<br />(Command: OUTPOST)</span
                       >
                     </span>
                   </div>
@@ -1747,8 +1753,8 @@ canonical: https://flash.na6d.com/opentnc
                         ?
                       </button>
                       <span id="tooltip-cfg-syncs" class="tooltip-text" role="tooltip"
-                        >Number of HDLC frame sync flags transmitted at the start of a packet burst.
-                        (Command: SYNCs)</span
+                        >Number of HDLC frame sync flags transmitted at the start of a packet
+                        burst.<br />(Command: SYNCs)</span
                       >
                     </span>
                   </div>
@@ -1774,8 +1780,9 @@ canonical: https://flash.na6d.com/opentnc
                         ?
                       </button>
                       <span id="tooltip-cfg-conmode" class="tooltip-text" role="tooltip"
-                        >Mode entered automatically when a connection is established: convers
-                        (line-oriented) or trans (transparent). (Command: CONMode)</span
+                        >Mode entered automatically when a connection is established:<br />•
+                        convers: line-oriented<br />• trans: transparent<br />(Command:
+                        CONMode)</span
                       >
                     </span>
                   </div>
@@ -1800,8 +1807,8 @@ canonical: https://flash.na6d.com/opentnc
                         ?
                       </button>
                       <span id="tooltip-cfg-pactime-mode" class="tooltip-text" role="tooltip"
-                        >Automatic packet-push timing in converse/transparent mode: after (idle
-                        time), every (fixed interval), or sendpac (trigger char only). (Command:
+                        >Automatic packet-push timing in converse/transparent mode:<br />• after:
+                        idle time<br />• every: fixed interval<br />• sendpac: trigger char only<br />(Command:
                         PACTime)</span
                       >
                     </span>
@@ -1830,7 +1837,7 @@ canonical: https://flash.na6d.com/opentnc
                       </button>
                       <span id="tooltip-cfg-pactime-val" class="tooltip-text" role="tooltip"
                         >Timer duration for automatic packet push in 100 ms units (e.g. 10 = 1
-                        second). (Command: PACTime)</span
+                        second).<br />(Command: PACTime)</span
                       >
                     </span>
                   </div>
@@ -1866,8 +1873,8 @@ canonical: https://flash.na6d.com/opentnc
                         ?
                       </button>
                       <span id="tooltip-cfg-cpactime" class="tooltip-text" role="tooltip"
-                        >Enable or disable PACTIME timer-based packet sending in converse mode.
-                        (Command: CPactime)</span
+                        >Enable or disable PACTIME timer-based packet sending in converse mode.<br />(Command:
+                        CPactime)</span
                       >
                     </span>
                   </div>
@@ -1893,8 +1900,8 @@ canonical: https://flash.na6d.com/opentnc
                         ?
                       </button>
                       <span id="tooltip-cfg-fastpoll" class="tooltip-text" role="tooltip"
-                        >Poll for acknowledgements more rapidly during active packet transmission.
-                        (Command: FASTpoll)</span
+                        >Poll for acknowledgements more rapidly during active packet
+                        transmission.<br />(Command: FASTpoll)</span
                       >
                     </span>
                   </div>
@@ -1920,8 +1927,8 @@ canonical: https://flash.na6d.com/opentnc
                         ?
                       </button>
                       <span id="tooltip-cfg-bkondel" class="tooltip-text" role="tooltip"
-                        >Echo backspace-space-backspace on character deletion in the serial console.
-                        (Command: BKondel)</span
+                        >Echo backspace-space-backspace on character deletion in the serial
+                        console.<br />(Command: BKondel)</span
                       >
                     </span>
                   </div>
@@ -1943,7 +1950,7 @@ canonical: https://flash.na6d.com/opentnc
                       </button>
                       <span id="tooltip-cfg-sendpac" class="tooltip-text" role="tooltip"
                         >ASCII character code (0–127) that triggers immediate packet transmission in
-                        converse mode (default: 0x0D / CR). (Command: SEndpac)</span
+                        converse mode.<br />Default: 0x0D (CR).<br />(Command: SEndpac)</span
                       >
                     </span>
                   </div>
@@ -1968,8 +1975,8 @@ canonical: https://flash.na6d.com/opentnc
                         ?
                       </button>
                       <span id="tooltip-cfg-canline" class="tooltip-text" role="tooltip"
-                        >ASCII character code (0–127) used to cancel the current input line
-                        (default: 0x18 / Ctrl-X). (Command: CANline)</span
+                        >ASCII character code (0–127) used to cancel the current input line.<br />Default:
+                        0x18 (Ctrl-X).<br />(Command: CANline)</span
                       >
                     </span>
                   </div>
@@ -1996,8 +2003,8 @@ canonical: https://flash.na6d.com/opentnc
                         ?
                       </button>
                       <span id="tooltip-cfg-command" class="tooltip-text" role="tooltip"
-                        >ASCII character code (0–127) used to exit converse mode back to cmd:
-                        (default: 0x03 / Ctrl-C). (Command: COMmand)</span
+                        >ASCII character code (0–127) used to exit converse mode back to cmd:.<br />Default:
+                        0x03 (Ctrl-C).<br />(Command: COMmand)</span
                       >
                     </span>
                   </div>
@@ -2023,7 +2030,7 @@ canonical: https://flash.na6d.com/opentnc
                       </button>
                       <span id="tooltip-cfg-delete" class="tooltip-text" role="tooltip"
                         >ASCII character code (0–127) used to backspace/delete the previous
-                        character (default: 0x08 / BS). (Command: DELete)</span
+                        character.<br />Default: 0x08 (BS).<br />(Command: DELete)</span
                       >
                     </span>
                   </div>
