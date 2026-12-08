@@ -12,6 +12,7 @@
   let kissUsesNowSyntax = false; // true for V8+ "KISS (off|on|now)", false for legacy "KISS (on|off|auto)"
   let ramOnlyApplied = false;
   let isBusy = false;
+  let activePresetKey = null;
 
   const PRESETS = {
     kiss: {
@@ -547,7 +548,13 @@
       btn.disabled = busy || !connected;
     });
 
-    const actionIds = ['btn-cfg-reload', 'btn-cfg-apply-ram', 'btn-cfg-save', 'btn-cfg-reset'];
+    const actionIds = [
+      'btn-cfg-reload',
+      'btn-cfg-apply-ram',
+      'btn-cfg-save',
+      'btn-cfg-share-link',
+      'btn-cfg-reset',
+    ];
     for (const id of actionIds) {
       const el = document.getElementById(id);
       if (el) el.disabled = busy || !connected;
@@ -589,6 +596,7 @@
   }
 
   async function loadConfigFromDevice() {
+    setActivePresetButton(null);
     setCfgStatusPill('Reading...', 'ready');
     // Query current mode, switch to expert so DISPLAY includes all parameters, then read DISPLAY
     const modeResp = await client.sendCommand('mode expert');
@@ -640,6 +648,13 @@
 
       await loadConfigFromDevice();
       setUiEnabled(true);
+      if (hasConfigUrlParameters()) {
+        applyUrlParameters();
+        showCfgAlert(
+          'info',
+          'Applied shareable link configuration on top of connected OpenTNC settings. Review and click Save to persist.'
+        );
+      }
       trackPostHog('opentnc_config_connect_success');
     } catch (err) {
       await client.disconnect();
@@ -661,6 +676,7 @@
     loadedState = null;
     loadedStats = [];
     ramOnlyApplied = false;
+    setActivePresetButton(null);
     setCfgStatusPill('Disconnected', 'disconnected');
     setCfgStatusBanner(null, '');
     showPresetAlert(null, '');
@@ -910,22 +926,189 @@
     }
   }
 
-  function applyPreset(presetKey) {
+  function setActivePresetButton(presetKey) {
+    activePresetKey = presetKey || null;
+    document.querySelectorAll('#opentnc-config-panel .btn-preset').forEach((btn) => {
+      const isMatch = Boolean(presetKey) && btn.id === `cfg-preset-${presetKey}`;
+      btn.classList.toggle('active', isMatch);
+      btn.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
+    });
+  }
+
+  function applyPreset(presetKey, { silent = false } = {}) {
     const preset = PRESETS[presetKey];
     if (!preset || !client.isConnected) return;
     hideCfgAlert();
     const current = readFormState();
     const merged = { ...current, ...preset.values };
     populateForm(merged);
+    setActivePresetButton(presetKey);
     refreshDirtyBanner();
-    showPresetAlert('info', `Applied "${preset.label}" preset to fields. Review and click Save.`);
-    trackPostHog('opentnc_config_preset', { preset: presetKey });
+    if (!silent) {
+      showPresetAlert('info', `Applied "${preset.label}" preset to fields. Review and click Save.`);
+      trackPostHog('opentnc_config_preset', { preset: presetKey });
+    }
+  }
+
+  const COMPOSITE_URL_KEYS = [
+    'txeqMode',
+    'txeqFreq',
+    'txeqGain',
+    'compressionMode',
+    'compressionTxWin',
+    'compressionRxWin',
+    'bridgeMode',
+    'bridgeCall',
+    'bridgeHost',
+    'pactimeMode',
+    'pactimeVal',
+  ];
+
+  function hasConfigUrlParameters() {
+    if (!window.location.search) return false;
+    const params = new URLSearchParams(window.location.search);
+    if (params.has('preset') && PRESETS[params.get('preset')]) return true;
+    for (const field of SIMPLE_FIELDS) {
+      if (field.key !== 'mycall' && params.has(field.key)) return true;
+    }
+    return COMPOSITE_URL_KEYS.some((key) => params.has(key));
+  }
+
+  function applyUrlParameters() {
+    if (!window.location.search) return;
+    const params = new URLSearchParams(window.location.search);
+
+    const presetParam = params.get('preset');
+    if (presetParam && PRESETS[presetParam]) {
+      applyPreset(presetParam, { silent: true });
+    }
+
+    let hasIndividualOverride = false;
+    for (const field of SIMPLE_FIELDS) {
+      if (field.key === 'mycall') continue;
+      if (field.g3ruh && !g3ruhSupported) continue;
+      if (field.il2p && !il2pSupported) continue;
+      const raw = params.get(field.key);
+      if (raw === null) continue;
+      const el = document.getElementById(field.id);
+      if (!el) continue;
+      if (field.type === 'bool') {
+        el.checked = raw === '1' || raw.toLowerCase() === 'true' || raw.toLowerCase() === 'on';
+      } else {
+        el.value = raw;
+      }
+      hasIndividualOverride = true;
+    }
+
+    const compositeMap = [
+      ['txeqMode', 'cfg-txeq-mode', true],
+      ['txeqFreq', 'cfg-txeq-freq', true],
+      ['txeqGain', 'cfg-txeq-gain', true],
+      ['compressionMode', 'cfg-compression-mode', false],
+      ['compressionTxWin', 'cfg-compression-txwin', false],
+      ['compressionRxWin', 'cfg-compression-rxwin', false],
+      ['bridgeMode', 'cfg-bridge-mode', false],
+      ['bridgeCall', 'cfg-bridge-call', false],
+      ['bridgeHost', 'cfg-bridge-host', false],
+      ['pactimeMode', 'cfg-pactime-mode', false],
+      ['pactimeVal', 'cfg-pactime-val', false],
+    ];
+    for (const [paramKey, id, requiresG3ruh] of compositeMap) {
+      if (requiresG3ruh && !g3ruhSupported) continue;
+      const raw = params.get(paramKey);
+      if (raw === null) continue;
+      const el = document.getElementById(id);
+      if (el) {
+        el.value = raw;
+        hasIndividualOverride = true;
+      }
+    }
+
+    if (hasIndividualOverride) {
+      setActivePresetButton(null);
+    }
+
+    updateConditionalControls();
+    updateSaveButtonLabel();
+    refreshDirtyBanner();
+  }
+
+  function generateShareableLink() {
+    const url = new URL(window.location.origin + window.location.pathname);
+    url.hash = 'config';
+
+    const activeBoard = document.querySelector('.board-card.active')?.dataset.board;
+    if (activeBoard && activeBoard !== 'na6d') {
+      url.searchParams.set('board', activeBoard);
+    }
+
+    const fwSelect = document.getElementById('opentnc-firmware-select');
+    if (
+      fwSelect &&
+      fwSelect.value &&
+      fwSelect.value !== 'custom' &&
+      fwSelect.value !== fwSelect.dataset.defaultVersion
+    ) {
+      url.searchParams.set('fw', fwSelect.value);
+    }
+
+    if (activePresetKey && PRESETS[activePresetKey]) {
+      url.searchParams.set('preset', activePresetKey);
+      return url.toString();
+    }
+
+    const state = readFormState();
+    for (const field of SIMPLE_FIELDS) {
+      if (field.key === 'mycall') continue;
+      if (field.g3ruh && !g3ruhSupported) continue;
+      if (field.il2p && !il2pSupported) continue;
+      const val = state[field.key];
+      if (val === undefined || val === null) continue;
+      if (field.type === 'bool') {
+        url.searchParams.set(field.key, val ? '1' : '0');
+      } else if (field.type === 'int') {
+        if (!isNaN(val)) url.searchParams.set(field.key, String(val));
+      } else if (String(val) !== '') {
+        url.searchParams.set(field.key, String(val));
+      }
+    }
+
+    if (g3ruhSupported && state.txeqMode) {
+      url.searchParams.set('txeqMode', state.txeqMode);
+      if (state.txeqMode !== 'Flat') {
+        if (!isNaN(state.txeqFreq)) url.searchParams.set('txeqFreq', String(state.txeqFreq));
+        if (!isNaN(state.txeqGain)) url.searchParams.set('txeqGain', String(state.txeqGain));
+      }
+    }
+    if (state.compressionMode) {
+      url.searchParams.set('compressionMode', state.compressionMode);
+      if (!isNaN(state.compressionTxWin)) {
+        url.searchParams.set('compressionTxWin', String(state.compressionTxWin));
+      }
+      if (!isNaN(state.compressionRxWin)) {
+        url.searchParams.set('compressionRxWin', String(state.compressionRxWin));
+      }
+    }
+    if (state.bridgeMode) {
+      url.searchParams.set('bridgeMode', state.bridgeMode);
+      if (state.bridgeMode !== 'Off') {
+        if (state.bridgeCall) url.searchParams.set('bridgeCall', state.bridgeCall);
+        if (state.bridgeHost) url.searchParams.set('bridgeHost', state.bridgeHost);
+      }
+    }
+    if (state.pactimeMode) {
+      url.searchParams.set('pactimeMode', state.pactimeMode);
+      if (!isNaN(state.pactimeVal)) url.searchParams.set('pactimeVal', String(state.pactimeVal));
+    }
+
+    return url.toString();
   }
 
   client.onDisconnectCallback = () => {
     loadedState = null;
     loadedStats = [];
     ramOnlyApplied = false;
+    setActivePresetButton(null);
     setCfgStatusPill('Disconnected', 'disconnected');
     setCfgStatusBanner(null, '');
     showPresetAlert(null, '');
@@ -978,6 +1161,33 @@
       .getElementById('btn-cfg-apply-ram')
       ?.addEventListener('click', () => applySettings(false));
     document.getElementById('btn-cfg-save')?.addEventListener('click', () => applySettings(true));
+    document.getElementById('btn-cfg-share-link')?.addEventListener('click', () => {
+      const btn = document.getElementById('btn-cfg-share-link');
+      const url = generateShareableLink();
+      copyToClipboard(url)
+        .then(() => {
+          if (btn) {
+            const originalText = btn.textContent;
+            btn.textContent = 'Copied to Clipboard! ✓';
+            btn.classList.add('btn-accent');
+            btn.classList.remove('btn-primary');
+            setTimeout(() => {
+              btn.textContent = originalText;
+              btn.classList.remove('btn-accent');
+              btn.classList.add('btn-primary');
+            }, 2000);
+          }
+          showCfgAlert(
+            'success',
+            'Shareable configuration link copied to clipboard (MYCALL excluded).'
+          );
+          trackPostHog('opentnc_copy_shareable_link');
+        })
+        .catch((err) => {
+          showCfgAlert('error', `Failed to copy link: ${err.message}`);
+          trackException(err, { module: 'opentnc_config', action: 'copy_shareable_link' });
+        });
+    });
     document.getElementById('btn-cfg-reset')?.addEventListener('click', resetToDefaults);
 
     document
@@ -1011,15 +1221,24 @@
     const configPanel = document.getElementById('opentnc-config-panel');
     if (configPanel) {
       configPanel.addEventListener('input', () => {
+        setActivePresetButton(null);
         updateSaveButtonLabel();
         updateConditionalControls();
         refreshDirtyBanner();
       });
       configPanel.addEventListener('change', () => {
+        setActivePresetButton(null);
         updateSaveButtonLabel();
         updateConditionalControls();
         refreshDirtyBanner();
       });
+    }
+
+    if (hasConfigUrlParameters()) {
+      showCfgAlert(
+        'info',
+        'Shareable configuration link detected. Connect to your OpenTNC to review and apply these settings.'
+      );
     }
   });
 })();

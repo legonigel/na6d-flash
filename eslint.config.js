@@ -23,6 +23,7 @@ module.exports = [
         trackPostHog: 'readonly',
         trackException: 'readonly',
         trackGA: 'readonly',
+        copyToClipboard: 'readonly',
         OPENTNC_USB_FILTERS: 'readonly',
         OpenTncSerialClient: 'readonly',
         module: 'readonly',

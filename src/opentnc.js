@@ -829,6 +829,7 @@ async function loadOpenTncManifest() {
 
     openTncReleases = nextReleases;
     fwSelect.value = recommendedVersion;
+    fwSelect.dataset.defaultVersion = recommendedVersion;
   } catch (err) {
     console.warn('Failed to load firmware/manifest.json, using static HTML options:', err);
   }
@@ -850,10 +851,26 @@ document.addEventListener('DOMContentLoaded', async () => {
   };
   tabButtons.forEach((btn) => {
     btn.addEventListener('click', () => {
-      activateTab(btn.dataset.tab);
-      trackPostHog('opentnc_tab_switch', { tab: btn.dataset.tab });
+      const tabId = btn.dataset.tab;
+      activateTab(tabId);
+      const newHash = tabId === 'opentnc-config-panel' ? '#config' : '#flash';
+      if (window.location.hash !== newHash) {
+        history.replaceState(null, null, newHash);
+      }
+      trackPostHog('opentnc_tab_switch', { tab: tabId });
     });
   });
+
+  function handleHashRouting() {
+    const hash = window.location.hash;
+    if (hash === '#config' || hash === '#opentnc-config-panel') {
+      activateTab('opentnc-config-panel');
+    } else if (hash === '#flash' || hash === '#opentnc-flash-panel') {
+      activateTab('opentnc-flash-panel');
+    }
+  }
+  window.addEventListener('hashchange', handleHashRouting);
+  handleHashRouting();
 
   // Board selection
   document.querySelectorAll('.board-card').forEach((btn) => {
@@ -920,6 +937,38 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('btn-flash-blackpill')?.addEventListener('click', flashBlackpillDfu);
   document.getElementById('btn-leave-blackpill-dfu')?.addEventListener('click', leaveBlackpillDfu);
 
+  function applyFlashUrlParameters() {
+    if (!window.location.search) return;
+    const params = new URLSearchParams(window.location.search);
+
+    const boardParam = params.get('board');
+    if (boardParam && BOARDS[boardParam]) {
+      selectedBoardId = boardParam;
+      if (boardParam !== 'na6d') {
+        const otherBoards = document.getElementById('opentnc-other-boards');
+        if (otherBoards) otherBoards.open = true;
+      }
+    }
+
+    const fwParam = params.get('fw');
+    if (fwParam && fwSelect) {
+      for (const option of fwSelect.options) {
+        if (
+          option.value !== 'custom' &&
+          (option.value === fwParam ||
+            option.value.includes(fwParam) ||
+            option.text.includes(fwParam))
+        ) {
+          fwSelect.value = option.value;
+          if (dropZone) dropZone.hidden = true;
+          customFirmwareFile = null;
+          break;
+        }
+      }
+    }
+  }
+
   await loadOpenTncManifest();
+  applyFlashUrlParameters();
   updateBoardUI();
 });
