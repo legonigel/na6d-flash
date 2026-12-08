@@ -574,12 +574,21 @@ async function flashUf2ViaDrivePicker() {
     setProgress(60, `Writing ${getSelectedFirmwareFilename()} to drive...`);
     const outHandle = await dirHandle.getFileHandle('firmware.uf2', { create: true });
     const writable = await outHandle.createWritable();
+    let writeFinished = false;
     try {
       await writable.write(buffer);
+      writeFinished = true;
       await writable.close();
     } catch (writeErr) {
-      await writable.abort().catch(() => {});
-      throw writeErr;
+      // RP2040 / RP2350 UF2 bootloaders immediately unmount the USB drive and reboot
+      // as soon as the final block is flushed during close(), causing NotFoundError.
+      const isExpectedRebootDisconnect =
+        writeFinished &&
+        (writeErr?.name === 'NotFoundError' || /could not be found/i.test(writeErr?.message || ''));
+      if (!isExpectedRebootDisconnect) {
+        await writable.abort().catch(() => {});
+        throw writeErr;
+      }
     }
 
     setProgress(100, 'Flash complete! OpenTNC is rebooting.');
