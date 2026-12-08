@@ -1268,7 +1268,7 @@ async function trySoftwareRebootToDFU() {
       logInfo('Active configuration connection found. Sending reboot command...');
       await sendHIDFeature(hidDevice, Command.REBOOT, 0, 0);
       logSuccess('Reboot command sent. Waiting for DFU bootloader...');
-      disconnectHID();
+      await disconnectHID();
       await new Promise((resolve) => setTimeout(resolve, 2500));
       return true;
     }
@@ -1296,7 +1296,7 @@ async function trySoftwareRebootToDFU() {
   return false;
 }
 
-async function connectDFU(isAutoRetry = false) {
+async function connectDFU(isAutoRetry = false, bootloaderOnly = false) {
   await disconnectHID(); // Prevent concurrent USB access conflicts
   await window.disconnectTestUtilInterfaces?.();
   const btn = document.querySelector('#btn-connect-dfu');
@@ -1313,12 +1313,14 @@ async function connectDFU(isAutoRetry = false) {
     dfu_devices = dfu_devices.filter(
       (d) =>
         (d.device_.vendorId === 0x0483 && d.device_.productId === 0xdf11) ||
-        (d.device_.vendorId === 0x1209 && d.device_.productId === 0x7388)
+        (!bootloaderOnly && d.device_.vendorId === 0x1209 && d.device_.productId === 0x7388)
     );
 
-    if (dfu_devices.length === 0) {
+    let didRebootToDfu = isAutoRetry;
+    if (dfu_devices.length === 0 && !isAutoRetry && !bootloaderOnly) {
       const rebooted = await trySoftwareRebootToDFU();
       if (rebooted) {
+        didRebootToDfu = true;
         logInfo('Scanning again for DFU bootloader...');
         dfu_devices = await dfu.findAllDfuInterfaces();
         dfu_devices = dfu_devices.filter(
@@ -1329,14 +1331,40 @@ async function connectDFU(isAutoRetry = false) {
       }
     }
 
+    const showBootloaderPromptButton = (headline) => {
+      if (btn) {
+        btn.textContent = 'Connect AIOC for Update';
+        btn.disabled = false;
+      }
+      logHtml(
+        'info',
+        `<p><strong>${headline}</strong></p>
+         <p>Your AIOC is in Update Mode (green LED off). Grant browser access to <strong>STM32 BOOTLOADER</strong> to continue:</p>
+         <div style="margin-top: 0.75rem;">
+           <button id="btn-pair-dfu-bootloader" type="button" class="btn btn-accent">Select STM32 BOOTLOADER</button>
+         </div>`,
+        'dfu'
+      );
+      document
+        .querySelector('#btn-pair-dfu-bootloader')
+        ?.addEventListener('click', () => connectDFU(false, true));
+    };
+
     let selected_device = null;
     if (dfu_devices.length === 0) {
+      if (didRebootToDfu) {
+        showBootloaderPromptButton('AIOC restarted into Update Mode.');
+        return;
+      }
       logInfo('No active DFU device found. Requesting USB DFU device from user...');
+      const usbFilters = bootloaderOnly
+        ? [{ vendorId: 0x0483, productId: 0xdf11 }]
+        : [
+            { vendorId: 0x0483, productId: 0xdf11 },
+            { vendorId: 0x1209, productId: 0x7388 },
+          ];
       const rawUsbDevice = await navigator.usb.requestDevice({
-        filters: [
-          { vendorId: 0x0483, productId: 0xdf11 },
-          { vendorId: 0x1209, productId: 0x7388 },
-        ],
+        filters: usbFilters,
       });
       const interfaces = dfu.findDeviceDfuInterfaces(rawUsbDevice);
       if (interfaces.length === 0) {
@@ -1519,6 +1547,24 @@ async function connectDFU(isAutoRetry = false) {
       (err.message.includes('No device selected') || err.message.includes('requestDevice'));
     if (isUserCancel) {
       logWarning('No device selected.');
+    } else if (err.name === 'SecurityError') {
+      if (btn) {
+        btn.textContent = 'Connect AIOC for Update';
+        btn.disabled = false;
+      }
+      logHtml(
+        'info',
+        `<p><strong>Browser permission required.</strong></p>
+         <p>Click below and select <strong>STM32 BOOTLOADER</strong> in the browser prompt to continue:</p>
+         <div style="margin-top: 0.75rem;">
+           <button id="btn-pair-dfu-bootloader" type="button" class="btn btn-accent">Select STM32 BOOTLOADER</button>
+         </div>`,
+        'dfu'
+      );
+      document
+        .querySelector('#btn-pair-dfu-bootloader')
+        ?.addEventListener('click', () => connectDFU(false, true));
+      return;
     } else {
       if (!err.message.includes('Timeout opening USB device')) {
         logError(`DFU Connection failed: ${err.message}`);
