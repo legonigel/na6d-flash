@@ -7,6 +7,7 @@
 
   let loadedState = null;
   let loadedStats = [];
+  let hasOfflineEdits = false;
   let g3ruhSupported = true;
   let il2pSupported = true;
   let kissUsesNowSyntax = false; // true for V8+ "KISS (off|on|now)", false for legacy "KISS (on|off|auto)"
@@ -458,14 +459,14 @@
 
     const g3ruhPreset = document.getElementById('cfg-preset-g3ruh');
     if (g3ruhPreset) {
-      g3ruhPreset.disabled = isBusy || !client.isConnected || !g3ruhSupported;
+      g3ruhPreset.disabled = isBusy || !g3ruhSupported;
     }
 
     const bridgeMode = document.getElementById('cfg-bridge-mode')?.value || 'Off';
     const bridgeCall = document.getElementById('cfg-bridge-call');
     const bridgeHost = document.getElementById('cfg-bridge-host');
-    if (bridgeCall) bridgeCall.disabled = isBusy || !client.isConnected || bridgeMode === 'Off';
-    if (bridgeHost) bridgeHost.disabled = isBusy || !client.isConnected || bridgeMode === 'Off';
+    if (bridgeCall) bridgeCall.disabled = isBusy || bridgeMode === 'Off';
+    if (bridgeHost) bridgeHost.disabled = isBusy || bridgeMode === 'Off';
 
     const il2pRow = document.getElementById('cfg-il2p-row');
     if (il2pRow) il2pRow.hidden = !il2pSupported;
@@ -534,32 +535,29 @@
     const disconnectGroup = document.getElementById('cfg-disconnect-group');
     const connectHint = document.getElementById('opentnc-cfg-connect-hint');
     const lockedHint = document.getElementById('opentnc-cfg-locked-hint');
-    if (connectBtn) connectBtn.disabled = busy || connected;
+    if (connectBtn) connectBtn.disabled = busy || connected || !('serial' in navigator);
     if (disconnectGroup) disconnectGroup.hidden = !connected;
     if (connectHint) connectHint.hidden = connected;
     if (lockedHint) lockedHint.hidden = connected;
 
     for (const field of SIMPLE_FIELDS) {
       const el = document.getElementById(field.id);
-      if (el) el.disabled = busy || !connected;
+      if (el) el.disabled = busy;
     }
     for (const id of COMPOSITE_IDS) {
       const el = document.getElementById(id);
-      if (el) el.disabled = busy || !connected;
+      if (el) el.disabled = busy;
     }
 
     document.querySelectorAll('#opentnc-config-panel .btn-preset').forEach((btn) => {
-      btn.disabled = busy || !connected;
+      btn.disabled = busy;
     });
 
-    const actionIds = [
-      'btn-cfg-reload',
-      'btn-cfg-apply-ram',
-      'btn-cfg-save',
-      'btn-cfg-share-link',
-      'btn-cfg-reset',
-    ];
-    for (const id of actionIds) {
+    const shareBtn = document.getElementById('btn-cfg-share-link');
+    if (shareBtn) shareBtn.disabled = busy;
+
+    const deviceOnlyIds = ['btn-cfg-reload', 'btn-cfg-apply-ram', 'btn-cfg-save', 'btn-cfg-reset'];
+    for (const id of deviceOnlyIds) {
       const el = document.getElementById(id);
       if (el) el.disabled = busy || !connected;
     }
@@ -641,6 +639,9 @@
     }
 
     try {
+      const offlineState = readFormState();
+      const shouldPromptOffline = hasOfflineEdits;
+
       isBusy = true;
       setUiEnabled(false);
       setCfgStatusPill('Connecting...', 'ready');
@@ -652,13 +653,35 @@
 
       await loadConfigFromDevice();
       setUiEnabled(true);
-      if (hasConfigUrlParameters()) {
-        applyUrlParameters();
-        showCfgAlert(
-          'info',
-          'Applied shareable link configuration on top of connected OpenTNC settings. Review and click Save to persist.'
-        );
+      if (shouldPromptOffline) {
+        const mergedState = { ...loadedState };
+        for (const key of Object.keys(loadedState)) {
+          if (key in offlineState && offlineState[key] !== undefined) {
+            if (key === 'mycall' && offlineState.mycall === 'NOCALL' && loadedState.mycall) {
+              continue;
+            }
+            mergedState[key] = offlineState[key];
+          }
+        }
+        if (getChangedKeys(mergedState, loadedState).length > 0) {
+          const keepOffline = confirm(
+            'The settings currently in the form differ from your connected OpenTNC.\n\n' +
+              "Click OK to keep the form's settings (so you can review and save them to the OpenTNC).\n" +
+              "Click Cancel to load the OpenTNC's current settings instead."
+          );
+          if (keepOffline) {
+            populateForm(mergedState);
+            refreshDirtyBanner();
+            showCfgAlert(
+              'info',
+              'Kept form settings on top of the connected OpenTNC. Review and save when ready.'
+            );
+          } else {
+            showCfgAlert('info', 'Loaded current settings from connected OpenTNC.');
+          }
+        }
       }
+      hasOfflineEdits = false;
       trackPostHog('opentnc_config_connect_success');
     } catch (err) {
       await client.disconnect();
@@ -685,12 +708,15 @@
     loadedState = null;
     loadedStats = [];
     ramOnlyApplied = false;
+    hasOfflineEdits = true;
+    g3ruhSupported = true;
+    il2pSupported = true;
     setActivePresetButton(null);
     setCfgStatusPill('Disconnected', 'disconnected');
-    setCfgStatusBanner(null, '');
     showPresetAlert(null, '');
     renderDeviceIdentity(null);
     renderStats([]);
+    refreshDirtyBanner();
     setUiEnabled(false);
   }
 
@@ -946,15 +972,19 @@
 
   function applyPreset(presetKey, { silent = false } = {}) {
     const preset = PRESETS[presetKey];
-    if (!preset || !client.isConnected) return;
+    if (!preset) return;
     hideCfgAlert();
+    if (!client.isConnected) hasOfflineEdits = true;
     const current = readFormState();
     const merged = { ...current, ...preset.values };
     populateForm(merged);
     setActivePresetButton(presetKey);
     refreshDirtyBanner();
     if (!silent) {
-      showPresetAlert('info', `Applied "${preset.label}" preset to fields. Review and click Save.`);
+      const msg = client.isConnected
+        ? `Applied "${preset.label}" preset to fields. Review and click Save.`
+        : `Applied "${preset.label}" preset. Connect your OpenTNC to apply or save, or copy a shareable link.`;
+      showPresetAlert('info', msg);
       trackPostHog('opentnc_config_preset', { preset: presetKey });
     }
   }
@@ -1236,12 +1266,14 @@
     const configPanel = document.getElementById('opentnc-config-panel');
     if (configPanel) {
       configPanel.addEventListener('input', () => {
+        if (!client.isConnected) hasOfflineEdits = true;
         setActivePresetButton(null);
         updateSaveButtonLabel();
         updateConditionalControls();
         refreshDirtyBanner();
       });
       configPanel.addEventListener('change', () => {
+        if (!client.isConnected) hasOfflineEdits = true;
         setActivePresetButton(null);
         updateSaveButtonLabel();
         updateConditionalControls();
@@ -1249,10 +1281,14 @@
       });
     }
 
+    setUiEnabled(false);
+
     if (hasConfigUrlParameters()) {
+      applyUrlParameters();
+      hasOfflineEdits = true;
       showCfgAlert(
         'info',
-        'Shareable configuration link detected. Connect to your OpenTNC to review and apply these settings.'
+        'Shareable configuration link loaded. Review or edit settings below, then connect your OpenTNC to apply or save.'
       );
     }
   });

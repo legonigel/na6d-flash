@@ -127,6 +127,66 @@ function normalizeHex(str) {
   return '0x' + str;
 }
 
+const AIOC_FACTORY_DEFAULTS = {
+  ptt1: 0x404,
+  ptt2: 0x8,
+  audioRxGain: 0,
+  audioTxBoost: false,
+  vcosLevel: 256,
+  vcosTimeout: 3200,
+  vpttLevel: 16,
+  vpttTimeout: 320,
+  foxVolume: 32768,
+  foxWpm: 20,
+  foxInterval: 0,
+  foxMessage: '',
+  usbVid: '0x1209',
+  usbPid: '0x7388',
+};
+
+const AIOC_CONFIG_URL_KEYS = [
+  'preset',
+  'ptt1',
+  'ptt2',
+  'rxGain',
+  'txBoost',
+  'vcosLvl',
+  'vcosTim',
+  'vpttLvl',
+  'vpttTim',
+  'foxVol',
+  'foxWpm',
+  'foxInt',
+  'foxMsg',
+  'vid',
+  'pid',
+];
+
+let hasOfflineEdits = false;
+
+function hasAiocConfigUrlParameters() {
+  if (!window.location.search) return false;
+  const params = new URLSearchParams(window.location.search);
+  return AIOC_CONFIG_URL_KEYS.some((key) => params.has(key));
+}
+
+function applyUISettings(s) {
+  updatePTTCheckboxes('ptt1', s.ptt1);
+  updatePTTCheckboxes('ptt2', s.ptt2);
+  document.querySelector('#audio-rx-gain').value = s.audioRxGain;
+  document.querySelector('#audio-tx-boost').checked = Boolean(s.audioTxBoost);
+  document.querySelector('#vcos-level').value = s.vcosLevel;
+  document.querySelector('#vcos-timeout').value = s.vcosTimeout;
+  document.querySelector('#vptt-level').value = s.vpttLevel;
+  document.querySelector('#vptt-timeout').value = s.vpttTimeout;
+  document.querySelector('#fox-volume').value = s.foxVolume;
+  document.querySelector('#fox-wpm').value = s.foxWpm;
+  document.querySelector('#fox-interval').value = s.foxInterval;
+  document.querySelector('#fox-message').value = s.foxMessage || '';
+  document.querySelector('#usb-vid').value = s.usbVid || '0x1209';
+  document.querySelector('#usb-pid').value = s.usbPid || '0x7388';
+}
+
 function applyUrlParameters() {
   const params = new URLSearchParams(window.location.search);
 
@@ -274,22 +334,7 @@ function generateShareableLink() {
 
   // 4. Custom Configuration (Individual overrides that differ from factory defaults)
   const currentSettings = collectUISettings();
-  const defaults = {
-    ptt1: 0x404,
-    ptt2: 0x8,
-    audioRxGain: 0,
-    audioTxBoost: false,
-    vcosLevel: 256,
-    vcosTimeout: 3200,
-    vpttLevel: 16,
-    vpttTimeout: 320,
-    foxVolume: 32768,
-    foxWpm: 20,
-    foxInterval: 0,
-    foxMessage: '',
-    usbVid: '0x1209',
-    usbPid: '0x7388',
-  };
+  const defaults = AIOC_FACTORY_DEFAULTS;
 
   if (currentSettings.ptt1 !== defaults.ptt1) {
     url.searchParams.set('ptt1', '0x' + currentSettings.ptt1.toString(16));
@@ -378,7 +423,9 @@ function areSettingsEqual(s1, s2) {
 
 function updateSettingsStatus(isPresetLoaded = false) {
   if (!hidDevice) {
+    if (isPresetLoaded) hasOfflineEdits = true;
     showSettingsStatus(null);
+    checkMatchingPreset();
     return;
   }
 
@@ -727,17 +774,30 @@ async function connectHID() {
       btn.textContent = 'Disconnect';
       btn.disabled = false;
     }
+    // Snapshot any offline/link edits before reading device state
+    const offlineSettings = collectUISettings();
+    const shouldPromptOffline = hasOfflineEdits;
+
     enableHIDControls(true);
 
-    // Read everything
+    // Read everything from device into appliedSettings
     await readAllSettings();
 
-    // Overlay URL parameters if present
-    if (window.location.search) {
-      applyUrlParameters();
-      logInfo('Applied URL configurations on top of connected device settings.');
-      updateSettingsStatus(true);
+    if (shouldPromptOffline && !areSettingsEqual(offlineSettings, appliedSettings)) {
+      const keepOffline = confirm(
+        'The settings currently in the form differ from your connected AIOC.\n\n' +
+          "Click OK to keep the form's settings (so you can review and save them to the AIOC).\n" +
+          "Click Cancel to load the AIOC's current settings instead."
+      );
+      if (keepOffline) {
+        applyUISettings(offlineSettings);
+        logInfo('Kept form settings on top of the connected AIOC. Review and save when ready.');
+        updateSettingsStatus();
+      } else {
+        logInfo('Loaded current settings from connected AIOC.');
+      }
     }
+    hasOfflineEdits = false;
 
     trackPostHog('connect_device_success', {
       mode: 'hid',
@@ -785,32 +845,34 @@ async function disconnectHID() {
         btn.textContent = 'Connect AIOC';
         btn.disabled = false;
       }
+      hasOfflineEdits = true;
       enableHIDControls(false);
-      clearHIDFields();
+      checkMatchingPreset();
       showSettingsStatus(null);
     }
   }
 }
 
 function enableHIDControls(enable) {
-  const fields = document.querySelectorAll(
-    '#hid-panel input, #hid-panel select, #hid-panel button:not(#btn-connect-hid)'
+  const formFields = document.querySelectorAll(
+    '#hid-panel input, #hid-panel select, #hid-panel .btn-preset, #btn-share-link'
   );
-  fields.forEach((el) => (el.disabled = !enable));
+  formFields.forEach((el) => (el.disabled = false));
+  const deviceOnlyButtons = [
+    '#btn-read-settings',
+    '#btn-write-settings',
+    '#btn-save-settings',
+    '#btn-load-defaults',
+    '#btn-reboot-hid',
+  ];
+  deviceOnlyButtons.forEach((selector) => {
+    const el = document.querySelector(selector);
+    if (el) el.disabled = !enable;
+  });
   const hint = document.querySelector('#hid-connect-hint');
   if (hint) hint.hidden = enable;
   const lockedHint = document.querySelector('#hid-locked-hint');
   if (lockedHint) lockedHint.hidden = enable;
-}
-
-function clearHIDFields() {
-  document
-    .querySelectorAll("#hid-panel input[type='checkbox']")
-    .forEach((el) => (el.checked = false));
-  document
-    .querySelectorAll("#hid-panel input[type='number'], #hid-panel input[type='text']")
-    .forEach((el) => (el.value = ''));
-  document.querySelectorAll('#hid-panel select').forEach((el) => (el.selectedIndex = 0));
 }
 
 async function readAllSettings(showLoadedBanner = false) {
@@ -2127,9 +2189,20 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Load firmware manifest before applying URL parameters
   await loadAiocManifest();
 
+  // Initialize offline defaults & enable offline editing controls
+  applyUISettings(AIOC_FACTORY_DEFAULTS);
+  enableHIDControls(false);
+
   // Apply URL parameters if present
-  if (window.location.search) {
+  if (hasAiocConfigUrlParameters()) {
     applyUrlParameters();
+    hasOfflineEdits = true;
+    checkMatchingPreset();
+  } else if (window.location.search) {
+    applyUrlParameters();
+    checkMatchingPreset();
+  } else {
+    checkMatchingPreset();
   }
 
   // 3. WebHID configuration buttons
@@ -2302,6 +2375,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Clear active presets on any manual config changes
   document.querySelectorAll('#hid-panel input, #hid-panel select').forEach((input) => {
     const markDirty = () => {
+      if (!hidDevice) hasOfflineEdits = true;
       clearActivePresets();
       updateSettingsStatus();
     };
