@@ -418,14 +418,33 @@ function updateSettingsStatus(isPresetLoaded = false) {
 
 function showSettingsStatus(state, msg) {
   const banner = document.querySelector('#settings-status-banner');
-  if (!banner) return;
-  if (!state) {
-    banner.hidden = true;
-    return;
+  const topBanner = document.querySelector('#settings-unsaved-top');
+
+  if (banner) {
+    if (!state) {
+      banner.hidden = true;
+    } else {
+      banner.hidden = false;
+      banner.className = `alert-box details-spaced-top ${state}`;
+      banner.innerHTML = msg;
+    }
   }
-  banner.hidden = false;
-  banner.className = `alert-box ${state}`;
-  banner.innerHTML = msg;
+
+  if (topBanner) {
+    if (state === 'warning') {
+      topBanner.hidden = false;
+      topBanner.className = 'alert-box alert-box--compact warning';
+      topBanner.innerHTML =
+        '<strong>⚠️ Unsaved changes</strong> — <a href="#btn-save-settings">jump to Save</a> before disconnecting.';
+    } else if (state === 'info' && msg && msg.includes('Temporarily')) {
+      topBanner.hidden = false;
+      topBanner.className = 'alert-box alert-box--compact info';
+      topBanner.innerHTML =
+        '<strong>Temporary settings active</strong> — resets on unplug unless you <a href="#btn-save-settings">save permanently</a>.';
+    } else {
+      topBanner.hidden = true;
+    }
+  }
 }
 
 // Helper sizing function (moved to file-level scope)
@@ -802,10 +821,10 @@ function clearHIDFields() {
   document.querySelectorAll('#hid-panel select').forEach((el) => (el.selectedIndex = 0));
 }
 
-async function readAllSettings() {
+async function readAllSettings(showLoadedBanner = false) {
   if (!hidDevice) return;
   try {
-    logInfo('Reading settings from AIOC registers...');
+    logDebug('Reading settings from AIOC registers...');
     trackPostHog('read_settings_attempt');
 
     // Clear active presets class on read
@@ -816,28 +835,28 @@ async function readAllSettings() {
     const ptt2Val = await readRegister(hidDevice, Register.AIOC_IOMUX1);
     updatePTTCheckboxes('ptt1', ptt1Val);
     updatePTTCheckboxes('ptt2', ptt2Val);
-    logInfo(`PTT1 Sources: ${hex32(ptt1Val)} | PTT2 Sources: ${hex32(ptt2Val)}`);
+    logDebug(`PTT1 Sources: ${hex32(ptt1Val)} | PTT2 Sources: ${hex32(ptt2Val)}`);
 
     // Audio RX (0x72) & TX (0x78)
     const audioRx = await readRegister(hidDevice, Register.AUDIO_RX);
     const audioTx = await readRegister(hidDevice, Register.AUDIO_TX);
     document.querySelector('#audio-rx-gain').value = audioRx & 0x07; // gain index (0-4)
     document.querySelector('#audio-tx-boost').checked = (audioTx & 0x0100) !== 0;
-    logInfo(`RX Gain: ${audioRx & 0x07} | TX Boost: ${(audioTx & 0x0100) !== 0 ? 'ON' : 'OFF'}`);
+    logDebug(`RX Gain: ${audioRx & 0x07} | TX Boost: ${(audioTx & 0x0100) !== 0 ? 'ON' : 'OFF'}`);
 
     // Squelch (VCOS) Level (0x92) & Timeout (0x94)
     const vcosLvl = await readRegister(hidDevice, Register.VCOS_LVLCTRL);
     const vcosTim = await readRegister(hidDevice, Register.VCOS_TIMCTRL);
     document.querySelector('#vcos-level').value = vcosLvl;
     document.querySelector('#vcos-timeout').value = vcosTim;
-    logInfo(`VCOS Level: ${vcosLvl} | VCOS Timeout: ${vcosTim} ms`);
+    logDebug(`VCOS Level: ${vcosLvl} | VCOS Timeout: ${vcosTim} ms`);
 
     // VPTT Level (0x82) & Timeout (0x84)
     const vpttLvl = await readRegister(hidDevice, Register.VPTT_LVLCTRL);
     const vpttTim = await readRegister(hidDevice, Register.VPTT_TIMCTRL);
     document.querySelector('#vptt-level').value = vpttLvl;
     document.querySelector('#vptt-timeout').value = vpttTim;
-    logInfo(`VPTT Level: ${vpttLvl} | VPTT Timeout: ${vpttTim} ms`);
+    logDebug(`VPTT Level: ${vpttLvl} | VPTT Timeout: ${vpttTim} ms`);
 
     // Foxhunt Configuration (0xA0)
     const foxCtrl = await readRegister(hidDevice, Register.FOXHUNT_CTRL);
@@ -847,7 +866,7 @@ async function readAllSettings() {
     document.querySelector('#fox-volume').value = volume;
     document.querySelector('#fox-wpm').value = wpm;
     document.querySelector('#fox-interval').value = interval;
-    logInfo(`Foxhunt Config: Vol=${volume}, Speed=${wpm} WPM, Interval=${interval}s`);
+    logDebug(`Foxhunt Config: Vol=${volume}, Speed=${wpm} WPM, Interval=${interval}s`);
 
     // Foxhunt Morse Message (0xA2 - 0xA5)
     const msgWord0 = await readRegister(hidDevice, Register.FOXHUNT_MSG0);
@@ -868,7 +887,7 @@ async function readAllSettings() {
     if (endIdx === -1) endIdx = 16;
     const msgText = textDecoder.decode(msgBytes.slice(0, endIdx));
     document.querySelector('#fox-message').value = msgText;
-    logInfo(`Foxhunt Message: "${msgText}"`);
+    logDebug(`Foxhunt Message: "${msgText}"`);
 
     // USB ID Override (0x08)
     const usbidVal = await readRegister(hidDevice, Register.USBID);
@@ -876,19 +895,21 @@ async function readAllSettings() {
     const pid = (usbidVal >> 16) & 0xffff;
     document.querySelector('#usb-vid').value = hex16(vid);
     document.querySelector('#usb-pid').value = hex16(pid);
-    logInfo(`USB VID/PID: ${hex16(vid)}:${hex16(pid)}`);
+    logDebug(`USB VID/PID: ${hex16(vid)}:${hex16(pid)}`);
 
     // Save initial values
     originalDeviceVid = vid;
     originalDevicePid = pid;
 
-    logSuccess('Registers loaded successfully.');
+    logDebug('Registers loaded successfully.');
     appliedSettings = collectUISettings();
-    matchStatus = { state: null, msg: '' };
+    matchStatus = showLoadedBanner
+      ? { state: 'success', msg: '<strong>Settings reloaded</strong> from AIOC.' }
+      : { state: null, msg: '' };
     updateSettingsStatus();
     trackPostHog('read_settings_success');
   } catch (err) {
-    logError(`Failed reading registers: ${err.message}`);
+    showSettingsStatus('error', `Failed reading registers: ${err.message}`);
     trackException(err, { module: 'hid', action: 'read_settings' });
   }
 }
@@ -1020,7 +1041,7 @@ function collectPTTValue(prefix) {
 
 async function writeAllSettings(store = false) {
   if (!hidDevice) {
-    logError('Device not connected.');
+    showSettingsStatus('error', 'Device not connected.');
     return;
   }
 
@@ -1029,7 +1050,10 @@ async function writeAllSettings(store = false) {
   const pidStr = document.querySelector('#usb-pid').value.trim();
   const hex4Regex = /^(0x)?[0-9a-f]{4}$/i;
   if (!hex4Regex.test(vidStr) || !hex4Regex.test(pidStr)) {
-    logError('USB VID and PID must each be a 4-digit hex value (e.g. 0x1209 and 0x7388).', 'hid');
+    showSettingsStatus(
+      'error',
+      'USB VID and PID must each be a 4-digit hex value (e.g. 0x1209 and 0x7388).'
+    );
     return;
   }
   const vid = parseInt(
@@ -1055,7 +1079,7 @@ async function writeAllSettings(store = false) {
           `Are you sure you want to proceed with this change?`
       );
       if (!confirmed) {
-        logWarning('USB ID override change cancelled by user. Settings not applied.');
+        showSettingsStatus('warning', 'USB ID override change cancelled. Settings not applied.');
         return;
       }
     }
@@ -1064,7 +1088,7 @@ async function writeAllSettings(store = false) {
   trackPostHog('write_settings_attempt', { persistent: store });
 
   try {
-    logInfo('Writing settings to registers...');
+    logDebug('Writing settings to registers...');
 
     // PTT settings
     const ptt1Val = collectPTTValue('ptt1');
@@ -1135,12 +1159,12 @@ async function writeAllSettings(store = false) {
       await writeRegister(hidDevice, Register.USBID, usbidVal);
     }
 
-    logSuccess('Settings written to device RAM successfully.');
+    logDebug('Settings written to device RAM successfully.');
 
     if (store) {
-      logInfo('Saving settings to persistent Flash memory...');
+      logDebug('Saving settings to persistent Flash memory...');
       await sendHIDFeature(hidDevice, Command.STORE, 0, 0);
-      logSuccess('Settings permanently saved.');
+      logDebug('Settings permanently saved.');
 
       appliedSettings = collectUISettings();
       matchStatus = {
@@ -1160,7 +1184,7 @@ async function writeAllSettings(store = false) {
       trackPostHog('write_settings_success', { persistent: false, ...appliedSettings });
     }
   } catch (err) {
-    logError(`Failed writing settings: ${err.message}`);
+    showSettingsStatus('error', `Failed writing settings: ${err.message}`);
     trackException(err, { module: 'hid', action: 'write_settings', persistent: store });
   }
 }
@@ -1168,10 +1192,10 @@ async function writeAllSettings(store = false) {
 async function loadDefaults() {
   if (!hidDevice) return;
   try {
-    logInfo('Resetting AIOC registers to factory defaults...');
+    logDebug('Resetting AIOC registers to factory defaults...');
     trackPostHog('load_defaults_attempt');
     await sendHIDFeature(hidDevice, Command.DEFAULTS, 0, 0);
-    logSuccess('Factory defaults loaded. Reading registers...');
+    logDebug('Factory defaults loaded. Reading registers...');
     await readAllSettings();
     matchStatus = {
       state: 'info',
@@ -1180,7 +1204,7 @@ async function loadDefaults() {
     updateSettingsStatus();
     trackPostHog('load_defaults_success');
   } catch (err) {
-    logError(`Failed to load defaults: ${err.message}`);
+    showSettingsStatus('error', `Failed to load defaults: ${err.message}`);
     trackException(err, { module: 'hid', action: 'load_defaults' });
   }
 }
@@ -1188,14 +1212,14 @@ async function loadDefaults() {
 async function rebootDevice() {
   if (!hidDevice) return;
   try {
-    logInfo('Rebooting device...');
+    logDebug('Rebooting device...');
     trackPostHog('reboot_device_attempt');
     await sendHIDFeature(hidDevice, Command.REBOOT, 0, 0);
     logSuccess('Reboot command sent.');
     disconnectHID();
     trackPostHog('reboot_device_success');
   } catch (err) {
-    logError(`Failed to reboot: ${err.message}`);
+    showSettingsStatus('error', `Failed to reboot: ${err.message}`);
     trackException(err, { module: 'hid', action: 'reboot' });
   }
 }
@@ -2068,6 +2092,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   // 3. WebHID configuration buttons
   document.querySelector('#btn-connect-hid').addEventListener('click', () => {
     if (hidDevice) {
+      if (appliedSettings && !areSettingsEqual(collectUISettings(), appliedSettings)) {
+        const confirmed = confirm(
+          'You have unsaved changes that have not been sent to the AIOC. Disconnect anyway?'
+        );
+        if (!confirmed) return;
+      }
       disconnectHID();
       hideAlert('hid');
     } else {
@@ -2075,7 +2105,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   });
 
-  document.querySelector('#btn-read-settings').addEventListener('click', readAllSettings);
+  document
+    .querySelector('#btn-read-settings')
+    .addEventListener('click', () => readAllSettings(true));
   document
     .querySelector('#btn-write-settings')
     .addEventListener('click', () => writeAllSettings(false));
@@ -2102,11 +2134,11 @@ document.addEventListener('DOMContentLoaded', async () => {
           btn.classList.add('btn-primary');
         }, 2000);
 
-        logSuccess('Shareable configuration link copied to clipboard.');
+        showSettingsStatus('success', 'Shareable configuration link copied to clipboard.');
         trackPostHog('copy_shareable_link');
       })
       .catch((err) => {
-        logError(`Failed to copy link: ${err.message}`);
+        showSettingsStatus('error', `Failed to copy link: ${err.message}`);
         trackException(err, { module: 'hid', action: 'copy_shareable_link' });
       });
   });

@@ -86,24 +86,20 @@ canonical: https://flash.na6d.com/
             >
           </h2>
 
-          <!-- Status Alert Box -->
-          <div id="hid-alert" class="alert-box" role="alert" aria-live="assertive" hidden></div>
-
-          <!-- Unsaved changes & status tracking banner -->
-          <div
-            id="settings-status-banner"
-            class="alert-box"
-            role="status"
-            aria-live="polite"
-            hidden
-          ></div>
-
           <div class="form-section">
             <div class="form-row">
               <div class="form-group">
                 <button id="btn-connect-hid" class="btn btn-primary">Connect AIOC Settings</button>
               </div>
             </div>
+            <!-- Compact unsaved/temporary warning near Disconnect -->
+            <div
+              id="settings-unsaved-top"
+              class="alert-box alert-box--compact"
+              role="status"
+              aria-live="polite"
+              hidden
+            ></div>
           </div>
           <!-- Device Presets -->
           <div class="form-section presets-section">
@@ -598,6 +594,24 @@ canonical: https://flash.na6d.com/
               </p>
             </div>
           </details>
+
+          <!-- Status Alert Box (above Save actions) -->
+          <div
+            id="hid-alert"
+            class="alert-box details-spaced-top"
+            role="alert"
+            aria-live="assertive"
+            hidden
+          ></div>
+
+          <!-- Unsaved changes & status tracking banner (above Save actions) -->
+          <div
+            id="settings-status-banner"
+            class="alert-box details-spaced-top"
+            role="status"
+            aria-live="polite"
+            hidden
+          ></div>
 
           <!-- Registers action buttons -->
           <div class="actions-grid">

@@ -871,6 +871,14 @@ progress::-moz-progress-bar {
   font-weight: 700;
 }
 
+.alert-box--compact {
+  display: block;
+  padding: 0.65rem 1rem;
+  margin-top: 0.75rem;
+  margin-bottom: 0;
+  font-size: 0.9rem;
+}
+
 /* Collapsible Advanced Settings details/summary */
 details {
   background: rgb(255 248 231 / 35%);
