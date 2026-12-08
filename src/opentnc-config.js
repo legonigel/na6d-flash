@@ -8,6 +8,7 @@
   let loadedState = null;
   let loadedStats = [];
   let g3ruhSupported = true;
+  let il2pSupported = true;
   let kissUsesNowSyntax = false; // true for V8+ "KISS (off|on|now)", false for legacy "KISS (on|off|auto)"
   let ramOnlyApplied = false;
   let isBusy = false;
@@ -143,6 +144,9 @@
     { key: 'check', id: 'cfg-check', cmd: 'CHeck', type: 'int', min: 0, max: 250 },
     { key: 'fx25encoding', id: 'cfg-fx25encoding', cmd: 'FX25Encoding', type: 'select' },
     { key: 'fx25connection', id: 'cfg-fx25connection', cmd: 'FX25Connection', type: 'select' },
+    { key: 'il2p', id: 'cfg-il2p', cmd: 'IL2P', type: 'select', il2p: true },
+    { key: 'il2pcrc', id: 'cfg-il2pcrc', cmd: 'IL2PCrc', type: 'bool', il2p: true },
+    { key: 'il2pkiss', id: 'cfg-il2pkiss', cmd: 'IL2PKiss', type: 'bool', il2p: true },
 
     { key: 'mode', id: 'cfg-mode', cmd: 'MODE', type: 'select' },
     { key: 'ekiss', id: 'cfg-ekiss', cmd: 'EKiss', type: 'select' },
@@ -449,6 +453,9 @@
     const bridgeHost = document.getElementById('cfg-bridge-host');
     if (bridgeCall) bridgeCall.disabled = isBusy || !client.isConnected || bridgeMode === 'Off';
     if (bridgeHost) bridgeHost.disabled = isBusy || !client.isConnected || bridgeMode === 'Off';
+
+    const il2pRow = document.getElementById('cfg-il2p-row');
+    if (il2pRow) il2pRow.hidden = !il2pSupported;
   }
 
   function updateSaveButtonLabel() {
@@ -556,6 +563,7 @@
     }
 
     g3ruhSupported = parsed.state.baud !== undefined;
+    il2pSupported = parsed.state.il2p !== undefined;
     loadedState = parsed.state;
     loadedStats = parsed.stats;
     ramOnlyApplied = false;
@@ -654,6 +662,7 @@
 
     for (const field of orderedSimple) {
       if (field.g3ruh && !g3ruhSupported) continue;
+      if (field.il2p && !il2pSupported) continue;
       if (!changed.has(field.key)) continue;
       const val = current[field.key];
       const arg = field.type === 'bool' ? (val ? 'on' : 'off') : String(val);

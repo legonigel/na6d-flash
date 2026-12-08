@@ -688,10 +688,10 @@ canonical: https://flash.na6d.com/opentnc
             </div>
           </details>
 
-          <!-- AX.25, FX.25 & Compression -->
+          <!-- AX.25, FX.25, IL2P & Compression -->
           <details class="details-spaced-top">
             <summary class="form-section-title details-summary-flush">
-              AX.25, FX.25 &amp; Compression
+              AX.25, FX.25, IL2P &amp; Compression
             </summary>
             <div class="details-content">
               <div class="form-row">
@@ -755,6 +755,28 @@ canonical: https://flash.na6d.com/opentnc
                     <option value="OPportunistic">Opportunistic</option>
                     <option value="ON">On</option>
                   </select>
+                </div>
+              </div>
+              <div class="form-row" id="cfg-il2p-row">
+                <div class="form-group">
+                  <label for="cfg-il2p">IL2P Mode</label>
+                  <select id="cfg-il2p" disabled>
+                    <option value="OFf">Off</option>
+                    <option value="Responsive">Responsive</option>
+                    <option value="ON">On</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="checkbox-item" for="cfg-il2pcrc">
+                    <input type="checkbox" id="cfg-il2pcrc" disabled />
+                    IL2P CRC (IL2PCrc)
+                  </label>
+                </div>
+                <div class="form-group">
+                  <label class="checkbox-item" for="cfg-il2pkiss">
+                    <input type="checkbox" id="cfg-il2pkiss" disabled />
+                    IL2P KISS (IL2PKiss)
+                  </label>
                 </div>
               </div>
               <div class="form-row">
