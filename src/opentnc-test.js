@@ -332,13 +332,15 @@
       await client.writeText('calibrate\r');
       await client.monitor.waitFor('Enter: control-C to exit', 1500);
 
+      // Send the tone byte first so CALibrate enters sending=true; console.c only
+      // applies '0'/'1' modulator switches (via restart_needed) while sending is active.
+      await client.writeText(getCalibrateToneByte());
+
       const modVal = els.selectCalMod?.value || '';
       if (modVal === '0' || modVal === '1') {
-        await client.writeText(modVal);
         await new Promise((r) => setTimeout(r, 40));
+        await client.writeText(modVal);
       }
-
-      await client.writeText(getCalibrateToneByte());
       trackPostHog('opentnc_test_calibrate_start', { tone: els.selectCalTone?.value });
     } catch (err) {
       pttModeActive = false;
