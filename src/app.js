@@ -108,7 +108,7 @@ let appliedSettings = null;
 let matchStatus = { state: null, msg: '' };
 let currentFlashPhase = '';
 let progressHideTimeout = null;
-let defaultFirmwareFile = 'firmware/aioc-v1.4.1.bin';
+let defaultFirmwareFile = '';
 
 const CUSTOM_RELEASE_NOTES = {
   version: 'Custom Firmware',
@@ -1986,29 +1986,19 @@ async function leaveDFUMode() {
    Main Event Listeners & Bootstrapping
    ========================================================================== */
 
-async function loadAiocManifest() {
+function loadAiocManifest() {
   const firmwareSelect = document.querySelector('#firmware-select');
-  if (!firmwareSelect) return;
+  const manifestEl = document.getElementById('aioc-manifest');
+  if (!firmwareSelect || !manifestEl) return;
 
   try {
-    const response = await fetch('firmware/manifest.json', { cache: 'no-cache' });
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
-    }
-    const manifest = await response.json();
-    const entries = Array.isArray(manifest?.aioc) ? manifest.aioc : [];
-    if (entries.length === 0) return;
+    const entries = JSON.parse(manifestEl.textContent || '[]');
+    if (!Array.isArray(entries) || entries.length === 0) return;
 
-    firmwareSelect.innerHTML = '';
     const nextNotes = { custom: CUSTOM_RELEASE_NOTES };
     let recommendedFile = entries[0].file;
 
     for (const entry of entries) {
-      const opt = document.createElement('option');
-      opt.value = entry.file;
-      opt.textContent = `AIOC Firmware ${entry.tag}${entry.recommended ? ' (Recommended)' : ''}`;
-      firmwareSelect.appendChild(opt);
-
       if (entry.recommended) {
         recommendedFile = entry.file;
       }
@@ -2021,16 +2011,11 @@ async function loadAiocManifest() {
       };
     }
 
-    const customOpt = document.createElement('option');
-    customOpt.value = 'custom';
-    customOpt.textContent = 'Choose Local File...';
-    firmwareSelect.appendChild(customOpt);
-
     defaultFirmwareFile = recommendedFile;
     firmwareSelect.value = recommendedFile;
     firmwareReleaseNotesMap = nextNotes;
   } catch (err) {
-    console.warn('Failed to load firmware/manifest.json, using static HTML options:', err);
+    console.warn('Failed to parse embedded AIOC manifest:', err);
   }
 }
 
@@ -2209,7 +2194,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   handleHashRouting();
 
   // Load firmware manifest before applying URL parameters
-  await loadAiocManifest();
+  loadAiocManifest();
 
   // Initialize offline defaults & enable offline editing controls
   applyUISettings(AIOC_FACTORY_DEFAULTS);

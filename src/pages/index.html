@@ -791,29 +791,12 @@ canonical: https://flash.na6d.com/
             <div class="form-group firmware-select-group">
               <label for="firmware-select" class="sr-only">Select Firmware Version</label>
               <select id="firmware-select" disabled>
-                <option value="firmware/aioc-v1.4.1.bin">AIOC Firmware v1.4.1 (Recommended)</option>
-                <option value="firmware/aioc-v1.4.0.bin">AIOC Firmware v1.4.0</option>
-                <option value="firmware/aioc-v1.3.0.bin">AIOC Firmware v1.3.0</option>
-                <option value="firmware/aioc-v1.2.0.bin">AIOC Firmware v1.2.0</option>
-                <option value="custom">Choose Local File...</option>
+                {{aioc_firmware_options}}
               </select>
             </div>
 
             <!-- Dynamic Release Notes Box -->
-            <div id="firmware-release-notes" class="release-notes-box">
-              <div class="release-notes-header">
-                <span class="release-notes-version">v1.4.1</span>
-                <span class="release-notes-date">September 27, 2025</span>
-              </div>
-              <ul class="release-notes-list">
-                <li>Fixes incorrect status LED blinking speed.</li>
-                <li>
-                  Reduces LED interrupt priority to prevent CPU starvation and interference with
-                  core functionality.
-                </li>
-                <li>Recommended version for all hardware revisions.</li>
-              </ul>
-            </div>
+            <div id="firmware-release-notes" class="release-notes-box">{{aioc_release_notes}}</div>
 
             <div class="upload-zone disabled" id="drop-zone" hidden>
               <span class="upload-icon" aria-hidden="true">⤓</span>
@@ -1284,5 +1267,6 @@ canonical: https://flash.na6d.com/
         </div>
       </div>
     </main>
+    {{aioc_manifest_json}}
   </div>
 </template>

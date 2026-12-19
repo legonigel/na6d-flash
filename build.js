@@ -50,7 +50,100 @@ async function runBuild() {
     console.warn('Could not get git commit hash, defaulting to "dev":', e.message);
   }
 
-  // 3. Assemble HTML pages from layouts and templates
+  // 3. Load firmware manifest for build-time injection
+  let firmwareManifest = { aioc: [], opentnc: [] };
+  const manifestPath = path.join('src', 'firmware', 'manifest.json');
+  if (fs.existsSync(manifestPath)) {
+    try {
+      firmwareManifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    } catch (e) {
+      console.warn('Could not parse src/firmware/manifest.json:', e.message);
+    }
+  }
+
+  const escapeHtml = (str) =>
+    String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+
+  const escapeJsonForScript = (data) => JSON.stringify(data).replace(/</g, '\\u003c');
+
+  // Build AIOC HTML snippets
+  const aiocEntries = Array.isArray(firmwareManifest.aioc) ? firmwareManifest.aioc : [];
+  const aiocRecommended = aiocEntries.find((e) => e.recommended) || aiocEntries[0] || null;
+  const aiocOptionsHtml = [
+    ...aiocEntries.map((entry) => {
+      const recSuffix = entry.recommended ? ' (Recommended)' : '';
+      const selectedAttr = entry.recommended ? ' selected' : '';
+      return `<option value="${escapeHtml(entry.file)}"${selectedAttr}>AIOC Firmware ${escapeHtml(entry.tag)}${recSuffix}</option>`;
+    }),
+    '<option value="custom">Choose Local File...</option>',
+  ].join('\n                ');
+
+  let aiocReleaseNotesHtml = '';
+  if (aiocRecommended) {
+    const highlights = Array.isArray(aiocRecommended.highlights)
+      ? [...aiocRecommended.highlights]
+      : [];
+    if (highlights.length === 0 && aiocRecommended.releaseUrl) {
+      highlights.push(
+        `See full changelog on <a href="${escapeHtml(aiocRecommended.releaseUrl)}" target="_blank" rel="noopener noreferrer">GitHub</a>.`
+      );
+    }
+    const highlightsHtml = highlights.map((h) => `<li>${h}</li>`).join('\n                ');
+    aiocReleaseNotesHtml = `<div class="release-notes-header">
+                <span class="release-notes-version">${escapeHtml(aiocRecommended.tag)}</span>
+                <span class="release-notes-date">${escapeHtml(aiocRecommended.date || '')}</span>
+              </div>
+              <ul class="release-notes-list">
+                ${highlightsHtml}
+              </ul>`;
+  }
+  const aiocManifestScript = `<script id="aioc-manifest" type="application/json">${escapeJsonForScript(aiocEntries)}</script>`;
+
+  // Build OpenTNC HTML snippets
+  const opentncEntries = Array.isArray(firmwareManifest.opentnc) ? firmwareManifest.opentnc : [];
+  const opentncRecommended = opentncEntries.find((e) => e.recommended) || opentncEntries[0] || null;
+  const opentncOptionsHtml = [
+    ...opentncEntries.map((entry) => {
+      const dateSuffix = entry.isoDate ? ` (${entry.isoDate})` : '';
+      const recSuffix = entry.recommended ? ' — Recommended' : '';
+      const selectedAttr = entry.recommended ? ' selected' : '';
+      return `<option value="${escapeHtml(entry.version)}"${selectedAttr}>OpenTNC ${escapeHtml(entry.tag)}${escapeHtml(dateSuffix)}${recSuffix}</option>`;
+    }),
+    '<option value="custom">Choose Local File...</option>',
+  ].join('\n                ');
+
+  let opentncReleaseNotesHtml = '';
+  if (opentncRecommended) {
+    const defaultBoardFile = (opentncRecommended.boards && opentncRecommended.boards.na6d) || '';
+    const defaultFileName = defaultBoardFile ? path.basename(defaultBoardFile) : '—';
+    const releaseUrl = opentncRecommended.releaseUrl || 'https://gitlab.com/davidplatt/opentnc';
+    opentncReleaseNotesHtml = `<div class="release-notes-header">
+                <span class="release-notes-version">${escapeHtml(opentncRecommended.tag)}</span>
+                <span class="release-notes-date">${escapeHtml(opentncRecommended.date || '')}</span>
+              </div>
+              <ul class="release-notes-list">
+                <li>
+                  Target build:
+                  <strong id="selected-build-label">${escapeHtml(defaultFileName)}</strong>
+                </li>
+                <li>
+                  See full changelog and source code on
+                  <a
+                    href="${escapeHtml(releaseUrl)}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    >GitLab</a
+                  >.
+                </li>
+              </ul>`;
+  }
+  const opentncManifestScript = `<script id="opentnc-manifest" type="application/json">${escapeJsonForScript(opentncEntries)}</script>`;
+
+  // 4. Assemble HTML pages from layouts and templates
   const layoutPath = path.join('src', 'templates', 'layout.html');
   const pagesDir = path.join('src', 'pages');
 
@@ -109,8 +202,14 @@ async function runBuild() {
         file === 'opentnc.html' ? ' aria-current="page"' : ''
       );
 
-      // Replace version commit hash
+      // Replace version commit hash and firmware manifest placeholders
       pageHtml = pageHtml.replace(/%%COMMIT_HASH%%/g, () => commitHash);
+      pageHtml = pageHtml.replace(/\{\{aioc_firmware_options\}\}/g, () => aiocOptionsHtml);
+      pageHtml = pageHtml.replace(/\{\{aioc_release_notes\}\}/g, () => aiocReleaseNotesHtml);
+      pageHtml = pageHtml.replace(/\{\{aioc_manifest_json\}\}/g, () => aiocManifestScript);
+      pageHtml = pageHtml.replace(/\{\{opentnc_firmware_options\}\}/g, () => opentncOptionsHtml);
+      pageHtml = pageHtml.replace(/\{\{opentnc_release_notes\}\}/g, () => opentncReleaseNotesHtml);
+      pageHtml = pageHtml.replace(/\{\{opentnc_manifest_json\}\}/g, () => opentncManifestScript);
 
       // Minify HTML if in production mode
       if (!isDev) {

@@ -294,32 +294,13 @@ canonical: https://flash.na6d.com/opentnc
             <div class="form-group firmware-select-group">
               <label for="opentnc-firmware-select" class="sr-only">Select Firmware Version</label>
               <select id="opentnc-firmware-select">
-                <option value="v8.2.1">OpenTNC V8.2.1 (2026-11-19) — Recommended</option>
-                <option value="custom">Choose Local File...</option>
+                {{opentnc_firmware_options}}
               </select>
             </div>
 
             <!-- Release Notes -->
             <div id="opentnc-release-notes" class="release-notes-box">
-              <div class="release-notes-header">
-                <span class="release-notes-version">V8.2.1</span>
-                <span class="release-notes-date">November 19, 2026</span>
-              </div>
-              <ul class="release-notes-list">
-                <li>
-                  Target build:
-                  <strong id="selected-build-label">OpenTNC-Pico-V8.2.1-20261119.uf2</strong>
-                </li>
-                <li>
-                  See full changelog and source code on
-                  <a
-                    href="https://gitlab.com/davidplatt/opentnc"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    >GitLab</a
-                  >.
-                </li>
-              </ul>
+              {{opentnc_release_notes}}
             </div>
 
             <!-- Local Upload Zone -->
@@ -2569,5 +2550,6 @@ canonical: https://flash.na6d.com/opentnc
         </div>
       </div>
     </main>
+    {{opentnc_manifest_json}}
   </div>
 </template>

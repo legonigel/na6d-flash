@@ -23,63 +23,49 @@ const BOARDS = {
     name: 'NA6D OpenTNC',
     chip: 'RP2040',
     mode: 'uf2',
-    files: {
-      'v8.2.1': 'firmware/opentnc/OpenTNC-Pico-V8.2.1-20261119.uf2',
-    },
+    files: {},
   },
   pico: {
     id: 'pico',
     name: 'Raspberry Pi Pico',
     chip: 'RP2040',
     mode: 'uf2',
-    files: {
-      'v8.2.1': 'firmware/opentnc/OpenTNC-Pico-V8.2.1-20261119.uf2',
-    },
+    files: {},
   },
   'pico-w': {
     id: 'pico-w',
     name: 'Raspberry Pi Pico W',
     chip: 'RP2040',
     mode: 'uf2',
-    files: {
-      'v8.2.1': 'firmware/opentnc/OpenTNC-Pico-w-V8.2.1-20261119.uf2',
-    },
+    files: {},
   },
   pico2: {
     id: 'pico2',
     name: 'Raspberry Pi Pico 2',
     chip: 'RP2350',
     mode: 'uf2',
-    files: {
-      'v8.2.1': 'firmware/opentnc/OpenTNC-Pico2-V8.2.1-20261119.uf2',
-    },
+    files: {},
   },
   'pico2-w': {
     id: 'pico2-w',
     name: 'Raspberry Pi Pico 2 W',
     chip: 'RP2350',
     mode: 'uf2',
-    files: {
-      'v8.2.1': 'firmware/opentnc/OpenTNC-Pico2-w-V8.2.1-20261119.uf2',
-    },
+    files: {},
   },
   kf7psm: {
     id: 'kf7psm',
     name: 'KF7PSM OpenTNC',
     chip: 'RP2040',
     mode: 'uf2',
-    files: {
-      'v8.2.1': 'firmware/opentnc/OpenTNC-KF7PSM-V8.2.1-20261119.uf2',
-    },
+    files: {},
   },
   blackpill: {
     id: 'blackpill',
     name: 'BlackPill (STM32)',
     chip: 'STM32',
     mode: 'dfu',
-    files: {
-      'v8.2.1': 'firmware/opentnc/OpenTNC-BlackPill-V8.2.1-20261119.dfu',
-    },
+    files: {},
   },
 };
 
@@ -1019,36 +1005,24 @@ async function handleCustomFile(file) {
   updateBoardUI();
 }
 
-async function loadOpenTncManifest() {
+function loadOpenTncManifest() {
   const fwSelect = document.getElementById('opentnc-firmware-select');
-  if (!fwSelect) return;
+  const manifestEl = document.getElementById('opentnc-manifest');
+  if (!fwSelect || !manifestEl) return;
 
   try {
-    const response = await fetch('firmware/manifest.json', { cache: 'no-cache' });
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
-    }
-    const manifest = await response.json();
-    const entries = Array.isArray(manifest?.opentnc) ? manifest.opentnc : [];
-    if (entries.length === 0) return;
+    const entries = JSON.parse(manifestEl.textContent || '[]');
+    if (!Array.isArray(entries) || entries.length === 0) return;
 
     // Reset board file maps before populating from manifest
     Object.values(BOARDS).forEach((board) => {
       board.files = {};
     });
 
-    fwSelect.innerHTML = '';
     const nextReleases = {};
     let recommendedVersion = entries[0].version;
 
     for (const entry of entries) {
-      const opt = document.createElement('option');
-      opt.value = entry.version;
-      const dateSuffix = entry.isoDate ? ` (${entry.isoDate})` : '';
-      const recSuffix = entry.recommended ? ' — Recommended' : '';
-      opt.textContent = `OpenTNC ${entry.tag}${dateSuffix}${recSuffix}`;
-      fwSelect.appendChild(opt);
-
       if (entry.recommended) {
         recommendedVersion = entry.version;
       }
@@ -1064,16 +1038,11 @@ async function loadOpenTncManifest() {
       }
     }
 
-    const customOpt = document.createElement('option');
-    customOpt.value = 'custom';
-    customOpt.textContent = 'Choose Local File...';
-    fwSelect.appendChild(customOpt);
-
     openTncReleases = nextReleases;
     fwSelect.value = recommendedVersion;
     fwSelect.dataset.defaultVersion = recommendedVersion;
   } catch (err) {
-    console.warn('Failed to load firmware/manifest.json, using static HTML options:', err);
+    console.warn('Failed to parse embedded OpenTNC manifest:', err);
   }
 }
 
@@ -1275,7 +1244,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }
 
-  await loadOpenTncManifest();
+  loadOpenTncManifest();
   applyFlashUrlParameters();
   updateBoardUI();
 });
