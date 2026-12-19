@@ -155,8 +155,13 @@
 
     if (els.btnConsoleCtrlC) els.btnConsoleCtrlC.disabled = !connected;
     if (els.btnConsoleHelp) els.btnConsoleHelp.disabled = !connected || txRunning;
-    if (els.inputSerialCmd) els.inputSerialCmd.disabled = !connected;
-    if (els.btnSendSerialCmd) els.btnSendSerialCmd.disabled = !connected;
+    if (els.inputSerialCmd) {
+      els.inputSerialCmd.disabled = !connected || txRunning;
+      els.inputSerialCmd.placeholder = txRunning
+        ? 'Stop active TX test to send commands...'
+        : 'Type OpenTNC command (e.g. display, help, mycall)...';
+    }
+    if (els.btnSendSerialCmd) els.btnSendSerialCmd.disabled = !connected || txRunning;
 
     updateTxIndicator(txRunning);
     updateLampTestUi();
@@ -547,7 +552,15 @@
   }
 
   async function sendSerialConsoleCommand() {
-    if (!client.isConnected || !els.inputSerialCmd) return;
+    if (
+      !client.isConnected ||
+      !els.inputSerialCmd ||
+      pttModeActive ||
+      testPacketsActive ||
+      testWaveformActive
+    ) {
+      return;
+    }
     const text = els.inputSerialCmd.value;
     let suffix = '';
     if (els.checkSendCr?.checked) suffix += '\r';
@@ -606,6 +619,17 @@
     // Stream incoming serial data to console terminal
     client.onData((chunk) => {
       appendTerminal(chunk);
+      if (
+        !isBusy &&
+        (testPacketsActive || testWaveformActive) &&
+        /(?:^|\n)cmd:\s*$/.test(terminalBuffer)
+      ) {
+        testPacketsActive = false;
+        testWaveformActive = false;
+        priorModeBeforeTest = null;
+        client.setActiveSession('idle');
+        syncUiState();
+      }
     });
 
     // React to shared serial connection changes (e.g. from Configure OpenTNC tab)
