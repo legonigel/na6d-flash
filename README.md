@@ -1,8 +1,38 @@
 # NA6D Flash
 
-NA6D's flasher for the [AIOC](https://github.com/skuep/AIOC)
+Browser-based firmware flasher, configurator, and diagnostic utility for the [AIOC](https://github.com/skuep/AIOC) and [OpenTNC](https://gitlab.com/davidplatt/opentnc), hosted at [flash.na6d.com](https://flash.na6d.com).
 
-This page is served at flash.na6d.com and acts as NA6D's site to help users of the AIOC flash their AIOCs and edit HID settings, similar to DFU util and [aioc-util](https://github.com/hrafnkelle/aioc-util)
+## Features
+
+### AIOC
+
+- **Flash Firmware**: WebUSB DFU firmware writing and backup for STM32-based AIOC hardware.
+- **Configure AIOC**: WebHID settings editor with offline editing, shareable configuration links, and dirty-state confirmations.
+- **Test Utility**: PTT control, audio calibration tones, Morse ID, and serial loopback testing.
+
+### OpenTNC
+
+- **Flash OpenTNC**:
+  - Supports RP2040 / RP2350 boards (UF2 via File System Access API direct drive write or `.uf2` download fallback) and STM32 BlackPill (WebUSB DFU).
+  - **Check Installed Version**: Queries the `VERSION` command over Web Serial (supported on OpenTNC v8.4+) and compares it against the selected release before flashing.
+  - One-click **Reboot OpenTNC into Update Mode (USB Serial)** (`mode expert` + `plugh!`).
+- **Configure OpenTNC**:
+  - Web Serial `cmd:` configurator with automatic KISS/Converse/Transparent mode escape.
+  - Quick Presets, offline editing, shareable configuration links, dirty-state confirmations, temporary RAM apply, and **Save to Flash (Stay in `cmd:`)**.
+  - Displays detected firmware version (`VERSION` on v8.4+), callsign, startup KISS mode, and hardware capabilities.
+- **Test & Console**:
+  - TX Audio & PTT calibration (1200 / 2200 Hz tones, test packets, G3RUH waveform).
+  - LED lamp test, RX monitor, packet/FX.25 statistics, and an interactive `cmd:` serial console.
+
+## Development
+
+```bash
+npm install
+npm run dev      # Local Wrangler dev server
+npm run build    # Build and minify assets into dist/
+npm run lint     # Run ESLint, Stylelint, and HTMLHint
+npm run format:check
+```
 
 ## Open Source Attributions and Licenses
 
