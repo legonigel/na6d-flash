@@ -2321,9 +2321,13 @@ SUBSYSTEM=="usb", ATTR{idVendor}=="0483", ATTR{idProduct}=="df11", MODE="0666", 
             >
               1. Setup
             </button>
-            <button type="button" class="cal-step-pill" data-cal-step="2">2. RX Level</button>
-            <button type="button" class="cal-step-pill" data-cal-step="3">3. TX Level</button>
-            <button type="button" class="cal-step-pill" data-cal-step="4">4. Done</button>
+            <button type="button" class="cal-step-pill" data-cal-step="2" disabled>
+              2. RX Level
+            </button>
+            <button type="button" class="cal-step-pill" data-cal-step="3" disabled>
+              3. TX Level
+            </button>
+            <button type="button" class="cal-step-pill" data-cal-step="4" disabled>4. Done</button>
           </nav>
 
           <div
@@ -2404,7 +2408,15 @@ SUBSYSTEM=="usb", ATTR{idVendor}=="0483", ATTR{idProduct}=="df11", MODE="0666", 
               </details>
 
               <div class="cal-nav-row cal-nav-row--end">
-                <button type="button" id="btn-opentnc-cal-step1-next" class="btn btn-accent">
+                <span id="opentnc-cal-step1-connect-hint" class="form-hint cal-intro">
+                  Connect your OpenTNC above to continue.
+                </span>
+                <button
+                  type="button"
+                  id="btn-opentnc-cal-step1-next"
+                  class="btn btn-accent"
+                  disabled
+                >
                   Next: RX Calibration &rarr;
                 </button>
               </div>
@@ -2421,10 +2433,6 @@ SUBSYSTEM=="usb", ATTR{idVendor}=="0483", ATTR{idProduct}=="df11", MODE="0666", 
                 Enter <code>CALibrate</code> in listen-only mode first to verify your radio-to-TNC
                 receive audio isn't clipping the input (&gt;2 Vpp).
               </p>
-
-              <div id="opentnc-cal-step2-disconnected" class="alert-box warning details-form-row">
-                Connect your OpenTNC in <strong>Step 1 (Setup)</strong> to enable RX Monitor mode.
-              </div>
 
               <div id="opentnc-cal-rx-guide" class="cal-guide-box"></div>
 
@@ -2466,10 +2474,6 @@ SUBSYSTEM=="usb", ATTR{idVendor}=="0483", ATTR{idProduct}=="df11", MODE="0666", 
               <h3 class="stepper-title section-subtitle" tabindex="-1">
                 Step 3: Transmit (TX) Audio Calibration
               </h3>
-              <div id="opentnc-cal-step3-disconnected" class="alert-box warning details-form-row">
-                Connect your OpenTNC in <strong>Step 1 (Setup)</strong> to transmit calibration
-                tones.
-              </div>
               <div id="opentnc-cal-tx-ballpark" class="cal-guide-box"></div>
 
               <h4 class="cal-subheading">Choose Your Calibration Method</h4>
@@ -2582,14 +2586,10 @@ SUBSYSTEM=="usb", ATTR{idVendor}=="0483", ATTR{idProduct}=="df11", MODE="0666", 
               <h3 class="stepper-title section-subtitle" tabindex="-1">
                 Step 4: Calibration Complete
               </h3>
-              <div id="opentnc-cal-step4-connected" class="alert-box success" hidden>
+              <div class="alert-box success">
                 <strong>Ready for packet operation:</strong> OpenTNC has exited
                 <code>CALibrate</code> mode and returned to <code>cmd:</code>. Your hardware
                 potentiometer levels are set.
-              </div>
-              <div id="opentnc-cal-step4-disconnected" class="alert-box warning">
-                <strong>Not connected:</strong> Connect your OpenTNC in Step 1 if you haven&rsquo;t
-                calibrated your hardware yet.
               </div>
               <p class="form-hint">
                 Next, head to <strong>Test Interface</strong> to send AX.25 test packets or monitor

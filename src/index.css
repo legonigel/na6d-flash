@@ -2466,6 +2466,11 @@ input.serial-cmd-input {
   color: var(--color-charcoal);
 }
 
+.cal-step-pill:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .cal-subheading {
   margin: 1rem 0 0.5rem;
   font-size: 0.9rem;

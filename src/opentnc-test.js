@@ -221,10 +221,7 @@
       connected ? 'connected' : 'disconnected'
     );
 
-    if (els.calStep2Disconnected) els.calStep2Disconnected.hidden = connected;
-    if (els.calStep3Disconnected) els.calStep3Disconnected.hidden = connected;
-    if (els.calStep4Connected) els.calStep4Connected.hidden = !connected;
-    if (els.calStep4Disconnected) els.calStep4Disconnected.hidden = connected;
+    if (els.calStep1ConnectHint) els.calStep1ConnectHint.hidden = connected;
 
     if (els.btnCalRxToggle) {
       els.btnCalRxToggle.disabled =
@@ -273,9 +270,12 @@
     }
 
     document.querySelectorAll('.cal-step-pill').forEach((pill) => {
-      pill.disabled = isBusy || isTransitioningStep;
+      const stepNum = Number(pill.dataset.calStep);
+      pill.disabled = isBusy || isTransitioningStep || (!connected && stepNum > 1);
     });
-    if (els.btnCalStep1Next) els.btnCalStep1Next.disabled = isBusy || isTransitioningStep;
+    if (els.btnCalStep1Next) {
+      els.btnCalStep1Next.disabled = !connected || isBusy || isTransitioningStep;
+    }
     if (els.btnCalStep2Back) els.btnCalStep2Back.disabled = isBusy || isTransitioningStep;
     if (els.btnCalStep2Next) els.btnCalStep2Next.disabled = isBusy || isTransitioningStep;
     if (els.btnCalStep3Back) els.btnCalStep3Back.disabled = isBusy || isTransitioningStep;
@@ -927,7 +927,10 @@
 
   async function setWizardStep(nextStep, focusHeading = false) {
     if (isTransitioningStep || isBusy) return;
-    const clamped = Math.max(1, Math.min(4, Number(nextStep) || 1));
+    let clamped = Math.max(1, Math.min(4, Number(nextStep) || 1));
+    if (!client.isConnected && clamped > 1) {
+      clamped = 1;
+    }
     isTransitioningStep = true;
     syncUiState();
     try {
@@ -1105,10 +1108,7 @@
     els.indicatorCalTxDot = document.getElementById('indicator-opentnc-cal-tx-dot');
     els.calTxStateLabel = document.getElementById('opentnc-cal-tx-state-label');
     els.calTxCountdown = document.getElementById('opentnc-cal-tx-countdown');
-    els.calStep2Disconnected = document.getElementById('opentnc-cal-step2-disconnected');
-    els.calStep3Disconnected = document.getElementById('opentnc-cal-step3-disconnected');
-    els.calStep4Connected = document.getElementById('opentnc-cal-step4-connected');
-    els.calStep4Disconnected = document.getElementById('opentnc-cal-step4-disconnected');
+    els.calStep1ConnectHint = document.getElementById('opentnc-cal-step1-connect-hint');
     els.btnCalStep1Next = document.getElementById('btn-opentnc-cal-step1-next');
     els.btnCalStep2Back = document.getElementById('btn-opentnc-cal-step2-back');
     els.btnCalStep2Next = document.getElementById('btn-opentnc-cal-step2-next');
@@ -1197,6 +1197,7 @@
     // React to shared serial connection changes (e.g. from Configure OpenTNC tab)
     client.onConnectionChange((connected) => {
       if (!connected) {
+        const wasPastStep1 = wizardStep > 1;
         pttModeActive = false;
         calRxMonitorActive = false;
         calTxWizardActive = false;
@@ -1211,6 +1212,17 @@
         spacebarHeld = false;
         renderStatsBox(null);
         appendTerminal('\n--- Serial Terminal Disconnected ---\n');
+        if (wasPastStep1) {
+          setWizardStep(1, false).then(() => {
+            if (isCalibrateTabActive()) {
+              showAlert(
+                els.calAlert,
+                'warning',
+                'OpenTNC disconnected. Reconnect in Step 1 to continue calibration.'
+              );
+            }
+          });
+        }
       } else {
         clearTerminal();
         if (isTestTabActive() || isCalibrateTabActive()) {
