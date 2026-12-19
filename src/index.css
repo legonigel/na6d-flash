@@ -1842,6 +1842,74 @@ select:focus-visible {
   border-left: 3px solid var(--color-blue);
 }
 
+.os-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.75rem 0 1rem;
+}
+
+.os-tab-btn {
+  padding: 0.45rem 0.9rem;
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border: var(--border-width-thin) solid var(--color-charcoal);
+  cursor: pointer;
+  transition:
+    background var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.os-tab-btn:hover {
+  background: var(--bg-terminal);
+}
+
+.os-tab-btn.active {
+  background: var(--color-charcoal);
+  color: var(--bg-card);
+}
+
+.os-panel {
+  border-top: var(--border-width-thin) solid rgb(42 43 42 / 20%);
+  padding-top: 0.75rem;
+}
+
+.udev-block-wrap {
+  position: relative;
+  margin: 0.65rem 0 0.85rem;
+}
+
+.udev-code {
+  margin: 0;
+  padding: 0.85rem 1rem;
+  padding-right: 4.5rem;
+  background: var(--color-charcoal);
+  color: #f8f8f2;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  overflow-x: auto;
+  border: var(--border-width-thin) solid var(--color-charcoal);
+  white-space: pre;
+}
+
+.udev-copy-btn {
+  position: absolute;
+  top: 0.45rem;
+  right: 0.45rem;
+  padding: 0.25rem 0.6rem;
+  font-size: 0.75rem;
+}
+
+.troubleshoot-inline-btn {
+  margin-top: 0.5rem;
+}
+
 .dfu-progress-status {
   font-size: 0.95rem;
   font-weight: 700;

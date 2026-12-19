@@ -656,8 +656,17 @@ async function rebootOpenTncIntoBootloader() {
     if (err?.name === 'NotFoundError') {
       showAlert(
         'warning',
-        'No serial port selected. Check your USB data cable, or use the BOOT / BOOTSEL button below.'
+        `No serial port selected. ${getOsConnectionHint('serial')} Or use the BOOT / BOOTSEL button below.`
       );
+      setStatusPill('Ready', 'ready');
+    } else if (err?.name === 'SecurityError' || err?.name === 'NetworkError') {
+      openOsTroubleshoot('opentnc-troubleshoot-details');
+      trackException(err, {
+        module: 'opentnc',
+        action: 'serial_bootloader',
+        board: selectedBoardId,
+      });
+      showAlert('error', `${err.message || String(err)} ${getOsConnectionHint('serial')}`);
       setStatusPill('Ready', 'ready');
     } else {
       trackException(err, {
@@ -837,20 +846,15 @@ async function connectBlackpillDfu() {
       ? new dfuse.Device(usbDevice, settings)
       : new dfu.Device(usbDevice, settings);
 
+    const timeoutMsg =
+      detectOS() === 'windows'
+        ? 'Timed out opening BlackPill DFU device. On Windows, install the WinUSB driver for STM32 BOOTLOADER using Zadig (https://zadig.akeo.ie/).'
+        : `Timed out opening BlackPill DFU device. ${getOsConnectionHint('dfu')}`;
+
     const openWithTimeout = (dev) =>
       Promise.race([
         dev.open(),
-        new Promise((_, reject) =>
-          setTimeout(
-            () =>
-              reject(
-                new Error(
-                  'Timed out opening BlackPill DFU device. On Windows, install the WinUSB driver for STM32 BOOTLOADER using Zadig (https://zadig.akeo.ie/).'
-                )
-              ),
-            2500
-          )
-        ),
+        new Promise((_, reject) => setTimeout(() => reject(new Error(timeoutMsg)), 2500)),
       ]);
 
     await openWithTimeout(candidateDevice);
@@ -888,9 +892,16 @@ async function connectBlackpillDfu() {
     if (err?.name === 'NotFoundError') {
       showAlert(
         'warning',
-        'No DFU device selected. Ensure the BlackPill is in Update Mode (BOOT0 + NRST) and check your USB cable.'
+        `No DFU device selected. Ensure the BlackPill is in Update Mode (BOOT0 + NRST). ${getOsConnectionHint('dfu')}`
       );
       return;
+    }
+    if (
+      err?.name === 'SecurityError' ||
+      err?.name === 'NetworkError' ||
+      /Timed out opening BlackPill DFU/i.test(err?.message || '')
+    ) {
+      openOsTroubleshoot('opentnc-troubleshoot-details');
     }
     trackException(err, { module: 'opentnc', action: 'blackpill_connect' });
     showAlert('error', err.message || String(err));
@@ -1047,6 +1058,8 @@ function loadOpenTncManifest() {
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
+  initOsTabs();
+  attachCopyButtons();
   // Tab switching
   const tabButtons = document.querySelectorAll('.tab-nav .tab-btn');
   const tabPanels = document.querySelectorAll('.layout-grid .panel');

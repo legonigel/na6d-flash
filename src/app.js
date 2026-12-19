@@ -537,6 +537,20 @@ function logHtml(type, html, module = null) {
   }
 }
 
+function logConnectionTroubleshoot(type, bodyHtml, detailsId, module) {
+  const os = detectOS();
+  const osLabel = os === 'linux' ? 'Linux' : os === 'macos' ? 'macOS' : 'Windows';
+  const btnId = `${module}-open-troubleshoot-btn`;
+  logHtml(
+    type,
+    `${bodyHtml}<div><button id="${btnId}" type="button" class="btn btn-secondary troubleshoot-inline-btn">View ${osLabel} Setup Guide</button></div>`,
+    module
+  );
+  document.getElementById(btnId)?.addEventListener('click', () => {
+    openOsTroubleshoot(detailsId, os);
+  });
+}
+
 function logInfo(msg, module = null) {
   log('info', msg, module);
 }
@@ -808,11 +822,30 @@ async function connectHID() {
       err.name === 'NotFoundError' &&
       (err.message.includes('No device selected') || err.message.includes('requestDevice'));
     if (isUserCancel) {
-      logWarning(
-        'No device selected. Check your USB data cable and ensure the AIOC is not in Update Mode.'
+      logConnectionTroubleshoot(
+        'warning',
+        `<p><strong>No AIOC HID device selected.</strong> ${getOsConnectionHint('usb')}</p>`,
+        'hid-troubleshoot-details',
+        'hid'
       );
+    } else if (err.name === 'SecurityError') {
+      logConnectionTroubleshoot(
+        'error',
+        `<p><strong>USB/HID permission denied:</strong> ${escapeHtml(err.message)}</p><p>${getOsConnectionHint('usb')}</p>`,
+        'hid-troubleshoot-details',
+        'hid'
+      );
+      trackException(err, { module: 'hid', action: 'connect_hid' });
+    } else if (err.name === 'NetworkError' || /unable to claim/i.test(err.message || '')) {
+      logConnectionTroubleshoot(
+        'error',
+        `<p><strong>Device busy:</strong> Another application (such as CHIRP, Direwolf, or ModemManager on Linux) is using the AIOC.</p>`,
+        'hid-troubleshoot-details',
+        'hid'
+      );
+      trackException(err, { module: 'hid', action: 'connect_hid' });
     } else {
-      logError(`HID connection failed: ${err.message}`);
+      logError(`HID connection failed: ${err.message}`, 'hid');
       trackException(err, { module: 'hid', action: 'connect_hid' });
     }
     if (btn) {
@@ -1479,33 +1512,42 @@ async function connectDFU(isAutoRetry = false, bootloaderOnly = false) {
 
     logInfo('Opening DFU device...', 'dfu');
     try {
-      await withTimeout(
-        selected_device.open(),
-        2500,
-        'Timeout opening USB device. This usually means Windows is missing the WinUSB driver for the DFU interface.'
-      );
+      const openTimeoutMsg =
+        detectOS() === 'windows'
+          ? 'Timeout opening USB device. This usually means Windows is missing the WinUSB driver for the DFU interface.'
+          : 'Timeout opening USB device.';
+      await withTimeout(selected_device.open(), 2500, openTimeoutMsg);
     } catch (error) {
       if (error.message.includes('Timeout opening USB device')) {
-        let warningHtml = '';
-        if (selected_device.device_.vendorId !== STM32_DFU_VID) {
-          warningHtml = `
-            <strong>Windows Driver Issue Detected</strong>
-            <p>Your AIOC is in normal mode, but Windows is blocking access to its update interface (Interface 6).</p>
-            <ul>
-              <li>Open <a href="https://zadig.akeo.ie" target="_blank" rel="noopener">Zadig</a> &gt; <em>Options &gt; List All Devices</em> &gt; select <strong>AIOC DFU Runtime (Interface 6)</strong> &gt; install <strong>WinUSB</strong>.</li>
-              <li>Or enter Update Mode manually using the <strong>BOOT</strong> pins (see guide below).</li>
-            </ul>
-          `;
+        if (detectOS() === 'windows') {
+          let warningHtml = '';
+          if (selected_device.device_.vendorId !== STM32_DFU_VID) {
+            warningHtml = `
+              <strong>Windows Driver Issue Detected</strong>
+              <p>Your AIOC is in normal mode, but Windows is blocking access to its update interface (Interface 6).</p>
+              <ul>
+                <li>Open <a href="https://zadig.akeo.ie" target="_blank" rel="noopener">Zadig</a> &gt; <em>Options &gt; List All Devices</em> &gt; select <strong>AIOC DFU Runtime (Interface 6)</strong> &gt; install <strong>WinUSB</strong>.</li>
+                <li>Or enter Update Mode manually using the <strong>BOOT</strong> pins (see guide below).</li>
+              </ul>
+            `;
+          } else {
+            warningHtml = `
+              <strong>Windows Driver Issue Detected</strong>
+              <p>Your AIOC is in Update Mode, but Windows is missing the <strong>WinUSB</strong> driver.</p>
+              <ul>
+                <li>Open <a href="https://zadig.akeo.ie" target="_blank" rel="noopener">Zadig</a> &gt; <em>Options &gt; List All Devices</em> &gt; select <strong>STM32 BOOTLOADER</strong> &gt; install <strong>WinUSB</strong>.</li>
+              </ul>
+            `;
+          }
+          logHtml('error', warningHtml, 'dfu');
         } else {
-          warningHtml = `
-            <strong>Windows Driver Issue Detected</strong>
-            <p>Your AIOC is in Update Mode, but Windows is missing the <strong>WinUSB</strong> driver.</p>
-            <ul>
-              <li>Open <a href="https://zadig.akeo.ie" target="_blank" rel="noopener">Zadig</a> &gt; <em>Options &gt; List All Devices</em> &gt; select <strong>STM32 BOOTLOADER</strong> &gt; install <strong>WinUSB</strong>.</li>
-            </ul>
-          `;
+          logConnectionTroubleshoot(
+            'error',
+            `<p><strong>Timed out opening USB DFU device.</strong></p><p>${getOsConnectionHint('dfu')}</p>`,
+            'dfu-troubleshoot-details',
+            'dfu'
+          );
         }
-        logHtml('error', warningHtml, 'dfu');
       } else {
         logError(`DFU Connection failed: ${error.message}`, 'dfu');
       }
@@ -1634,10 +1676,13 @@ async function connectDFU(isAutoRetry = false, bootloaderOnly = false) {
       err.name === 'NotFoundError' &&
       (err.message.includes('No device selected') || err.message.includes('requestDevice'));
     if (isUserCancel) {
-      logWarning(
-        'No device selected. Check your USB data cable or see the connection guide below.'
+      logConnectionTroubleshoot(
+        'warning',
+        `<p><strong>No DFU device selected.</strong> ${getOsConnectionHint('dfu')}</p>`,
+        'dfu-troubleshoot-details',
+        'dfu'
       );
-    } else if (err.name === 'SecurityError') {
+    } else if (err.name === 'SecurityError' && isAutoRetry) {
       if (btn) {
         btn.textContent = 'Connect AIOC for Update';
         btn.disabled = false;
@@ -1655,9 +1700,25 @@ async function connectDFU(isAutoRetry = false, bootloaderOnly = false) {
         .querySelector('#btn-pair-dfu-bootloader')
         ?.addEventListener('click', () => connectDFU(false, true));
       return;
+    } else if (err.name === 'SecurityError') {
+      logConnectionTroubleshoot(
+        'error',
+        `<p><strong>USB permission denied:</strong> ${escapeHtml(err.message)}</p><p>${getOsConnectionHint('dfu')}</p>`,
+        'dfu-troubleshoot-details',
+        'dfu'
+      );
+      trackException(err, { module: 'dfu', action: 'connect_dfu' });
+    } else if (err.name === 'NetworkError' || /unable to claim/i.test(err.message || '')) {
+      logConnectionTroubleshoot(
+        'error',
+        `<p><strong>Device busy:</strong> Another application (such as CHIRP, Direwolf, or ModemManager on Linux) is using the AIOC.</p>`,
+        'dfu-troubleshoot-details',
+        'dfu'
+      );
+      trackException(err, { module: 'dfu', action: 'connect_dfu' });
     } else {
       if (!err.message.includes('Timeout opening USB device')) {
-        logError(`DFU Connection failed: ${err.message}`);
+        logError(`DFU Connection failed: ${err.message}`, 'dfu');
       }
       trackException(err, { module: 'dfu', action: 'connect_dfu' });
     }
@@ -2020,6 +2081,9 @@ function loadAiocManifest() {
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
+  initOsTabs();
+  attachCopyButtons();
+
   // Log and register version/commit info
   const versionMeta = document.querySelector('meta[name="version"]');
   const commitHash = versionMeta ? versionMeta.content : 'unknown';

@@ -276,6 +276,114 @@ canonical: https://flash.na6d.com/opentnc
                 </p>
               </div>
             </div>
+
+            <details id="opentnc-troubleshoot-details" class="troubleshoot-details">
+              <summary class="troubleshoot-summary">
+                <span aria-hidden="true">❓</span> Serial port or DFU device not showing up?
+              </summary>
+              <div class="troubleshoot-body" data-os-tabs>
+                <p class="troubleshoot-intro">
+                  Select your operating system for driver and permission instructions:
+                </p>
+                <div class="os-tabs" role="tablist" aria-label="Operating system">
+                  <button
+                    type="button"
+                    class="os-tab-btn"
+                    role="tab"
+                    data-os-tab="windows"
+                    aria-selected="true"
+                  >
+                    Windows
+                  </button>
+                  <button
+                    type="button"
+                    class="os-tab-btn"
+                    role="tab"
+                    data-os-tab="linux"
+                    aria-selected="false"
+                  >
+                    Linux
+                  </button>
+                  <button
+                    type="button"
+                    class="os-tab-btn"
+                    role="tab"
+                    data-os-tab="macos"
+                    aria-selected="false"
+                  >
+                    macOS
+                  </button>
+                </div>
+
+                <div class="os-panel" role="tabpanel" data-os-panel="windows">
+                  <ul class="troubleshoot-list">
+                    <li>
+                      <strong>USB Serial (Pico / NA6D):</strong> Windows 10/11 uses the built-in
+                      driver automatically. Close Direwolf, Winlink, or PuTTY if the COM port is
+                      busy.
+                    </li>
+                    <li>
+                      <strong>BlackPill DFU:</strong> Install the <strong>WinUSB</strong> driver for
+                      <code>STM32 BOOTLOADER</code> using
+                      <a href="https://zadig.akeo.ie/" target="_blank" rel="noopener">Zadig</a>
+                      (<em>Options &gt; List All Devices</em>).
+                    </li>
+                  </ul>
+                </div>
+
+                <div class="os-panel" role="tabpanel" data-os-panel="linux" hidden>
+                  <p class="troubleshoot-lead">
+                    On Linux, <code>ModemManager</code> often probes OpenTNC's serial port and
+                    blocks Web Serial, and DFU requires <code>udev</code> permissions. Save this as
+                    <code>/etc/udev/rules.d/49-opentnc.rules</code>:
+                  </p>
+                  <div class="udev-block-wrap">
+                    <pre id="opentnc-udev-code" class="udev-code">
+# OpenTNC USB Serial (CDC-ACM) &amp; BlackPill STM32 DFU bootloader
+ATTRS{idVendor}=="1209", ATTRS{idProduct}=="ae6e", MODE="0666", TAG+="uaccess", ENV{ID_MM_DEVICE_IGNORE}="1", ENV{MTP_NO_PROBE}="1"
+SUBSYSTEM=="usb", ATTR{idVendor}=="0483", ATTR{idProduct}=="df11", MODE="0666", TAG+="uaccess"</pre
+                    >
+                    <button
+                      type="button"
+                      class="btn btn-secondary udev-copy-btn"
+                      data-copy-target="opentnc-udev-code"
+                    >
+                      Copy
+                    </button>
+                  </div>
+                  <p class="troubleshoot-lead">
+                    Reload rules and replug:
+                    <code>sudo udevadm control --reload-rules &amp;&amp; sudo udevadm trigger</code>
+                  </p>
+                  <ul class="troubleshoot-list">
+                    <li>
+                      If needed, add your user to the serial group:
+                      <code>sudo usermod -aG dialout $USER</code> (or <code>plugdev</code>) and log
+                      back in.
+                    </li>
+                    <li>
+                      Avoid <strong>Snap / Flatpak</strong> Chromium if ports or USB devices fail to
+                      open; use native <code>.deb</code>/<code>.rpm</code> Chrome or Chromium.
+                    </li>
+                  </ul>
+                </div>
+
+                <div class="os-panel" role="tabpanel" data-os-panel="macos" hidden>
+                  <p class="troubleshoot-lead">
+                    <strong>No driver needed on macOS.</strong>
+                  </p>
+                  <ul class="troubleshoot-list">
+                    <li>
+                      Accept any <em>&ldquo;Allow accessory to connect?&rdquo;</em> macOS prompt.
+                    </li>
+                    <li>
+                      Use a data-capable USB cable and close any terminal or APRS app holding the
+                      serial port.
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </details>
           </div>
 
           <!-- Step 2: Select Firmware -->

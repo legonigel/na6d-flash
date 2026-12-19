@@ -720,10 +720,10 @@
       setUiEnabled(false);
       updateSaveButtonLabel();
       if (err?.name === 'NotFoundError') {
-        showCfgAlert(
-          'warning',
-          'No serial port selected. Check your USB data cable and close any other serial/APRS apps.'
-        );
+        showCfgAlert('warning', `No serial port selected. ${getOsConnectionHint('serial')}`);
+      } else if (err?.name === 'SecurityError' || err?.name === 'NetworkError') {
+        trackException(err, { module: 'opentnc_config', action: 'connect' });
+        showCfgAlert('error', `${err.message || String(err)} ${getOsConnectionHint('serial')}`);
       } else {
         trackException(err, { module: 'opentnc_config', action: 'connect' });
         showCfgAlert('error', err.message || String(err));

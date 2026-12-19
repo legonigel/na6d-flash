@@ -109,6 +109,115 @@ canonical: https://flash.na6d.com/
             </p>
             <!-- Status Alert Box (connection/disconnect feedback) -->
             <div id="hid-alert" class="alert-box" role="alert" aria-live="assertive" hidden></div>
+            <details id="hid-troubleshoot-details" class="troubleshoot-details">
+              <summary class="troubleshoot-summary">
+                <span aria-hidden="true">❓</span> Device not showing up or won't connect?
+              </summary>
+              <div class="troubleshoot-body" data-os-tabs>
+                <div class="os-tabs" role="tablist" aria-label="Operating system">
+                  <button
+                    type="button"
+                    class="os-tab-btn"
+                    role="tab"
+                    data-os-tab="windows"
+                    aria-selected="true"
+                  >
+                    Windows
+                  </button>
+                  <button
+                    type="button"
+                    class="os-tab-btn"
+                    role="tab"
+                    data-os-tab="linux"
+                    aria-selected="false"
+                  >
+                    Linux
+                  </button>
+                  <button
+                    type="button"
+                    class="os-tab-btn"
+                    role="tab"
+                    data-os-tab="macos"
+                    aria-selected="false"
+                  >
+                    macOS
+                  </button>
+                </div>
+
+                <div class="os-panel" role="tabpanel" data-os-panel="windows">
+                  <p class="troubleshoot-lead">
+                    No extra driver is needed for AIOC HID configuration on Windows.
+                  </p>
+                  <ul class="troubleshoot-list">
+                    <li>
+                      Choose <strong>&ldquo;AIOC HID&rdquo;</strong> in the browser prompt (not
+                      &ldquo;CM108&rdquo;).
+                    </li>
+                    <li>Close CHIRP, Direwolf, VARA, or other audio/serial apps using the AIOC.</li>
+                    <li>
+                      If the green LED is off, the AIOC is in Update Mode &mdash; unplug and replug
+                      it to return to normal mode.
+                    </li>
+                  </ul>
+                </div>
+
+                <div class="os-panel" role="tabpanel" data-os-panel="linux" hidden>
+                  <p class="troubleshoot-lead">
+                    Linux blocks WebHID (<code>/dev/hidraw*</code>) and WebUSB access by default
+                    without a <code>udev</code> rule.
+                  </p>
+                  <p class="troubleshoot-lead">
+                    Save this as <code>/etc/udev/rules.d/49-aioc.rules</code>:
+                  </p>
+                  <div class="udev-block-wrap">
+                    <pre id="aioc-hid-udev-code" class="udev-code">
+# AIOC (HID, DFU runtime, CDC serial) &amp; STM32 DFU bootloader
+SUBSYSTEM=="usb", ATTR{idVendor}=="1209", ATTR{idProduct}=="7388", MODE="0666", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTR{idVendor}=="0d8c", MODE="0666", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTR{idVendor}=="0483", ATTR{idProduct}=="df11", MODE="0666", TAG+="uaccess"
+KERNEL=="hidraw*", ATTRS{idVendor}=="1209", ATTRS{idProduct}=="7388", MODE="0666", TAG+="uaccess"
+KERNEL=="hidraw*", ATTRS{idVendor}=="0d8c", MODE="0666", TAG+="uaccess"
+ATTRS{idVendor}=="1209", ATTRS{idProduct}=="7388", ENV{ID_MM_DEVICE_IGNORE}="1", ENV{MTP_NO_PROBE}="1"</pre
+                    >
+                    <button
+                      type="button"
+                      class="btn btn-secondary udev-copy-btn"
+                      data-copy-target="aioc-hid-udev-code"
+                    >
+                      Copy
+                    </button>
+                  </div>
+                  <p class="troubleshoot-lead">
+                    Then reload rules and replug your AIOC:
+                    <code>sudo udevadm control --reload-rules &amp;&amp; sudo udevadm trigger</code>
+                  </p>
+                  <div class="troubleshoot-tip">
+                    <strong>Using Snap or Flatpak Chromium/Chrome?</strong> Sandboxed Snap/Flatpak
+                    browsers often hide <code>/dev/hidraw*</code> devices even with udev rules. Use
+                    the official <code>.deb</code>/<code>.rpm</code> Google Chrome or Chromium
+                    package instead.
+                  </div>
+                </div>
+
+                <div class="os-panel" role="tabpanel" data-os-panel="macos" hidden>
+                  <p class="troubleshoot-lead">
+                    <strong>No driver needed on macOS.</strong> Do not install third-party USB
+                    drivers.
+                  </p>
+                  <ul class="troubleshoot-list">
+                    <li>
+                      If macOS asks <em>&ldquo;Allow accessory to connect?&rdquo;</em>, click
+                      <strong>Allow</strong>.
+                    </li>
+                    <li>
+                      Use a data-capable USB-C cable (try plugging directly into your Mac instead of
+                      an unpowered hub).
+                    </li>
+                    <li>Close CHIRP, Direwolf, or any other app using the AIOC.</li>
+                  </ul>
+                </div>
+              </div>
+            </details>
             <!-- Compact unsaved/temporary warning near Disconnect -->
             <div
               id="settings-unsaved-top"
@@ -740,40 +849,129 @@ canonical: https://flash.na6d.com/
                 <span aria-hidden="true">❓</span> Don't see your device or having connection
                 issues?
               </summary>
-              <div class="troubleshoot-body">
+              <div class="troubleshoot-body" data-os-tabs>
                 <p class="troubleshoot-intro">
-                  Here are the most common solutions to get your AIOC connected:
+                  Select your operating system for driver and permission instructions:
                 </p>
 
-                <h4 class="troubleshoot-heading">1. Windows Driver Installation (Zadig)</h4>
-                <p class="troubleshoot-lead">
-                  Windows requires a <strong>WinUSB</strong> driver for WebUSB communication:
-                </p>
-                <ul class="troubleshoot-list">
-                  <li>
-                    Download and run
-                    <a href="https://zadig.akeo.ie/" target="_blank" rel="noopener">Zadig</a>.
-                  </li>
-                  <li>
-                    Click <strong>Options</strong> &gt; check <strong>List All Devices</strong>.
-                  </li>
-                  <li>
-                    Select your device from the dropdown:
-                    <ul>
-                      <li>Normal mode: <strong>AIOC DFU Runtime (Interface 6)</strong></li>
-                      <li>Update Mode: <strong>STM32 BOOTLOADER</strong></li>
-                    </ul>
-                  </li>
-                  <li>
-                    Select <strong>WinUSB</strong> as the target driver (to the right of the green
-                    arrow) and click <strong>Replace Driver</strong> (or
-                    <strong>Install Driver</strong>).
-                  </li>
-                </ul>
+                <div class="os-tabs" role="tablist" aria-label="Operating system">
+                  <button
+                    type="button"
+                    class="os-tab-btn"
+                    role="tab"
+                    data-os-tab="windows"
+                    aria-selected="true"
+                  >
+                    Windows
+                  </button>
+                  <button
+                    type="button"
+                    class="os-tab-btn"
+                    role="tab"
+                    data-os-tab="linux"
+                    aria-selected="false"
+                  >
+                    Linux
+                  </button>
+                  <button
+                    type="button"
+                    class="os-tab-btn"
+                    role="tab"
+                    data-os-tab="macos"
+                    aria-selected="false"
+                  >
+                    macOS
+                  </button>
+                </div>
 
-                <h4 class="troubleshoot-heading">2. Check Browser Compatibility</h4>
+                <div class="os-panel" role="tabpanel" data-os-panel="windows">
+                  <h4 class="troubleshoot-heading">Windows Driver Installation (Zadig)</h4>
+                  <p class="troubleshoot-lead">
+                    Windows requires a <strong>WinUSB</strong> driver for WebUSB DFU communication:
+                  </p>
+                  <ul class="troubleshoot-list">
+                    <li>
+                      Download and run
+                      <a href="https://zadig.akeo.ie/" target="_blank" rel="noopener">Zadig</a>.
+                    </li>
+                    <li>
+                      Click <strong>Options</strong> &gt; check <strong>List All Devices</strong>.
+                    </li>
+                    <li>
+                      Select your device from the dropdown:
+                      <ul>
+                        <li>Normal mode: <strong>AIOC DFU Runtime (Interface 6)</strong></li>
+                        <li>Update Mode: <strong>STM32 BOOTLOADER</strong></li>
+                      </ul>
+                    </li>
+                    <li>
+                      Select <strong>WinUSB</strong> as the target driver (to the right of the green
+                      arrow) and click <strong>Replace Driver</strong> (or
+                      <strong>Install Driver</strong>).
+                    </li>
+                  </ul>
+                </div>
+
+                <div class="os-panel" role="tabpanel" data-os-panel="linux" hidden>
+                  <h4 class="troubleshoot-heading">Linux USB Permissions (udev)</h4>
+                  <p class="troubleshoot-lead">
+                    Linux requires a <code>udev</code> rule so Chrome/Edge can open
+                    <code>/dev/bus/usb</code> and <code>/dev/hidraw*</code> without root. Save this
+                    as <code>/etc/udev/rules.d/49-aioc.rules</code>:
+                  </p>
+                  <div class="udev-block-wrap">
+                    <pre id="aioc-dfu-udev-code" class="udev-code">
+# AIOC (HID, DFU runtime, CDC serial) &amp; STM32 DFU bootloader
+SUBSYSTEM=="usb", ATTR{idVendor}=="1209", ATTR{idProduct}=="7388", MODE="0666", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTR{idVendor}=="0d8c", MODE="0666", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTR{idVendor}=="0483", ATTR{idProduct}=="df11", MODE="0666", TAG+="uaccess"
+KERNEL=="hidraw*", ATTRS{idVendor}=="1209", ATTRS{idProduct}=="7388", MODE="0666", TAG+="uaccess"
+KERNEL=="hidraw*", ATTRS{idVendor}=="0d8c", MODE="0666", TAG+="uaccess"
+ATTRS{idVendor}=="1209", ATTRS{idProduct}=="7388", ENV{ID_MM_DEVICE_IGNORE}="1", ENV{MTP_NO_PROBE}="1"</pre
+                    >
+                    <button
+                      type="button"
+                      class="btn btn-secondary udev-copy-btn"
+                      data-copy-target="aioc-dfu-udev-code"
+                    >
+                      Copy
+                    </button>
+                  </div>
+                  <p class="troubleshoot-lead">
+                    Reload rules and replug your AIOC:
+                    <code>sudo udevadm control --reload-rules &amp;&amp; sudo udevadm trigger</code>
+                  </p>
+                  <div class="troubleshoot-tip">
+                    <strong>Snap / Flatpak Chromium:</strong> Sandboxed packages often block raw USB
+                    access even with udev rules. Install the native <code>.deb</code>/<code
+                      >.rpm</code
+                    >
+                    Google Chrome or Chromium package if the device still does not appear.
+                  </div>
+                </div>
+
+                <div class="os-panel" role="tabpanel" data-os-panel="macos" hidden>
+                  <h4 class="troubleshoot-heading">macOS Connection Checklist</h4>
+                  <p class="troubleshoot-lead">
+                    <strong>No driver needed on macOS.</strong> Do not install third-party USB
+                    drivers.
+                  </p>
+                  <ul class="troubleshoot-list">
+                    <li>
+                      If macOS prompts <em>&ldquo;Allow accessory to connect?&rdquo;</em>, click
+                      <strong>Allow</strong>.
+                    </li>
+                    <li>
+                      Use a data-capable USB-C cable (many charging cables lack data wires) and
+                      prefer a direct port over an unpowered hub.
+                    </li>
+                    <li>Close CHIRP, Direwolf, or any other app currently using the AIOC.</li>
+                  </ul>
+                </div>
+
+                <h4 class="troubleshoot-heading">Browser Compatibility</h4>
                 <p>
-                  Ensure you are using a Chromium-based browser like
+                  Ensure you are using a Chromium-based desktop browser like
                   <strong>Google Chrome</strong> or <strong>Microsoft Edge</strong>. Firefox,
                   Safari, and Brave (unless Shields are disabled) do not support WebUSB/WebHID.
                 </p>

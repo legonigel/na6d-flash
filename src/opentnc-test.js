@@ -291,7 +291,14 @@
         showAlert(
           els.pttAlert,
           'warning',
-          'No serial port selected. Check your USB data cable and close any other serial/APRS apps.'
+          `No serial port selected. ${getOsConnectionHint('serial')}`
+        );
+      } else if (err?.name === 'SecurityError' || err?.name === 'NetworkError') {
+        trackException(err, { module: 'opentnc_test', action: 'connect' });
+        showAlert(
+          els.pttAlert,
+          'error',
+          `${err.message || String(err)} ${getOsConnectionHint('serial')}`
         );
       } else {
         trackException(err, { module: 'opentnc_test', action: 'connect' });

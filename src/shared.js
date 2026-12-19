@@ -1,5 +1,5 @@
 // Shared analytics and utility helpers across NA6D Web Flasher pages
-/* exported trackPostHog, trackException, trackGA, copyToClipboard */
+/* exported trackPostHog, trackException, trackGA, copyToClipboard, escapeHtml, detectOS, initOsTabs, openOsTroubleshoot, attachCopyButtons, getOsConnectionHint */
 
 function trackPostHog(eventName, params = {}) {
   if (typeof posthog !== 'undefined' && typeof posthog.capture === 'function') {
@@ -78,4 +78,146 @@ function copyToClipboard(text) {
       reject(err);
     }
   });
+}
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function detectOS() {
+  const uadPlatform = navigator.userAgentData?.platform || '';
+  const ua = navigator.userAgent || '';
+  const plat = navigator.platform || '';
+  const source = uadPlatform || `${plat} ${ua}`;
+
+  if (/android/i.test(ua)) return 'other';
+  if (/win/i.test(source)) return 'windows';
+  if (/mac/i.test(source)) return 'macos';
+  if (/cros|chrome\s?os/i.test(source)) return 'chromeos';
+  if (/linux|x11/i.test(source)) return 'linux';
+  return 'other';
+}
+
+function activateOsTab(container, osKey) {
+  if (!container) return;
+  const tabs = Array.from(container.querySelectorAll('[data-os-tab]'));
+  const panels = Array.from(container.querySelectorAll('[data-os-panel]'));
+  if (tabs.length === 0 || panels.length === 0) return;
+
+  const target = tabs.some((t) => t.dataset.osTab === osKey) ? osKey : tabs[0].dataset.osTab;
+
+  tabs.forEach((tab) => {
+    const isActive = tab.dataset.osTab === target;
+    tab.classList.toggle('active', isActive);
+    tab.setAttribute('aria-selected', isActive ? 'true' : 'false');
+    tab.setAttribute('tabindex', isActive ? '0' : '-1');
+  });
+
+  panels.forEach((panel) => {
+    panel.hidden = panel.dataset.osPanel !== target;
+  });
+}
+
+function initOsTabs(root = document) {
+  const detected = detectOS();
+  const defaultOs = detected === 'linux' || detected === 'macos' ? detected : 'windows';
+
+  root.querySelectorAll('[data-os-tabs]').forEach((container, containerIdx) => {
+    const tabs = Array.from(container.querySelectorAll('[data-os-tab]'));
+    const panels = Array.from(container.querySelectorAll('[data-os-panel]'));
+    const prefix = container.closest('[id]')?.id || `os-tabs-${containerIdx}`;
+
+    tabs.forEach((tab) => {
+      const osKey = tab.dataset.osTab;
+      if (!tab.id) tab.id = `${prefix}-tab-${osKey}`;
+      const panel = panels.find((p) => p.dataset.osPanel === osKey);
+      if (panel) {
+        if (!panel.id) panel.id = `${prefix}-panel-${osKey}`;
+        tab.setAttribute('aria-controls', panel.id);
+        panel.setAttribute('aria-labelledby', tab.id);
+      }
+    });
+
+    activateOsTab(container, defaultOs);
+
+    tabs.forEach((tab, idx) => {
+      tab.addEventListener('click', () => {
+        activateOsTab(container, tab.dataset.osTab);
+      });
+
+      tab.addEventListener('keydown', (e) => {
+        let nextIdx = -1;
+        if (e.key === 'ArrowRight') nextIdx = (idx + 1) % tabs.length;
+        else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + tabs.length) % tabs.length;
+        else if (e.key === 'Home') nextIdx = 0;
+        else if (e.key === 'End') nextIdx = tabs.length - 1;
+
+        if (nextIdx >= 0) {
+          e.preventDefault();
+          tabs[nextIdx].focus();
+          activateOsTab(container, tabs[nextIdx].dataset.osTab);
+        }
+      });
+    });
+  });
+}
+
+function openOsTroubleshoot(detailsId, osKey = detectOS()) {
+  const details = document.getElementById(detailsId);
+  if (!details) return;
+  details.open = true;
+  const tabKey = osKey === 'linux' || osKey === 'macos' ? osKey : 'windows';
+  const tabContainer = details.querySelector('[data-os-tabs]');
+  if (tabContainer) {
+    activateOsTab(tabContainer, tabKey);
+  }
+  details.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function attachCopyButtons(root = document) {
+  root.querySelectorAll('[data-copy-target]').forEach((btn) => {
+    if (!btn.dataset.originalLabel) {
+      btn.dataset.originalLabel = btn.textContent;
+    }
+    btn.addEventListener('click', async () => {
+      const targetEl = document.getElementById(btn.dataset.copyTarget);
+      if (!targetEl) return;
+      const originalText = btn.dataset.originalLabel;
+      clearTimeout(btn._copyTimer);
+      try {
+        await copyToClipboard(targetEl.textContent.trim());
+        btn.textContent = 'Copied!';
+      } catch {
+        btn.textContent = 'Copy failed';
+      }
+      btn._copyTimer = setTimeout(() => {
+        btn.textContent = originalText;
+      }, 1800);
+    });
+  });
+}
+
+function getOsConnectionHint(kind = 'usb') {
+  const os = detectOS();
+  if (os === 'linux') {
+    if (kind === 'serial') {
+      return 'On Linux, if the port does not appear or fails to open, install udev rules (with ID_MM_DEVICE_IGNORE="1" for ModemManager), join the dialout/plugdev group, and avoid Snap/Flatpak Chromium.';
+    }
+    return 'On Linux, if the device does not appear or access is denied, you likely need udev rules (/etc/udev/rules.d/) and non-Snap/Flatpak Chrome or Chromium.';
+  }
+  if (os === 'macos') {
+    return 'On macOS, no driver is needed—accept any "Allow accessory to connect" prompt, use a data-capable USB-C cable, and close apps like CHIRP or Direwolf.';
+  }
+  if (os === 'windows') {
+    if (kind === 'dfu') {
+      return 'On Windows, DFU mode may require the WinUSB driver installed via Zadig.';
+    }
+    return 'On Windows, check your USB data cable and close any other software using the device.';
+  }
+  return 'Check your USB data cable and close any other software using the device.';
 }
