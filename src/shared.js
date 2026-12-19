@@ -1,5 +1,5 @@
 // Shared analytics and utility helpers across NA6D Web Flasher pages
-/* exported trackPostHog, trackException, trackGA, copyToClipboard, escapeHtml, detectOS, initOsTabs, openOsTroubleshoot, attachCopyButtons, getOsConnectionHint */
+/* exported trackPostHog, trackException, trackGA, copyToClipboard, escapeHtml, detectOS, initOsTabs, openOsTroubleshoot, attachCopyButtons, getOsConnectionHint, formatFirmwareSize, renderReleaseMetaHtml */
 
 function trackPostHog(eventName, params = {}) {
   if (typeof posthog !== 'undefined' && typeof posthog.capture === 'function') {
@@ -180,6 +180,30 @@ function openOsTroubleshoot(detailsId, osKey = detectOS()) {
 }
 
 function attachCopyButtons(root = document) {
+  if (!document._copyTextDelegated) {
+    document._copyTextDelegated = true;
+    document.addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-copy-text]');
+      if (!btn) return;
+      const textToCopy = btn.dataset.copyText;
+      if (!textToCopy) return;
+      if (!btn.dataset.originalLabel) {
+        btn.dataset.originalLabel = btn.textContent;
+      }
+      const originalText = btn.dataset.originalLabel;
+      clearTimeout(btn._copyTimer);
+      try {
+        await copyToClipboard(textToCopy);
+        btn.textContent = 'Copied!';
+      } catch {
+        btn.textContent = 'Copy failed';
+      }
+      btn._copyTimer = setTimeout(() => {
+        btn.textContent = originalText;
+      }, 1800);
+    });
+  }
+
   root.querySelectorAll('[data-copy-target]').forEach((btn) => {
     if (!btn.dataset.originalLabel) {
       btn.dataset.originalLabel = btn.textContent;
@@ -200,6 +224,31 @@ function attachCopyButtons(root = document) {
       }, 1800);
     });
   });
+}
+
+function formatFirmwareSize(bytes) {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '';
+  if (bytes >= 1024 * 1024) {
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  }
+  return `${(bytes / 1024).toFixed(1)} KB`;
+}
+
+function renderReleaseMetaHtml(sha256, size) {
+  if (!sha256 && !size) return '';
+  const parts = [];
+  if (size) {
+    parts.push(
+      `<span class="release-meta-item">Size: <strong>${formatFirmwareSize(size)}</strong></span>`
+    );
+  }
+  if (sha256) {
+    const shortHash = `${sha256.slice(0, 12)}…${sha256.slice(-8)}`;
+    parts.push(
+      `<span class="release-meta-item">SHA-256: <code title="${sha256}">${shortHash}</code> <button type="button" class="btn-copy-hash" data-copy-text="${sha256}" aria-label="Copy full SHA-256 checksum">Copy</button></span>`
+    );
+  }
+  return `<div class="release-notes-meta">${parts.join('')}</div>`;
 }
 
 function getOsConnectionHint(kind = 'usb') {

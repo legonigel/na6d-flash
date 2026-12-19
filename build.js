@@ -70,6 +70,32 @@ async function runBuild() {
 
   const escapeJsonForScript = (data) => JSON.stringify(data).replace(/</g, '\\u003c');
 
+  const formatFirmwareSize = (bytes) => {
+    if (!Number.isFinite(bytes) || bytes <= 0) return '';
+    if (bytes >= 1024 * 1024) {
+      return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    }
+    return `${(bytes / 1024).toFixed(1)} KB`;
+  };
+
+  const renderReleaseMetaHtml = (sha256, size) => {
+    if (!sha256 && !size) return '';
+    const parts = [];
+    if (size) {
+      parts.push(
+        `<span class="release-meta-item">Size: <strong>${escapeHtml(formatFirmwareSize(size))}</strong></span>`
+      );
+    }
+    if (sha256) {
+      const safeHash = escapeHtml(sha256);
+      const shortHash = `${safeHash.slice(0, 12)}…${safeHash.slice(-8)}`;
+      parts.push(
+        `<span class="release-meta-item">SHA-256: <code title="${safeHash}">${shortHash}</code> <button type="button" class="btn-copy-hash" data-copy-text="${safeHash}" aria-label="Copy full SHA-256 checksum">Copy</button></span>`
+      );
+    }
+    return `<div class="release-notes-meta">${parts.join('')}</div>`;
+  };
+
   // Build AIOC HTML snippets
   const aiocEntries = Array.isArray(firmwareManifest.aioc) ? firmwareManifest.aioc : [];
   const aiocRecommended = aiocEntries.find((e) => e.recommended) || aiocEntries[0] || null;
@@ -93,13 +119,15 @@ async function runBuild() {
       );
     }
     const highlightsHtml = highlights.map((h) => `<li>${h}</li>`).join('\n                ');
+    const aiocMetaHtml = renderReleaseMetaHtml(aiocRecommended.sha256, aiocRecommended.size);
     aiocReleaseNotesHtml = `<div class="release-notes-header">
                 <span class="release-notes-version">${escapeHtml(aiocRecommended.tag)}</span>
                 <span class="release-notes-date">${escapeHtml(aiocRecommended.date || '')}</span>
               </div>
               <ul class="release-notes-list">
                 ${highlightsHtml}
-              </ul>`;
+              </ul>
+              ${aiocMetaHtml}`;
   }
   const aiocManifestScript = `<script id="aioc-manifest" type="application/json">${escapeJsonForScript(aiocEntries)}</script>`;
 
@@ -121,6 +149,8 @@ async function runBuild() {
     const defaultBoardFile = (opentncRecommended.boards && opentncRecommended.boards.na6d) || '';
     const defaultFileName = defaultBoardFile ? path.basename(defaultBoardFile) : '—';
     const releaseUrl = opentncRecommended.releaseUrl || 'https://gitlab.com/davidplatt/opentnc';
+    const defaultMeta = (opentncRecommended.boardMeta && opentncRecommended.boardMeta.na6d) || {};
+    const opentncMetaHtml = renderReleaseMetaHtml(defaultMeta.sha256, defaultMeta.size);
     opentncReleaseNotesHtml = `<div class="release-notes-header">
                 <span class="release-notes-version">${escapeHtml(opentncRecommended.tag)}</span>
                 <span class="release-notes-date">${escapeHtml(opentncRecommended.date || '')}</span>
@@ -139,7 +169,8 @@ async function runBuild() {
                     >GitLab</a
                   >.
                 </li>
-              </ul>`;
+              </ul>
+              ${opentncMetaHtml}`;
   }
   const opentncManifestScript = `<script id="opentnc-manifest" type="application/json">${escapeJsonForScript(opentncEntries)}</script>`;
 

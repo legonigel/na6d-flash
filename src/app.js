@@ -1,5 +1,6 @@
 // AIOC Configuration & Flashing App
 // Core logic utilizing WebHID for configuration and WebUSB for DFU flashing
+/* global renderReleaseMetaHtml */
 
 class HidDeviceError extends Error {
   constructor(message) {
@@ -2069,6 +2070,8 @@ function loadAiocManifest() {
         date: entry.date || '',
         highlights: Array.isArray(entry.highlights) ? entry.highlights : [],
         releaseUrl: entry.releaseUrl || '',
+        sha256: entry.sha256 || '',
+        size: entry.size || 0,
       };
     }
 
@@ -2576,6 +2579,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     const highlightsHtml = highlights.map((highlight) => `<li>${highlight}</li>`).join('');
+    const metaHtml =
+      typeof renderReleaseMetaHtml === 'function'
+        ? renderReleaseMetaHtml(notes.sha256, notes.size)
+        : '';
 
     notesContainer.innerHTML = `
       <div class="release-notes-header">
@@ -2585,6 +2592,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       <ul class="release-notes-list">
         ${highlightsHtml}
       </ul>
+      ${metaHtml}
     `;
 
     notesContainer.style.display = 'block';

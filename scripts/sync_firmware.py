@@ -14,6 +14,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -265,6 +266,7 @@ def sync_aioc(existing_entries: list[dict[str, Any]], dry_run: bool) -> list[dic
         download_if_missing(item["download_url"], dest_path, ".bin", dry_run, gh_headers)
 
         prev = existing_by_tag.get(item["tag"], {})
+        meta = compute_file_metadata(dest_path)
         next_entries.append(
             {
                 "version": item["version"],
@@ -273,6 +275,7 @@ def sync_aioc(existing_entries: list[dict[str, Any]], dry_run: bool) -> list[dic
                 "date": prev.get("date") or format_human_date(item["published_at"]),
                 "recommended": idx == 0,
                 "releaseUrl": item["release_url"],
+                **meta,
                 "highlights": prev.get("highlights", []),
             }
         )
@@ -290,6 +293,19 @@ def sync_aioc(existing_entries: list[dict[str, Any]], dry_run: bool) -> list[dic
                     file_path.unlink()
 
     return next_entries
+
+
+def compute_file_metadata(file_path: Path) -> dict[str, Any]:
+    if not file_path.is_file():
+        return {}
+    digest = hashlib.sha256()
+    with file_path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(65536), b""):
+            digest.update(chunk)
+    return {
+        "sha256": digest.hexdigest(),
+        "size": file_path.stat().st_size,
+    }
 
 
 def fetch_all_gitlab_tree(tree_path: str) -> list[dict[str, Any]]:
@@ -379,6 +395,7 @@ def sync_opentnc(dry_run: bool) -> list[dict[str, Any]]:
 
     for idx, item in enumerate(retained):
         boards_map: dict[str, str] = {}
+        board_meta_map: dict[str, dict[str, Any]] = {}
 
         for board_id, _, _ in OPENTNC_BOARD_PATTERNS:
             file_info = item["files"].get(board_id)
@@ -394,10 +411,15 @@ def sync_opentnc(dry_run: bool) -> list[dict[str, Any]]:
             download_if_missing(raw_url, dest_path, file_info["ext"], dry_run)
 
             rel_path = f"firmware/opentnc/{file_info['file_name']}"
+            meta = compute_file_metadata(dest_path)
             kept_files.add(file_info["file_name"])
             if board_id == "pico":
                 boards_map["na6d"] = rel_path
+                if meta:
+                    board_meta_map["na6d"] = meta
             boards_map[board_id] = rel_path
+            if meta:
+                board_meta_map[board_id] = meta
 
         next_entries.append(
             {
@@ -408,6 +430,7 @@ def sync_opentnc(dry_run: bool) -> list[dict[str, Any]]:
                 "recommended": idx == 0,
                 "releaseUrl": f"https://gitlab.com/{OPENTNC_PROJECT}",
                 "boards": boards_map,
+                "boardMeta": board_meta_map,
             }
         )
 
@@ -425,12 +448,41 @@ def sync_opentnc(dry_run: bool) -> list[dict[str, Any]]:
     return next_entries
 
 
+def enrich_manifest_local(existing_manifest: dict[str, Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    aioc_entries = []
+    for entry in existing_manifest.get("aioc", []):
+        updated = dict(entry)
+        rel_file = updated.get("file")
+        if rel_file:
+            updated.update(compute_file_metadata(ROOT_DIR / "src" / rel_file))
+        aioc_entries.append(updated)
+
+    opentnc_entries = []
+    for entry in existing_manifest.get("opentnc", []):
+        updated = dict(entry)
+        board_meta: dict[str, dict[str, Any]] = {}
+        for board_id, rel_file in (updated.get("boards") or {}).items():
+            meta = compute_file_metadata(ROOT_DIR / "src" / rel_file)
+            if meta:
+                board_meta[board_id] = meta
+        if board_meta:
+            updated["boardMeta"] = board_meta
+        opentnc_entries.append(updated)
+
+    return aioc_entries, opentnc_entries
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Sync AIOC and OpenTNC firmware files.")
     parser.add_argument(
         "--dry-run",
         action="store_true",
         help="Preview downloads, prunes, and manifest updates without modifying files.",
+    )
+    parser.add_argument(
+        "--local-only",
+        action="store_true",
+        help="Recompute SHA-256 and file sizes in manifest.json from local files without network requests.",
     )
     args = parser.parse_args()
 
@@ -443,8 +495,11 @@ def main() -> int:
         else {"aioc": [], "opentnc": []}
     )
 
-    aioc = sync_aioc(existing_manifest.get("aioc", []), args.dry_run)
-    opentnc = sync_opentnc(args.dry_run)
+    if args.local_only:
+        aioc, opentnc = enrich_manifest_local(existing_manifest)
+    else:
+        aioc = sync_aioc(existing_manifest.get("aioc", []), args.dry_run)
+        opentnc = sync_opentnc(args.dry_run)
 
     next_json = json.dumps({"aioc": aioc, "opentnc": opentnc}, indent=2) + "\n"
     prev_json = MANIFEST_PATH.read_text(encoding="utf-8") if MANIFEST_PATH.exists() else ""

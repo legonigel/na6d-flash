@@ -1,7 +1,7 @@
 // OpenTNC Web Flasher Logic
 // Supports RP2040 / RP2350 UF2 flashing (Web Serial bootloader trigger + File System Access API / download fallback)
 // and BlackPill STM32 WebUSB DFU flashing.
-/* global OpenTncSerialClient, getSharedOpenTncClient */
+/* global OpenTncSerialClient, getSharedOpenTncClient, renderReleaseMetaHtml */
 
 const UF2_MAGIC_START0 = 0x0a324655;
 const UF2_MAGIC_START1 = 0x9e5d5157;
@@ -423,6 +423,13 @@ function updateBoardUI() {
       if (verEl) verEl.textContent = release.tag || release.version;
       if (dateEl) dateEl.textContent = release.date || release.isoDate || '';
       if (linkEl && release.releaseUrl) linkEl.href = release.releaseUrl;
+      const existingMeta = releaseNotesEl.querySelector('.release-notes-meta');
+      if (existingMeta) existingMeta.remove();
+      const boardMeta = release.boardMeta?.[selectedBoardId];
+      if (boardMeta && typeof renderReleaseMetaHtml === 'function') {
+        const metaHtml = renderReleaseMetaHtml(boardMeta.sha256, boardMeta.size);
+        if (metaHtml) releaseNotesEl.insertAdjacentHTML('beforeend', metaHtml);
+      }
       releaseNotesEl.hidden = false;
     } else if (fwSelect.value === 'custom') {
       releaseNotesEl.hidden = true;

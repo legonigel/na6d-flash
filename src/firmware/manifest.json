@@ -11,7 +11,9 @@
         "Fixes incorrect status LED blinking speed.",
         "Reduces LED interrupt priority to prevent CPU starvation and interference with core functionality.",
         "Recommended version for all hardware revisions."
-      ]
+      ],
+      "sha256": "ba689acc47c1d6a7664da4a13fdc9a8b404dfd70ce3ede4f72f87d95042d5e56",
+      "size": 128016
     },
     {
       "version": "1.4.0",
@@ -26,7 +28,9 @@
         "<strong>macOS Compatibility</strong>: Fixed USB driver enumeration issues.",
         "<strong>Performance</strong>: Increased serial buffer sizes.",
         "<strong>Hardware Support</strong>: Added support for Hardware Revision 1.2."
-      ]
+      ],
+      "sha256": "986b314648e3dad9b949e73641c816ead8664c52ff22fae3aa47c5bb80bd314f",
+      "size": 128016
     },
     {
       "version": "1.3.0",
@@ -39,7 +43,9 @@
         "<strong>WebHID Configuration Support</strong>: Introduced support for configuring the device directly from the browser.",
         "<strong>CM108 Emulation</strong>: Added CM108-compatible HID endpoint for PTT (Push-to-Talk) control, offering driver-less compatibility with Direwolf, AllStarLink, etc.",
         "<strong>Stability</strong>: Improved USB descriptor compatibility and resolved buffer bugs."
-      ]
+      ],
+      "sha256": "520544ba2c53110abf1fba11beb3f001bec388ec72f3139da2063f2347ed35c7",
+      "size": 128016
     },
     {
       "version": "1.2.0",
@@ -52,7 +58,9 @@
         "<strong>CM108 PTT</strong>: Initial support for CM108 emulation.",
         "<strong>CHIRP Programming Fix</strong>: Resolved a bug where the radio would remain stuck in PTT transmit mode after programming with CHIRP.",
         "<strong>Audio Stability</strong>: Improved sound card clock synchronization."
-      ]
+      ],
+      "sha256": "f47b606e99f1aac677ea1018b19c8861d865257abfb769597f77ebda09221a3e",
+      "size": 39688
     },
     {
       "version": "1.1.1",
@@ -61,7 +69,9 @@
       "date": "February 24, 2023",
       "recommended": false,
       "releaseUrl": "https://github.com/skuep/AIOC/releases/tag/v1.1.1",
-      "highlights": []
+      "highlights": [],
+      "sha256": "6da1a4967f32cd1cc1800c13ea22bf4add8ffe5db25d9f2b586fb19c16bc2caa",
+      "size": 37472
     }
   ],
   "opentnc": [
@@ -80,6 +90,36 @@
         "pico2": "firmware/opentnc/OpenTNC-Pico2-V8.3-20261202.uf2",
         "kf7psm": "firmware/opentnc/OpenTNC-KF7PSM-V8.3-20261202.uf2",
         "blackpill": "firmware/opentnc/OpenTNC-BlackPill-V8.3-20261202.dfu"
+      },
+      "boardMeta": {
+        "pico-w": {
+          "sha256": "6d4614780d4c1636ebbaaf4d84c863cf6d0fe409e1c2e50fd94f4a9179d0c548",
+          "size": 1448960
+        },
+        "na6d": {
+          "sha256": "ccd44a3b65ca07808295d91ae7de7bb531039ebef41e98b03c177cff55224091",
+          "size": 792576
+        },
+        "pico": {
+          "sha256": "ccd44a3b65ca07808295d91ae7de7bb531039ebef41e98b03c177cff55224091",
+          "size": 792576
+        },
+        "pico2-w": {
+          "sha256": "847315c688b5c9e89fd4dddcab6c7c518682f2c324a8736bfc2e3d2aa4e9c1c1",
+          "size": 1404928
+        },
+        "pico2": {
+          "sha256": "72c802c3e5bcb83a928f8e24c97bac7b1d0ab51e84779abc0903354f99029750",
+          "size": 761344
+        },
+        "kf7psm": {
+          "sha256": "27bda1eeca30285398464f55f5d9bb2c22a2b27a174a451545b0c62cadccee67",
+          "size": 790528
+        },
+        "blackpill": {
+          "sha256": "b89942e588505205bc769d34347d74ab3d11c3a2033f49acf53ce3ad4d2cf3a2",
+          "size": 266577
+        }
       }
     },
     {
@@ -97,6 +137,36 @@
         "pico2": "firmware/opentnc/OpenTNC-Pico2-V8.2.1-20261119.uf2",
         "kf7psm": "firmware/opentnc/OpenTNC-KF7PSM-V8.2.1-20261119.uf2",
         "blackpill": "firmware/opentnc/OpenTNC-BlackPill-V8.2.1-20261119.dfu"
+      },
+      "boardMeta": {
+        "pico-w": {
+          "sha256": "2db7f392b246938195f3bab9d7ab99bd706bbdf970afca02d56facb9a9b793b4",
+          "size": 1381376
+        },
+        "na6d": {
+          "sha256": "157197d4465472f2e8c2f574d810199e99994b246bd3416735ef40b13a5819ff",
+          "size": 724480
+        },
+        "pico": {
+          "sha256": "157197d4465472f2e8c2f574d810199e99994b246bd3416735ef40b13a5819ff",
+          "size": 724480
+        },
+        "pico2-w": {
+          "sha256": "d45b170be46f6bbd6ce22d79c6fb9d6991d2def16c1a701158776655e9277dc0",
+          "size": 1338880
+        },
+        "pico2": {
+          "sha256": "15d8a0b2c101f7b90556dc58d8925ea0881c43e67b6670a992878afcb0caa02e",
+          "size": 694784
+        },
+        "kf7psm": {
+          "sha256": "e98db78308a438e8b3a6192d336a96430b9e496deb473c0d477c1e37604e379a",
+          "size": 722432
+        },
+        "blackpill": {
+          "sha256": "16cbee26b4a40469620f82966c4021d5a8955a1c58f869eb7b2a9a269caa14c5",
+          "size": 265197
+        }
       }
     },
     {
@@ -114,6 +184,36 @@
         "pico2": "firmware/opentnc/OpenTNC-Pico2-V8.1-20261107.uf2",
         "kf7psm": "firmware/opentnc/OpenTNC-KF7PSM-V8.1-20261107.uf2",
         "blackpill": "firmware/opentnc/OpenTNC-BlackPill-V8.1-20261107.dfu"
+      },
+      "boardMeta": {
+        "pico-w": {
+          "sha256": "f8e33f2bc225f0288af94b5612ac56297ed222821daa0ba9b47b257acf7a82b7",
+          "size": 1375744
+        },
+        "na6d": {
+          "sha256": "7b4cc2a290f14a5f060134727128a8628cc9df54f47e1ae665937b234a6d16f1",
+          "size": 719360
+        },
+        "pico": {
+          "sha256": "7b4cc2a290f14a5f060134727128a8628cc9df54f47e1ae665937b234a6d16f1",
+          "size": 719360
+        },
+        "pico2-w": {
+          "sha256": "c236e21bd8b42388c5a5ac074946c7dc5b9bbd412b15b6c749c9e520331e6050",
+          "size": 1334784
+        },
+        "pico2": {
+          "sha256": "88c8deb418b3324078bc50dc3d1cf744f1af1652a581e904d2df68dde4c0fe31",
+          "size": 690688
+        },
+        "kf7psm": {
+          "sha256": "adafed56ca47064ca01700e03466e93c380b34a6b94f625a1a0c55290d62dbc1",
+          "size": 717312
+        },
+        "blackpill": {
+          "sha256": "2d270f2990be8c39377ddc8b250cb0aeb98868705956be9635dd59ee58349278",
+          "size": 258677
+        }
       }
     },
     {
@@ -131,6 +231,36 @@
         "pico2": "firmware/opentnc/OpenTNC-Pico2-V8.0.2-20261101.uf2",
         "kf7psm": "firmware/opentnc/OpenTNC-KF7PSM-V8.0.2-20261031.uf2",
         "blackpill": "firmware/opentnc/OpenTNC-BlackPill-V8.0.2-20261031.dfu"
+      },
+      "boardMeta": {
+        "pico-w": {
+          "sha256": "d470c16b9ea4abcdb4e126b8c755daa14ca9f30aeacfcf41c4ca4186e6687b2a",
+          "size": 1327104
+        },
+        "na6d": {
+          "sha256": "0d7b5837bbc9fa644cd42dda08d01f2c5720cd877923da179a312bb1c93e49c5",
+          "size": 669696
+        },
+        "pico": {
+          "sha256": "0d7b5837bbc9fa644cd42dda08d01f2c5720cd877923da179a312bb1c93e49c5",
+          "size": 669696
+        },
+        "pico2-w": {
+          "sha256": "ed07edbee35a7d11ae709c06fbdd9647e70730fd3b09f6519364bf991a77bcda",
+          "size": 1286656
+        },
+        "pico2": {
+          "sha256": "fc09746d2ff3fae69b21972ae7e4ab5d8c4366a02e9580f7be0d50d3168a88d3",
+          "size": 643072
+        },
+        "kf7psm": {
+          "sha256": "0452391575ba8ac430fae545fc7cf4e8d46e0ae179fb08d9ae0790e8bf10e84c",
+          "size": 658432
+        },
+        "blackpill": {
+          "sha256": "966b65248ba61096e1d6cbd627eba9a19eda7a45f91d44472973d879c865d84f",
+          "size": 257557
+        }
       }
     },
     {
@@ -147,6 +277,32 @@
         "pico2": "firmware/opentnc/OpenTNC-Pico2-V7.2-20261029.uf2",
         "kf7psm": "firmware/opentnc/OpenTNC-KF7PSM-V7.2-20261029.uf2",
         "blackpill": "firmware/opentnc/OpenTNC-BlackPill-V7.2-20261029.dfu"
+      },
+      "boardMeta": {
+        "na6d": {
+          "sha256": "92181658f4f6d61d53675f573d99849e0cba73ee1c2368e894395089398b0c38",
+          "size": 534528
+        },
+        "pico": {
+          "sha256": "92181658f4f6d61d53675f573d99849e0cba73ee1c2368e894395089398b0c38",
+          "size": 534528
+        },
+        "pico2-w": {
+          "sha256": "35b0ec345617c0a4f27a3ead82d13aa90224965519e55bc1415d7ad6805c2d96",
+          "size": 515072
+        },
+        "pico2": {
+          "sha256": "e01fe1a3f195b1fbf0941858f9b1e2f5e2df1580f0a74a9aaf743202f1a8e72e",
+          "size": 515584
+        },
+        "kf7psm": {
+          "sha256": "81eb7792c676a92d0dcda8931480da1d0a0b792f31a2bc67c9fabfe4cac9d013",
+          "size": 532480
+        },
+        "blackpill": {
+          "sha256": "a245969416023ce2e5efe656c8372b057f9907920e43a7e542cf01168ae5d2ec",
+          "size": 255909
+        }
       }
     },
     {
@@ -163,6 +319,32 @@
         "pico2": "firmware/opentnc/OpenTNC-Pico2-V6.2.6-20260914.uf2",
         "kf7psm": "firmware/opentnc/OpenTNC-KF7PSM-V6.2.6-20260914.uf2",
         "blackpill": "firmware/opentnc/OpenTNC-BlackPill-V6.2.6-20260914.dfu"
+      },
+      "boardMeta": {
+        "na6d": {
+          "sha256": "ba3384fb368e16b483ab2c8d8b37d7e4b6885635d1db4cb07e4c30d59085d7ce",
+          "size": 516608
+        },
+        "pico": {
+          "sha256": "ba3384fb368e16b483ab2c8d8b37d7e4b6885635d1db4cb07e4c30d59085d7ce",
+          "size": 516608
+        },
+        "pico2-w": {
+          "sha256": "92caea26830e72cc45143897efbeb61e2a0180539d8dde543bc3eb2db0d56144",
+          "size": 497664
+        },
+        "pico2": {
+          "sha256": "f33a74c8631e9825a0930d3ac8d7558c6f82b121aea794c3a3e0fa4439ff46f8",
+          "size": 498176
+        },
+        "kf7psm": {
+          "sha256": "13faea065db53258e9440f50ac2f0535851c9685b8f37fed76c8bd74d457c7a8",
+          "size": 514560
+        },
+        "blackpill": {
+          "sha256": "f80dd33b4d82f79ddf60ab91dc01eb608df9fbe4e511d4f00016aa5fefc2d4a3",
+          "size": 247261
+        }
       }
     }
   ]

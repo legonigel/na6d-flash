@@ -1073,6 +1073,50 @@ summary:hover {
   font-size: 0.9rem;
 }
 
+.release-notes-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  margin-top: 0.8rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid rgb(42 43 42 / 15%);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.release-meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.release-meta-item code {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--text-primary);
+  background: rgb(42 43 42 / 6%);
+  padding: 0.1rem 0.35rem;
+}
+
+.btn-copy-hash {
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 0.12rem 0.45rem;
+  border: 1px solid var(--color-charcoal);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.btn-copy-hash:hover {
+  background: var(--color-charcoal);
+  color: var(--bg-card);
+}
+
 .release-notes-list li:last-child {
   margin-bottom: 0;
 }
