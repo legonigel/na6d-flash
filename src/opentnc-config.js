@@ -1223,7 +1223,11 @@
 
     document.querySelectorAll('[data-jump-tab]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        document.getElementById(btn.dataset.jumpTab)?.click();
+        const targetTab = document.getElementById(btn.dataset.jumpTab);
+        if (targetTab) {
+          targetTab.click();
+          targetTab.focus();
+        }
       });
     });
 

@@ -6,7 +6,9 @@
   const client = getSharedOpenTncClient();
 
   let isBusy = false;
-  let pttModeActive = false; // true when CALibrate PTT/tone is active
+  let pttModeActive = false; // true when Test tab CALibrate PTT/tone is active
+  let calRxMonitorActive = false; // true when Calibrate wizard RX monitor (idle CALibrate) is active
+  let calTxWizardActive = false; // true when Calibrate wizard TX tone is active
   let testPacketsActive = false;
   let testWaveformActive = false;
   let lampTestActive = false;
@@ -16,6 +18,96 @@
   let spacebarHeld = false;
   let pttPressActive = false;
   let terminalBuffer = '';
+  let wizardStep = 1;
+  let wizardTxMethod = 'bessel';
+  let calCountdownTimer = null;
+  let calCountdownDeadline = 0;
+  let stopSessionPromise = null;
+  let isTransitioningStep = false;
+
+  const RX_GUIDES = {
+    active: {
+      heading: 'Active RX Amplifier (v3.x Active Build)',
+      steps: [
+        'Turn the RX audio level pot all the way counterclockwise (minimum gain).',
+        'Click Enter RX Monitor below, then open your radio squelch (or tune to an active packet channel).',
+        'Slowly turn the RX pot clockwise until the leftmost RUN LED flashes rapidly or stays solid (red on RGB LED builds — clipping >2 Vpp).',
+        'Back the pot off slightly until the clip warning stops and RUN returns to a normal 1 Hz blink (green on RGB builds).',
+      ],
+    },
+    none: {
+      heading: 'No RX Potentiometer (Bypassed Build)',
+      steps: [
+        'Click Enter RX Monitor below, then open your radio squelch (or tune to an active packet channel).',
+        'Watch the leftmost RUN LED: if it flashes rapidly or stays solid (red on RGB LED builds), your radio AF/line-out level is overdriving the TNC (>2 Vpp).',
+        'Lower your radio receive audio output until RUN returns to a normal 1 Hz blink (green on RGB builds).',
+      ],
+    },
+    passive: {
+      heading: 'Passive RX Potentiometer (v1.x / v2.x / v3.x Passive)',
+      steps: [
+        'Turn the RX audio level pot all the way clockwise (top of range — no amplification).',
+        'Click Enter RX Monitor below, then open your radio squelch (or tune to an active packet channel).',
+        'Most radios sit safely below 2 Vpp. If the leftmost RUN LED flashes rapidly or stays solid (red on RGB LED builds), back off the RX pot or radio volume until it returns to a normal 1 Hz blink (green on RGB builds).',
+      ],
+    },
+  };
+
+  const TX_BALLPARK_GUIDES = {
+    9600: {
+      heading: 'Starting Point: 9600-baud Capable Output (5 kΩ Multi-Turn Pot + 0 Ω Jumper)',
+      steps: [
+        'Turn the TX audio level pot all the way down (counterclockwise) before keying.',
+        'When driving a 1200-baud microphone or DIN input, the final setting is usually very low — roughly ½ to 1 turn up from fully off.',
+      ],
+      note: 'For 9600-baud direct modulator drive (>1 Vpp), higher output is needed; note that CALibrate only generates 1200/2200 Hz audio tones.',
+    },
+    1200: {
+      heading: 'Starting Point: 1200-baud Output (100 Ω Pot + 1 kΩ Resistor)',
+      steps: [
+        'Turn the TX audio level pot all the way down (counterclockwise) before keying.',
+        'Most radios need 40–60 mVpp — roughly 40% of full scale (around 10 o’clock on a 1-turn pot) is a good ballpark.',
+      ],
+    },
+  };
+
+  const TX_METHOD_GUIDES = {
+    bessel: {
+      heading: 'Bessel-Null Method (RF Spectrum Analyzer)',
+      steps: [
+        'Set analyzer to 10 kHz span and ≤100 Hz resolution bandwidth (RBW). Use a sense antenna — NEVER connect your radio TX output directly to the analyzer or you will damage its front end.',
+        'Click Start TX Calibration Tone below to transmit the 1200 Hz Low Tone.',
+        'Slowly turn the TX pot up: sidebands appear every ±1.2 kHz and the center carrier shrinks.',
+        'Stop at the FIRST deep carrier null (center carrier peak drops nearly to zero for the first time — modulation index 2.405 = 2.866 kHz deviation), or nudge up slightly for ~3.0 kHz, then click Stop TX.',
+      ],
+      note: 'Note: TinySA’s narrowest RBW is too wide to resolve this Bessel carrier null cleanly.',
+    },
+    earDistort: {
+      heading: 'Distortion Threshold Check (Monitor Radio)',
+      steps: [
+        'Start with the TX pot turned all the way down, and tune a second receiver to your packet frequency.',
+        'Click Start TX Calibration Tone below to transmit the 2200 Hz High Tone.',
+        'Slowly turn the TX pot up until the tone begins to sound overdriven or distorted on the monitor radio.',
+        'Back the pot down well below the distortion point, then click Stop TX.',
+      ],
+    },
+    earLoudness: {
+      heading: 'Loudness Match (Monitor Radio or Oscilloscope)',
+      steps: [
+        'Start with the TX pot turned all the way down, and tune a second receiver to your packet frequency to hear local packet stations.',
+        'Click Start TX Calibration Tone below to send alternating 1200 / 2200 Hz tones.',
+        'Slowly turn the TX pot up until loudness matches other local packet stations (or match Vpp on an oscilloscope), then click Stop TX.',
+      ],
+    },
+    meter: {
+      heading: 'Deviation Meter / Service Monitor',
+      steps: [
+        'Start with the TX pot turned all the way down, and connect your radio into a dummy load coupled to your service monitor / deviation meter.',
+        'Click Start TX Calibration Tone below to send alternating 1200 / 2200 Hz tones.',
+        'Adjust the TX pot for 2.5–3.5 kHz FM deviation (typical for IARU Region 2), then click Stop TX.',
+      ],
+    },
+  };
 
   const els = {};
 
@@ -107,17 +199,94 @@
     els.btnLamptest.classList.toggle('btn-primary', !lampTestActive);
   }
 
-  function syncUiState() {
-    const connected = client.isConnected;
-    const txRunning = pttModeActive || testPacketsActive || testWaveformActive;
+  function syncConnectUi(connected) {
+    [els.btnConnect, els.btnCalConnect].filter(Boolean).forEach((btn) => {
+      btn.textContent = connected ? 'Disconnect OpenTNC' : 'Connect OpenTNC';
+      btn.classList.toggle('btn-danger', connected);
+      btn.classList.toggle('btn-primary', !connected);
+      btn.disabled = isBusy || !('serial' in navigator);
+    });
+  }
 
-    if (els.btnConnect) {
-      els.btnConnect.textContent = connected ? 'Disconnect OpenTNC' : 'Connect OpenTNC';
-      els.btnConnect.classList.toggle('btn-danger', connected);
-      els.btnConnect.classList.toggle('btn-primary', !connected);
-      els.btnConnect.disabled = isBusy || !('serial' in navigator);
+  function syncCalibrateWizardUi(connected, calActive, txRunning) {
+    setStatusPill(
+      els.calStatus,
+      connected
+        ? calTxWizardActive
+          ? 'Transmitting'
+          : calRxMonitorActive
+            ? 'RX Monitor'
+            : 'Connected'
+        : 'Disconnected',
+      connected ? 'connected' : 'disconnected'
+    );
+
+    if (els.calStep2Disconnected) els.calStep2Disconnected.hidden = connected;
+    if (els.calStep3Disconnected) els.calStep3Disconnected.hidden = connected;
+    if (els.calStep4Connected) els.calStep4Connected.hidden = !connected;
+    if (els.calStep4Disconnected) els.calStep4Disconnected.hidden = connected;
+
+    if (els.btnCalRxToggle) {
+      els.btnCalRxToggle.disabled =
+        !connected ||
+        isBusy ||
+        pttModeActive ||
+        calTxWizardActive ||
+        testPacketsActive ||
+        testWaveformActive;
+      els.btnCalRxToggle.textContent = calRxMonitorActive
+        ? 'Exit RX Monitor (Stop CALibrate)'
+        : 'Enter RX Monitor (CALibrate)';
+      els.btnCalRxToggle.classList.toggle('btn-danger', calRxMonitorActive);
+      els.btnCalRxToggle.classList.toggle('btn-primary', !calRxMonitorActive);
+    }
+    if (els.indicatorCalRxDot) {
+      els.indicatorCalRxDot.classList.toggle('active', calRxMonitorActive);
+    }
+    if (els.calRxStateLabel) {
+      els.calRxStateLabel.textContent = calRxMonitorActive
+        ? 'RX Monitor Active (CALibrate idle — watch leftmost RUN LED)'
+        : 'RX Monitor Inactive';
     }
 
+    if (els.selectCalWizardMod) {
+      els.selectCalWizardMod.disabled = !connected || isBusy;
+    }
+    if (els.btnCalTxToggle) {
+      els.btnCalTxToggle.disabled =
+        !connected ||
+        isBusy ||
+        pttModeActive ||
+        calRxMonitorActive ||
+        testPacketsActive ||
+        testWaveformActive;
+      els.btnCalTxToggle.classList.toggle('tx-active', calTxWizardActive);
+      els.btnCalTxToggle.textContent = calTxWizardActive
+        ? 'STOP TX CALIBRATION TONE'
+        : 'START TX CALIBRATION TONE';
+    }
+    if (els.indicatorCalTxDot) {
+      els.indicatorCalTxDot.classList.toggle('active', calTxWizardActive);
+    }
+    if (els.calTxStateLabel) {
+      els.calTxStateLabel.textContent = calTxWizardActive ? 'TX Active (CALibrate)' : 'TX Idle';
+    }
+
+    document.querySelectorAll('.cal-step-pill').forEach((pill) => {
+      pill.disabled = isBusy || isTransitioningStep;
+    });
+    if (els.btnCalStep1Next) els.btnCalStep1Next.disabled = isBusy || isTransitioningStep;
+    if (els.btnCalStep2Back) els.btnCalStep2Back.disabled = isBusy || isTransitioningStep;
+    if (els.btnCalStep2Next) els.btnCalStep2Next.disabled = isBusy || isTransitioningStep;
+    if (els.btnCalStep3Back) els.btnCalStep3Back.disabled = isBusy || isTransitioningStep;
+    if (els.btnCalStep3Next) els.btnCalStep3Next.disabled = isBusy || isTransitioningStep;
+    if (els.btnCalRestart) els.btnCalRestart.disabled = isBusy || isTransitioningStep;
+
+    void calActive;
+    void txRunning;
+  }
+
+  function syncTestTabUi(connected, calActive, txRunning) {
     setStatusPill(
       els.pttStatus,
       connected ? (txRunning ? 'Transmitting' : 'Connected') : 'Disconnected',
@@ -137,31 +306,50 @@
     if (els.selectCalTone) els.selectCalTone.disabled = !connected || isBusy;
     if (els.selectCalMod) els.selectCalMod.disabled = !connected || isBusy;
     if (els.btnPttTrigger) {
-      els.btnPttTrigger.disabled = !connected || isBusy || testPacketsActive || testWaveformActive;
+      els.btnPttTrigger.disabled =
+        !connected ||
+        isBusy ||
+        calRxMonitorActive ||
+        calTxWizardActive ||
+        testPacketsActive ||
+        testWaveformActive;
     }
     if (els.btnTestPackets) {
-      els.btnTestPackets.disabled = !connected || isBusy || pttModeActive || testWaveformActive;
+      els.btnTestPackets.disabled = !connected || isBusy || calActive || testWaveformActive;
     }
     if (els.btnTestWaveform) {
-      els.btnTestWaveform.disabled = !connected || isBusy || pttModeActive || testPacketsActive;
+      els.btnTestWaveform.disabled = !connected || isBusy || calActive || testPacketsActive;
     }
     if (els.groupTestWaveform) {
       els.groupTestWaveform.hidden = !connected || !g3ruhSupported;
     }
 
-    if (els.btnLamptest) els.btnLamptest.disabled = !connected || isBusy || txRunning;
-    if (els.checkRxMonitor) els.checkRxMonitor.disabled = !connected || isBusy || txRunning;
-    if (els.btnRefreshStats) els.btnRefreshStats.disabled = !connected || isBusy || txRunning;
+    if (els.btnLamptest) els.btnLamptest.disabled = !connected || isBusy || calActive || txRunning;
+    if (els.checkRxMonitor)
+      els.checkRxMonitor.disabled = !connected || isBusy || calActive || txRunning;
+    if (els.btnRefreshStats)
+      els.btnRefreshStats.disabled = !connected || isBusy || calActive || txRunning;
 
     if (els.btnConsoleCtrlC) els.btnConsoleCtrlC.disabled = !connected;
-    if (els.btnConsoleHelp) els.btnConsoleHelp.disabled = !connected || txRunning;
+    if (els.btnConsoleHelp) els.btnConsoleHelp.disabled = !connected || calActive || txRunning;
     if (els.inputSerialCmd) {
-      els.inputSerialCmd.disabled = !connected || txRunning;
-      els.inputSerialCmd.placeholder = txRunning
-        ? 'Stop active TX test to send commands...'
-        : 'Type OpenTNC command (e.g. display, help, mycall)...';
+      els.inputSerialCmd.disabled = !connected || calActive || txRunning;
+      els.inputSerialCmd.placeholder =
+        calActive || txRunning
+          ? 'Stop active TX/CALibrate test to send commands...'
+          : 'Type OpenTNC command (e.g. display, help, mycall)...';
     }
-    if (els.btnSendSerialCmd) els.btnSendSerialCmd.disabled = !connected || txRunning;
+    if (els.btnSendSerialCmd) els.btnSendSerialCmd.disabled = !connected || calActive || txRunning;
+  }
+
+  function syncUiState() {
+    const connected = client.isConnected;
+    const calActive = pttModeActive || calRxMonitorActive || calTxWizardActive;
+    const txRunning = pttModeActive || calTxWizardActive || testPacketsActive || testWaveformActive;
+
+    syncConnectUi(connected);
+    syncCalibrateWizardUi(connected, calActive, txRunning);
+    syncTestTabUi(connected, calActive, txRunning);
 
     updateTxIndicator(txRunning);
     updateLampTestUi();
@@ -169,10 +357,13 @@
   }
 
   function renderTestDeviceInfo() {
-    if (!els.deviceInfo) return;
+    const infoEls = [els.deviceInfo, els.calDeviceInfo].filter(Boolean);
+    if (infoEls.length === 0) return;
     if (!client.isConnected) {
-      els.deviceInfo.hidden = true;
-      els.deviceInfo.textContent = '';
+      infoEls.forEach((el) => {
+        el.hidden = true;
+        el.textContent = '';
+      });
       return;
     }
     const firmwareLabel = OpenTncSerialClient.formatVersion(client.deviceVersionInfo);
@@ -180,13 +371,15 @@
       firmwareLabel ? `Firmware: ${firmwareLabel}` : null,
       currentMycall ? `Callsign: ${currentMycall}` : null,
     ].filter(Boolean);
-    if (parts.length === 0) {
-      els.deviceInfo.hidden = true;
-      els.deviceInfo.textContent = '';
-      return;
-    }
-    els.deviceInfo.textContent = `Connected OpenTNC — ${parts.join(' | ')}`;
-    els.deviceInfo.hidden = false;
+    infoEls.forEach((el) => {
+      if (parts.length === 0) {
+        el.hidden = true;
+        el.textContent = '';
+      } else {
+        el.textContent = `Connected OpenTNC — ${parts.join(' | ')}`;
+        el.hidden = false;
+      }
+    });
   }
 
   function renderStatsBox(displayOut) {
@@ -212,8 +405,10 @@
   }
 
   async function inspectDeviceForTest() {
-    if (!client.isConnected || client.activeSession !== 'idle') return;
+    if (!client.isConnected || client.activeSession !== 'idle' || isBusy) return;
     try {
+      isBusy = true;
+      syncUiState();
       if (!client.versionChecked) {
         await client.detectVersion();
       }
@@ -242,17 +437,29 @@
         els.checkRxMonitor.checked = monitorEnabled;
       }
       renderStatsBox(displayOut);
+      if (isCalibrateTabActive() && !hasValidMycall()) {
+        showAlert(
+          els.calAlert,
+          'warning',
+          'MYCALL is currently NOCALL. Set your callsign in Configure OpenTNC before Step 3 (TX Calibration).'
+        );
+      } else if (isCalibrateTabActive() && hasValidMycall()) {
+        showAlert(els.calAlert, null, '');
+      }
     } catch {
       // Non-fatal; user can still use console and calibration
+    } finally {
+      isBusy = false;
+      syncUiState();
     }
-    syncUiState();
   }
 
-  async function connectTestInterface() {
+  async function connectTestInterface(alertEl = els.pttAlert, statusEl = els.pttStatus) {
     if (isBusy) return;
     showAlert(els.pttAlert, null, '');
     showAlert(els.rxAlert, null, '');
     showAlert(els.serialAlert, null, '');
+    showAlert(els.calAlert, null, '');
 
     if (client.isConnected) {
       await stopAnyActiveTestSession();
@@ -266,18 +473,18 @@
     }
 
     if (!('serial' in navigator)) {
-      showAlert(els.pttAlert, 'error', 'Web Serial is not supported in this browser.');
+      showAlert(alertEl, 'error', 'Web Serial is not supported in this browser.');
       return;
     }
 
     try {
       isBusy = true;
       syncUiState();
-      setStatusPill(els.pttStatus, 'Connecting...', 'ready');
+      setStatusPill(statusEl, 'Connecting...', 'ready');
 
       await client.connect();
       await client.enterCommandMode(() => {
-        setStatusPill(els.pttStatus, 'Escaping mode...', 'ready');
+        setStatusPill(statusEl, 'Escaping mode...', 'ready');
       });
 
       clearTerminal();
@@ -288,21 +495,17 @@
     } catch (err) {
       await client.disconnect();
       if (err?.name === 'NotFoundError') {
-        showAlert(
-          els.pttAlert,
-          'warning',
-          `No serial port selected. ${getOsConnectionHint('serial')}`
-        );
+        showAlert(alertEl, 'warning', `No serial port selected. ${getOsConnectionHint('serial')}`);
       } else if (err?.name === 'SecurityError' || err?.name === 'NetworkError') {
         trackException(err, { module: 'opentnc_test', action: 'connect' });
         showAlert(
-          els.pttAlert,
+          alertEl,
           'error',
           `${err.message || String(err)} ${getOsConnectionHint('serial')}`
         );
       } else {
         trackException(err, { module: 'opentnc_test', action: 'connect' });
-        showAlert(els.pttAlert, 'error', err.message || String(err));
+        showAlert(alertEl, 'error', err.message || String(err));
       }
     } finally {
       isBusy = false;
@@ -314,13 +517,14 @@
     return Boolean(currentMycall && currentMycall.toUpperCase() !== 'NOCALL');
   }
 
-  function requireMycallAlert() {
+  function requireMycallAlert(alertEl = els.pttAlert) {
     if (hasValidMycall()) return true;
     showAlert(
-      els.pttAlert,
+      alertEl,
       'warning',
       'MYCALL is not set. Set your callsign in Configure OpenTNC before transmitting.'
     );
+    alertEl?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
     return false;
   }
 
@@ -331,43 +535,64 @@
     return '\r';
   }
 
-  async function startCalibrateTx() {
+  async function startCalibrateMode({
+    alertEl,
+    requireMycall,
+    toneByte = null,
+    modVal = '',
+    countdownEl = null,
+    setFlag,
+    onSuccess,
+  }) {
     if (!client.isConnected || isBusy || client.activeSession !== 'idle') return;
-    showAlert(els.pttAlert, null, '');
-    if (!requireMycallAlert()) return;
+    showAlert(alertEl, null, '');
+    if (requireMycall && !requireMycallAlert(alertEl)) return;
     try {
       isBusy = true;
       client.setActiveSession('calibrate');
-      pttModeActive = true;
+      setFlag(true);
       syncUiState();
 
+      client.monitor.clearBuffer();
       await client.writeText('calibrate\r');
-      await client.monitor.waitFor('Enter: control-C to exit', 1500);
-
-      // Send the tone byte first so CALibrate enters sending=true; console.c only
-      // applies '0'/'1' modulator switches (via restart_needed) while sending is active.
-      await client.writeText(getCalibrateToneByte());
-
-      const modVal = els.selectCalMod?.value || '';
-      if (modVal === '0' || modVal === '1') {
-        await new Promise((r) => setTimeout(r, 40));
-        await client.writeText(modVal);
+      const promptRes = await client.monitor.waitFor('Enter: control-C to exit', 1500);
+      if (!promptRes.matched) {
+        throw new Error(
+          'OpenTNC did not enter CALibrate mode. Ensure it is at cmd: and try again.'
+        );
       }
-      trackPostHog('opentnc_test_calibrate_start', { tone: els.selectCalTone?.value });
+
+      if (toneByte) {
+        // Send the tone byte first so CALibrate enters sending=true; console.c only
+        // applies '0'/'1' modulator switches (via restart_needed) while sending is active.
+        await client.writeText(toneByte);
+        if (modVal === '0' || modVal === '1') {
+          await new Promise((r) => setTimeout(r, 40));
+          await client.writeText(modVal);
+        }
+      }
+      if (countdownEl) {
+        startCalCountdown(countdownEl);
+      }
+      onSuccess?.();
     } catch (err) {
-      pttModeActive = false;
+      setFlag(false);
+      stopCalCountdown();
       client.setActiveSession('idle');
-      showAlert(els.pttAlert, 'error', err.message || String(err));
+      showAlert(alertEl, 'error', err.message || String(err));
     } finally {
       isBusy = false;
       syncUiState();
     }
   }
 
-  async function stopCalibrateTx() {
-    if (!pttModeActive) return;
-    pttModeActive = false;
+  async function stopCalibrateMode({ isActive, setFlag, stopCountdownFlag = false }) {
+    if (!isActive()) return;
+    setFlag(false);
+    if (stopCountdownFlag) stopCalCountdown();
     try {
+      isBusy = true;
+      syncUiState();
       if (client.isConnected) {
         await client.writeBytes([0x03]); // Ctrl-C exits CALibrate and releases PTT
         await client.monitor.waitFor('cmd:', 1500);
@@ -375,9 +600,34 @@
     } catch {
       // Ignore errors if port disconnected
     } finally {
+      isBusy = false;
       client.setActiveSession('idle');
       syncUiState();
     }
+  }
+
+  async function startCalibrateTx() {
+    await startCalibrateMode({
+      alertEl: els.pttAlert,
+      requireMycall: true,
+      toneByte: getCalibrateToneByte(),
+      modVal: els.selectCalMod?.value || '',
+      setFlag: (val) => {
+        pttModeActive = val;
+      },
+      onSuccess: () => {
+        trackPostHog('opentnc_test_calibrate_start', { tone: els.selectCalTone?.value });
+      },
+    });
+  }
+
+  async function stopCalibrateTx() {
+    await stopCalibrateMode({
+      isActive: () => pttModeActive,
+      setFlag: (val) => {
+        pttModeActive = val;
+      },
+    });
   }
 
   async function handlePttPress() {
@@ -494,15 +744,234 @@
     }
   }
 
+  function stopCalCountdown() {
+    if (calCountdownTimer) {
+      clearInterval(calCountdownTimer);
+      calCountdownTimer = null;
+    }
+    if (els.calRxCountdown) els.calRxCountdown.hidden = true;
+    if (els.calTxCountdown) els.calTxCountdown.hidden = true;
+  }
+
+  function formatCountdown(seconds) {
+    const mins = Math.floor(seconds / 60);
+    const secs = String(seconds % 60).padStart(2, '0');
+    return `${mins}:${secs}`;
+  }
+
+  function startCalCountdown(targetEl) {
+    stopCalCountdown();
+    calCountdownDeadline = Date.now() + 480000;
+    const updateTick = () => {
+      const remaining = Math.max(0, Math.ceil((calCountdownDeadline - Date.now()) / 1000));
+      if (remaining <= 0) {
+        stopCalCountdown();
+        stopAnyActiveTestSession();
+        return;
+      }
+      if (targetEl) {
+        targetEl.textContent = formatCountdown(remaining);
+      }
+    };
+    if (targetEl) {
+      targetEl.textContent = formatCountdown(480);
+      targetEl.hidden = false;
+    }
+    calCountdownTimer = setInterval(updateTick, 1000);
+  }
+
+  function getWizardToneConfig() {
+    if (wizardTxMethod === 'bessel') {
+      return { byte: 'L', label: 'Low Tone (1200 Hz)' };
+    }
+    if (wizardTxMethod === 'ear') {
+      if (els.radioCalEarDistort?.checked) {
+        return { byte: 'H', label: 'High Tone (2200 Hz)' };
+      }
+      return { byte: '\r', label: 'Alternating Tones (1200 / 2200 Hz)' };
+    }
+    return { byte: '\r', label: 'Alternating Tones (1200 / 2200 Hz)' };
+  }
+
+  function appendGuideList(container, { heading, steps, note }) {
+    if (!container) return;
+    const title = document.createElement('strong');
+    title.textContent = heading;
+    const list = document.createElement('ol');
+    for (const stepText of steps) {
+      const li = document.createElement('li');
+      li.textContent = stepText;
+      list.appendChild(li);
+    }
+    const nodes = [title, list];
+    if (note) {
+      const p = document.createElement('p');
+      p.className = 'form-hint';
+      p.textContent = note;
+      nodes.push(p);
+    }
+    container.replaceChildren(...nodes);
+  }
+
+  function renderCalWizardGuides() {
+    const rxHw = els.selectCalRxHw?.value || 'passive';
+    const txHw = els.selectCalTxHw?.value || '1200';
+
+    appendGuideList(els.calRxGuide, RX_GUIDES[rxHw] || RX_GUIDES.passive);
+    appendGuideList(els.calTxBallpark, TX_BALLPARK_GUIDES[txHw] || TX_BALLPARK_GUIDES[1200]);
+
+    if (els.calEarSubmode) {
+      els.calEarSubmode.hidden = wizardTxMethod !== 'ear';
+    }
+    const toneCfg = getWizardToneConfig();
+    if (els.inputCalWizardTone) {
+      els.inputCalWizardTone.value = toneCfg.label;
+    }
+
+    const methodKey =
+      wizardTxMethod === 'ear'
+        ? els.radioCalEarDistort?.checked
+          ? 'earDistort'
+          : 'earLoudness'
+        : wizardTxMethod === 'meter'
+          ? 'meter'
+          : 'bessel';
+    appendGuideList(els.calTxGuide, TX_METHOD_GUIDES[methodKey]);
+  }
+
+  async function enterCalibrateIdle() {
+    await startCalibrateMode({
+      alertEl: els.calAlert,
+      requireMycall: false,
+      countdownEl: els.calRxCountdown,
+      setFlag: (val) => {
+        calRxMonitorActive = val;
+      },
+      onSuccess: () => {
+        trackPostHog('opentnc_cal_wizard_rx_start', { rx_hw: els.selectCalRxHw?.value });
+      },
+    });
+  }
+
+  async function stopCalRxMonitor() {
+    await stopCalibrateMode({
+      isActive: () => calRxMonitorActive,
+      setFlag: (val) => {
+        calRxMonitorActive = val;
+      },
+      stopCountdownFlag: true,
+    });
+  }
+
+  async function toggleCalRxMonitor() {
+    if (calRxMonitorActive) {
+      await stopCalRxMonitor();
+    } else {
+      await enterCalibrateIdle();
+    }
+  }
+
+  async function startCalTxWizard() {
+    const toneCfg = getWizardToneConfig();
+    await startCalibrateMode({
+      alertEl: els.calAlert,
+      requireMycall: true,
+      toneByte: toneCfg.byte,
+      modVal: els.selectCalWizardMod?.value || '',
+      countdownEl: els.calTxCountdown,
+      setFlag: (val) => {
+        calTxWizardActive = val;
+      },
+      onSuccess: () => {
+        trackPostHog('opentnc_cal_wizard_tx_start', {
+          method: wizardTxMethod,
+          tone: toneCfg.label,
+        });
+      },
+    });
+  }
+
+  async function stopCalTxWizard() {
+    await stopCalibrateMode({
+      isActive: () => calTxWizardActive,
+      setFlag: (val) => {
+        calTxWizardActive = val;
+      },
+      stopCountdownFlag: true,
+    });
+  }
+
+  async function toggleCalTxWizard() {
+    if (calTxWizardActive) {
+      await stopCalTxWizard();
+    } else {
+      await startCalTxWizard();
+    }
+  }
+
+  async function setWizardStep(nextStep, focusHeading = false) {
+    if (isTransitioningStep || isBusy) return;
+    const clamped = Math.max(1, Math.min(4, Number(nextStep) || 1));
+    isTransitioningStep = true;
+    syncUiState();
+    try {
+      if (clamped !== wizardStep) {
+        await stopAnyActiveTestSession();
+        showAlert(els.calAlert, null, '');
+      }
+      wizardStep = clamped;
+      document.querySelectorAll('.cal-step-pill').forEach((pill) => {
+        const stepNum = Number(pill.dataset.calStep);
+        const isActive = stepNum === wizardStep;
+        pill.classList.toggle('active', isActive);
+        pill.classList.toggle('completed', stepNum < wizardStep);
+        if (isActive) {
+          pill.setAttribute('aria-current', 'step');
+        } else {
+          pill.removeAttribute('aria-current');
+        }
+      });
+      let activePane = null;
+      for (let i = 1; i <= 4; i += 1) {
+        const pane = document.getElementById(`opentnc-cal-step-${i}`);
+        if (pane) {
+          pane.hidden = i !== wizardStep;
+          if (i === wizardStep) activePane = pane;
+        }
+      }
+      renderCalWizardGuides();
+      if (focusHeading && activePane) {
+        activePane.querySelector('h3')?.focus();
+      }
+    } finally {
+      isTransitioningStep = false;
+      syncUiState();
+    }
+  }
+
   async function stopAnyActiveTestSession() {
-    if (pttModeActive) {
-      await stopCalibrateTx();
-    }
-    if (testPacketsActive) {
-      await stopStreamingTestCommand('testpackets');
-    }
-    if (testWaveformActive) {
-      await stopStreamingTestCommand('testwaveform');
+    if (stopSessionPromise) return stopSessionPromise;
+    stopSessionPromise = (async () => {
+      if (pttModeActive) {
+        await stopCalibrateTx();
+      }
+      if (calRxMonitorActive) {
+        await stopCalRxMonitor();
+      }
+      if (calTxWizardActive) {
+        await stopCalTxWizard();
+      }
+      if (testPacketsActive) {
+        await stopStreamingTestCommand('testpackets');
+      }
+      if (testWaveformActive) {
+        await stopStreamingTestCommand('testwaveform');
+      }
+    })();
+    try {
+      await stopSessionPromise;
+    } finally {
+      stopSessionPromise = null;
     }
   }
 
@@ -563,6 +1032,8 @@
       !client.isConnected ||
       !els.inputSerialCmd ||
       pttModeActive ||
+      calRxMonitorActive ||
+      calTxWizardActive ||
       testPacketsActive ||
       testWaveformActive
     ) {
@@ -584,9 +1055,56 @@
     return els.testPanel?.classList.contains('active');
   }
 
+  function isCalibrateTabActive() {
+    return els.calibratePanel?.classList.contains('active');
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     els.testPanel = document.getElementById('opentnc-test-panel');
+    els.calibratePanel = document.getElementById('opentnc-calibrate-panel');
     els.warningBanner = document.getElementById('opentnc-test-unsupported-warning');
+    els.calWarningBanner = document.getElementById('opentnc-cal-unsupported-warning');
+
+    els.calStatus = document.getElementById('opentnc-cal-status');
+    els.calAlert = document.getElementById('opentnc-cal-alert');
+    els.btnCalConnect = document.getElementById('btn-opentnc-cal-connect');
+    els.calDeviceInfo = document.getElementById('opentnc-cal-device-info');
+    els.selectCalTxHw = document.getElementById('select-opentnc-cal-tx-hw');
+    els.selectCalRxHw = document.getElementById('select-opentnc-cal-rx-hw');
+    els.calRxGuide = document.getElementById('opentnc-cal-rx-guide');
+    els.btnCalRxToggle = document.getElementById('btn-opentnc-cal-rx-toggle');
+    els.indicatorCalRxDot = document.getElementById('indicator-opentnc-cal-rx-dot');
+    els.calRxStateLabel = document.getElementById('opentnc-cal-rx-state-label');
+    els.calRxCountdown = document.getElementById('opentnc-cal-rx-countdown');
+    els.calTxBallpark = document.getElementById('opentnc-cal-tx-ballpark');
+    els.calEarSubmode = document.getElementById('opentnc-cal-ear-submode');
+    els.calTxGuide = document.getElementById('opentnc-cal-tx-guide');
+    els.selectCalWizardMod = document.getElementById('select-opentnc-cal-wizard-mod');
+    els.inputCalWizardTone = document.getElementById('input-opentnc-cal-wizard-tone');
+    els.radioCalEarDistort = document.getElementById('radio-opentnc-cal-ear-distort');
+    els.btnCalTxToggle = document.getElementById('btn-opentnc-cal-tx-toggle');
+    els.indicatorCalTxDot = document.getElementById('indicator-opentnc-cal-tx-dot');
+    els.calTxStateLabel = document.getElementById('opentnc-cal-tx-state-label');
+    els.calTxCountdown = document.getElementById('opentnc-cal-tx-countdown');
+    els.calStep2Disconnected = document.getElementById('opentnc-cal-step2-disconnected');
+    els.calStep3Disconnected = document.getElementById('opentnc-cal-step3-disconnected');
+    els.calStep4Connected = document.getElementById('opentnc-cal-step4-connected');
+    els.calStep4Disconnected = document.getElementById('opentnc-cal-step4-disconnected');
+    els.btnCalStep1Next = document.getElementById('btn-opentnc-cal-step1-next');
+    els.btnCalStep2Back = document.getElementById('btn-opentnc-cal-step2-back');
+    els.btnCalStep2Next = document.getElementById('btn-opentnc-cal-step2-next');
+    els.btnCalStep3Back = document.getElementById('btn-opentnc-cal-step3-back');
+    els.btnCalStep3Next = document.getElementById('btn-opentnc-cal-step3-next');
+    els.btnCalRestart = document.getElementById('btn-opentnc-cal-restart');
+
+    try {
+      const savedTxHw = localStorage.getItem('opentnc_cal_tx_hw');
+      if (savedTxHw && els.selectCalTxHw) els.selectCalTxHw.value = savedTxHw;
+      const savedRxHw = localStorage.getItem('opentnc_cal_rx_hw');
+      if (savedRxHw && els.selectCalRxHw) els.selectCalRxHw.value = savedRxHw;
+    } catch {
+      // Ignore storage errors
+    }
 
     els.pttStatus = document.getElementById('opentnc-test-ptt-status');
     els.pttAlert = document.getElementById('opentnc-test-ptt-alert');
@@ -622,6 +1140,9 @@
     if (els.warningBanner && !('serial' in navigator)) {
       els.warningBanner.hidden = false;
     }
+    if (els.calWarningBanner && !('serial' in navigator)) {
+      els.calWarningBanner.hidden = false;
+    }
 
     window.getOpenTncTestDiagnostics = () => ({
       mycall: currentMycall || '',
@@ -635,11 +1156,19 @@
       appendTerminal(chunk);
       if (
         !isBusy &&
-        (testPacketsActive || testWaveformActive) &&
+        (testPacketsActive ||
+          testWaveformActive ||
+          pttModeActive ||
+          calRxMonitorActive ||
+          calTxWizardActive) &&
         /(?:^|\n)cmd:\s*$/.test(terminalBuffer)
       ) {
         testPacketsActive = false;
         testWaveformActive = false;
+        pttModeActive = false;
+        calRxMonitorActive = false;
+        calTxWizardActive = false;
+        stopCalCountdown();
         priorModeBeforeTest = null;
         client.setActiveSession('idle');
         syncUiState();
@@ -650,9 +1179,14 @@
     client.onConnectionChange((connected) => {
       if (!connected) {
         pttModeActive = false;
+        calRxMonitorActive = false;
+        calTxWizardActive = false;
+        stopCalCountdown();
         testPacketsActive = false;
         testWaveformActive = false;
         lampTestActive = false;
+        g3ruhSupported = false;
+        currentMycall = '';
         priorModeBeforeTest = null;
         pttPressActive = false;
         spacebarHeld = false;
@@ -660,22 +1194,93 @@
         appendTerminal('\n--- Serial Terminal Disconnected ---\n');
       } else {
         clearTerminal();
-        if (isTestTabActive()) {
+        if (isTestTabActive() || isCalibrateTabActive()) {
           inspectDeviceForTest();
         }
       }
       syncUiState();
     });
 
-    // When switching to the Test Interface tab while already connected, refresh device info
-    document.getElementById('tab-opentnc-test')?.addEventListener('click', () => {
+    async function refreshTestOrCalView() {
+      await stopAnyActiveTestSession();
       if (client.isConnected && client.activeSession === 'idle') {
-        inspectDeviceForTest();
+        await inspectDeviceForTest();
       }
       syncUiState();
-    });
+    }
+    window.refreshOpenTncTestView = refreshTestOrCalView;
 
-    els.btnConnect?.addEventListener('click', connectTestInterface);
+    // When switching to Test Interface or Calibrate while already connected, refresh device info
+    document.getElementById('tab-opentnc-test')?.addEventListener('click', refreshTestOrCalView);
+    document
+      .getElementById('tab-opentnc-calibrate')
+      ?.addEventListener('click', refreshTestOrCalView);
+
+    els.btnConnect?.addEventListener('click', () => connectTestInterface());
+    els.btnCalConnect?.addEventListener('click', () =>
+      connectTestInterface(els.calAlert, els.calStatus)
+    );
+
+    // Guided Calibration Wizard controls
+    document.querySelectorAll('.cal-step-pill').forEach((pill) => {
+      pill.addEventListener('click', () => setWizardStep(pill.dataset.calStep, false));
+    });
+    els.btnCalStep1Next?.addEventListener('click', () => setWizardStep(2, true));
+    els.btnCalStep2Back?.addEventListener('click', () => setWizardStep(1, true));
+    els.btnCalStep2Next?.addEventListener('click', () => setWizardStep(3, true));
+    els.btnCalStep3Back?.addEventListener('click', () => setWizardStep(2, true));
+    els.btnCalStep3Next?.addEventListener('click', () => setWizardStep(4, true));
+    els.btnCalRestart?.addEventListener('click', () => setWizardStep(1, true));
+
+    els.selectCalTxHw?.addEventListener('change', () => {
+      try {
+        localStorage.setItem('opentnc_cal_tx_hw', els.selectCalTxHw.value);
+      } catch {
+        // Ignore storage errors
+      }
+      renderCalWizardGuides();
+    });
+    els.selectCalRxHw?.addEventListener('change', () => {
+      try {
+        localStorage.setItem('opentnc_cal_rx_hw', els.selectCalRxHw.value);
+      } catch {
+        // Ignore storage errors
+      }
+      renderCalWizardGuides();
+    });
+    document.querySelectorAll('.cal-method-card').forEach((card) => {
+      card.addEventListener('click', async () => {
+        if (isBusy) return;
+        if (calTxWizardActive) {
+          await stopCalTxWizard();
+        }
+        wizardTxMethod = card.dataset.calMethod || 'bessel';
+        document.querySelectorAll('.cal-method-card').forEach((c) => {
+          const active = c === card;
+          c.classList.toggle('active', active);
+          c.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        renderCalWizardGuides();
+      });
+    });
+    document.querySelectorAll('input[name="opentnc-cal-ear-mode"]').forEach((radio) => {
+      radio.addEventListener('change', () => {
+        renderCalWizardGuides();
+        if (calTxWizardActive && client.isConnected) {
+          client.writeText(getWizardToneConfig().byte).catch(() => {});
+        }
+      });
+    });
+    els.selectCalWizardMod?.addEventListener('change', () => {
+      const val = els.selectCalWizardMod.value;
+      if (calTxWizardActive && client.isConnected && (val === '0' || val === '1')) {
+        client.writeText(val).catch(() => {});
+      }
+    });
+    els.btnCalRxToggle?.addEventListener('click', toggleCalRxMonitor);
+    els.btnCalTxToggle?.addEventListener('click', toggleCalTxWizard);
+
+    renderCalWizardGuides();
 
     // Momentary / Toggle PTT button
     els.btnPttTrigger?.addEventListener('mousedown', handlePttPress);
@@ -735,6 +1340,10 @@
     els.btnConsoleCtrlC?.addEventListener('click', () => {
       if (pttModeActive) {
         stopCalibrateTx();
+      } else if (calRxMonitorActive) {
+        stopCalRxMonitor();
+      } else if (calTxWizardActive) {
+        stopCalTxWizard();
       } else if (testPacketsActive) {
         stopStreamingTestCommand('testpackets');
       } else if (testWaveformActive) {

@@ -35,11 +35,15 @@ canonical: https://flash.na6d.com/opentnc
     </p>
     <p class="page-orientation">
       New or recently received unit? OpenTNC firmware updates frequently—check
-      <strong>Update Firmware</strong> below first for the latest release, or jump to
+      <strong>Update Firmware</strong> below first for the latest release, jump to
       <button type="button" class="inline-tab-link" data-jump-tab="tab-opentnc-config">
         Configure OpenTNC
       </button>
-      to set your callsign and mode. Use a data-capable USB-C cable and close APRS/packet apps
+      to set your callsign and mode, or use
+      <button type="button" class="inline-tab-link" data-jump-tab="tab-opentnc-calibrate">
+        Calibrate
+      </button>
+      to dial in TX/RX audio levels. Use a data-capable USB-C cable and close APRS/packet apps
       first.
     </p>
   </div>
@@ -67,6 +71,17 @@ canonical: https://flash.na6d.com/opentnc
       tabindex="-1"
     >
       Configure OpenTNC
+    </button>
+    <button
+      class="tab-btn"
+      role="tab"
+      aria-selected="false"
+      aria-controls="opentnc-calibrate-panel"
+      data-tab="opentnc-calibrate-panel"
+      id="tab-opentnc-calibrate"
+      tabindex="-1"
+    >
+      Calibrate
     </button>
     <button
       class="tab-btn"
@@ -2261,6 +2276,320 @@ SUBSYSTEM=="usb", ATTR{idVendor}=="0483", ATTR{idProduct}=="df11", MODE="0666", 
             >.
           </div>
         </div>
+      </div>
+
+      <!-- OpenTNC Guided Calibration Panel -->
+      <div
+        id="opentnc-calibrate-panel"
+        class="panel"
+        role="tabpanel"
+        aria-labelledby="tab-opentnc-calibrate"
+      >
+        <div
+          id="opentnc-cal-unsupported-warning"
+          class="warning-banner warning-banner--flush"
+          hidden
+        >
+          Your browser does not support Web Serial API. Please use Google Chrome, Microsoft Edge, or
+          another Chromium-based desktop browser.
+        </div>
+
+        <section class="card">
+          <h2 class="card-title">
+            <span>Guided TX/RX Audio Calibration</span>
+            <span
+              id="opentnc-cal-status"
+              class="status-pill status-disconnected"
+              role="status"
+              aria-live="polite"
+              >Disconnected</span
+            >
+          </h2>
+
+          <p class="form-hint cal-intro">
+            Step-by-step walkthrough for setting your OpenTNC receive (RX) and transmit (TX) audio
+            potentiometers using the built-in <code>CALibrate</code> mode.
+          </p>
+
+          <!-- Stepper Header -->
+          <nav class="cal-wizard-steps" aria-label="Calibration Steps">
+            <button
+              type="button"
+              class="cal-step-pill active"
+              data-cal-step="1"
+              aria-current="step"
+            >
+              1. Setup
+            </button>
+            <button type="button" class="cal-step-pill" data-cal-step="2">2. RX Level</button>
+            <button type="button" class="cal-step-pill" data-cal-step="3">3. TX Level</button>
+            <button type="button" class="cal-step-pill" data-cal-step="4">4. Done</button>
+          </nav>
+
+          <div
+            id="opentnc-cal-alert"
+            class="alert-box error details-form-row"
+            role="alert"
+            aria-live="assertive"
+            hidden
+          ></div>
+
+          <!-- Step 1: Setup & Hardware Profile -->
+          <div id="opentnc-cal-step-1" class="cal-step-pane">
+            <div class="form-section">
+              <h3 class="stepper-title section-subtitle" tabindex="-1">
+                1. Connect &amp; Safety Check
+              </h3>
+              <p class="form-hint cal-intro">
+                Connect your OpenTNC over USB Serial (shared with
+                <strong>Configure OpenTNC</strong> and <strong>Test Interface</strong>). Attach a
+                <strong>dummy load</strong> or antenna before transmitting.
+              </p>
+              <div class="form-row details-form-row">
+                <button id="btn-opentnc-cal-connect" class="btn btn-primary btn-full" type="button">
+                  Connect OpenTNC
+                </button>
+              </div>
+              <div
+                id="opentnc-cal-device-info"
+                class="device-info-box device-info-box--compact"
+                hidden
+              ></div>
+            </div>
+
+            <div class="form-section form-section--last">
+              <h3 class="stepper-title section-subtitle">2. Select Your Board Hardware Profile</h3>
+              <p class="form-hint cal-intro">
+                OpenTNC boards use different TX/RX potentiometer networks. Choose yours to tailor
+                the starting ballpark and adjustment instructions (standard NA6D OpenTNC builds use
+                1200-baud TX + passive RX unless modified).
+              </p>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="select-opentnc-cal-tx-hw">TX Output Circuit</label>
+                  <select id="select-opentnc-cal-tx-hw">
+                    <option value="1200">
+                      1200-baud build (100 &#937; pot + 1 k&#937; resistor)
+                    </option>
+                    <option value="9600">
+                      9600-baud capable (5 k&#937; multi-turn pot + 0 &#937; jumper)
+                    </option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="select-opentnc-cal-rx-hw">RX Input Circuit</label>
+                  <select id="select-opentnc-cal-rx-hw">
+                    <option value="passive">Passive RX pot (1.x / 2.x / 3.x passive build)</option>
+                    <option value="active">Active RX amplifier pot (3.x active build)</option>
+                    <option value="none">No RX pot (bypassed — adjust on radio)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="cal-nav-row cal-nav-row--end">
+                <button type="button" id="btn-opentnc-cal-step1-next" class="btn btn-accent">
+                  Next: RX Calibration &rarr;
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 2: Receive (RX) Calibration -->
+          <div id="opentnc-cal-step-2" class="cal-step-pane" hidden>
+            <div class="form-section form-section--last">
+              <h3 class="stepper-title section-subtitle" tabindex="-1">
+                Step 2: Receive (RX) Audio Calibration (No RF Transmitted)
+              </h3>
+              <p class="form-hint cal-intro">
+                Enter <code>CALibrate</code> in listen-only mode first to verify your radio-to-TNC
+                receive audio isn't clipping the input (&gt;2 Vpp).
+              </p>
+
+              <div id="opentnc-cal-step2-disconnected" class="alert-box warning details-form-row">
+                Connect your OpenTNC in <strong>Step 1 (Setup)</strong> to enable RX Monitor mode.
+              </div>
+
+              <div id="opentnc-cal-rx-guide" class="cal-guide-box"></div>
+
+              <div class="form-row details-form-row">
+                <button
+                  id="btn-opentnc-cal-rx-toggle"
+                  class="btn btn-primary btn-full"
+                  type="button"
+                  disabled
+                >
+                  Enter RX Monitor (CALibrate)
+                </button>
+              </div>
+
+              <div class="cal-status-strip">
+                <span
+                  id="indicator-opentnc-cal-rx-dot"
+                  class="rx-active-indicator"
+                  aria-hidden="true"
+                ></span>
+                <span id="opentnc-cal-rx-state-label">RX Monitor Inactive</span>
+                <span id="opentnc-cal-rx-countdown" class="cal-countdown" hidden>8:00</span>
+              </div>
+
+              <div class="cal-nav-row">
+                <button type="button" id="btn-opentnc-cal-step2-back" class="btn btn-secondary">
+                  &larr; Back
+                </button>
+                <button type="button" id="btn-opentnc-cal-step2-next" class="btn btn-accent">
+                  Next: TX Calibration &rarr;
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 3: Transmit (TX) Calibration -->
+          <div id="opentnc-cal-step-3" class="cal-step-pane" hidden>
+            <div class="form-section">
+              <h3 class="stepper-title section-subtitle" tabindex="-1">
+                Step 3: Transmit (TX) Audio Calibration
+              </h3>
+              <div id="opentnc-cal-step3-disconnected" class="alert-box warning details-form-row">
+                Connect your OpenTNC in <strong>Step 1 (Setup)</strong> to transmit calibration
+                tones.
+              </div>
+              <div id="opentnc-cal-tx-ballpark" class="cal-guide-box"></div>
+
+              <h4 class="cal-subheading">Choose Your Calibration Method</h4>
+              <div class="cal-method-grid" role="group" aria-label="TX Calibration Method">
+                <button
+                  type="button"
+                  class="cal-method-card active"
+                  data-cal-method="bessel"
+                  aria-pressed="true"
+                >
+                  <span class="cal-method-title">Bessel-Null</span>
+                  <span class="cal-method-desc">RF spectrum analyzer (1200 Hz carrier null)</span>
+                </button>
+                <button
+                  type="button"
+                  class="cal-method-card"
+                  data-cal-method="ear"
+                  aria-pressed="false"
+                >
+                  <span class="cal-method-title">Monitor Radio</span>
+                  <span class="cal-method-desc">By ear or oscilloscope (no RF analyzer)</span>
+                </button>
+                <button
+                  type="button"
+                  class="cal-method-card"
+                  data-cal-method="meter"
+                  aria-pressed="false"
+                >
+                  <span class="cal-method-title">Deviation Meter</span>
+                  <span class="cal-method-desc">Service monitor / calibrated meter</span>
+                </button>
+              </div>
+
+              <div id="opentnc-cal-ear-submode" class="cal-submode-row" hidden>
+                <label class="checkbox-item" for="radio-opentnc-cal-ear-loudness">
+                  <input
+                    type="radio"
+                    name="opentnc-cal-ear-mode"
+                    id="radio-opentnc-cal-ear-loudness"
+                    value="alt"
+                    checked
+                  />
+                  Loudness Match (Alternating 1200 / 2200 Hz)
+                </label>
+                <label class="checkbox-item" for="radio-opentnc-cal-ear-distort">
+                  <input
+                    type="radio"
+                    name="opentnc-cal-ear-mode"
+                    id="radio-opentnc-cal-ear-distort"
+                    value="high"
+                  />
+                  Distortion Threshold (2200 Hz High Tone)
+                </label>
+              </div>
+
+              <div id="opentnc-cal-tx-guide" class="cal-guide-box"></div>
+            </div>
+
+            <div class="form-section form-section--last">
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="select-opentnc-cal-wizard-mod">Modulator</label>
+                  <select id="select-opentnc-cal-wizard-mod" disabled>
+                    <option value="">Default (Current Setting)</option>
+                    <option value="0">PWM Modulator (0)</option>
+                    <option value="1">Delta-Sigma Modulator (1)</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="input-opentnc-cal-wizard-tone">Selected Tone</label>
+                  <input
+                    type="text"
+                    id="input-opentnc-cal-wizard-tone"
+                    value="Low Tone (1200 Hz)"
+                    readonly
+                  />
+                </div>
+              </div>
+
+              <button id="btn-opentnc-cal-tx-toggle" class="btn btn-ptt" type="button" disabled>
+                START TX CALIBRATION TONE
+              </button>
+
+              <div class="ptt-controls-row">
+                <div class="ptt-source-indicator">
+                  <span
+                    id="indicator-opentnc-cal-tx-dot"
+                    class="tx-active-indicator"
+                    aria-hidden="true"
+                  ></span>
+                  <span id="opentnc-cal-tx-state-label" class="ptt-tx-label">TX Idle</span>
+                </div>
+                <span id="opentnc-cal-tx-countdown" class="cal-countdown" hidden>8:00</span>
+              </div>
+
+              <div class="cal-nav-row">
+                <button type="button" id="btn-opentnc-cal-step3-back" class="btn btn-secondary">
+                  &larr; Back
+                </button>
+                <button type="button" id="btn-opentnc-cal-step3-next" class="btn btn-accent">
+                  Next: Finish &rarr;
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 4: Verify & Finish -->
+          <div id="opentnc-cal-step-4" class="cal-step-pane" hidden>
+            <div class="form-section form-section--last">
+              <h3 class="stepper-title section-subtitle" tabindex="-1">
+                Step 4: Calibration Complete
+              </h3>
+              <div id="opentnc-cal-step4-connected" class="alert-box success" hidden>
+                <strong>Ready for packet operation:</strong> OpenTNC has exited
+                <code>CALibrate</code> mode and returned to <code>cmd:</code>. Your hardware
+                potentiometer levels are set.
+              </div>
+              <div id="opentnc-cal-step4-disconnected" class="alert-box warning">
+                <strong>Not connected:</strong> Connect your OpenTNC in Step 1 if you haven&rsquo;t
+                calibrated your hardware yet.
+              </div>
+              <p class="form-hint">
+                Next, head to <strong>Test Interface</strong> to send AX.25 test packets or monitor
+                live received frames, or return to <strong>Configure OpenTNC</strong> to enable KISS
+                mode for APRS/Winlink.
+              </p>
+              <div class="cal-nav-row">
+                <button type="button" id="btn-opentnc-cal-restart" class="btn btn-secondary">
+                  &larr; Run Calibration Again
+                </button>
+                <button type="button" class="btn btn-primary" data-jump-tab="tab-opentnc-test">
+                  Open Test Interface &rarr;
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
       </div>
 
       <!-- OpenTNC Test Interface Panel -->

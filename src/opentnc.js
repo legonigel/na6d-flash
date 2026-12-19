@@ -1122,6 +1122,15 @@ document.addEventListener('DOMContentLoaded', async () => {
   const tabButtons = document.querySelectorAll('.tab-nav .tab-btn');
   const tabPanels = document.querySelectorAll('.layout-grid .panel');
   const activateTab = (tabId) => {
+    const activePanelId = document.querySelector('.layout-grid .panel.active')?.id;
+    if (
+      activePanelId &&
+      activePanelId !== tabId &&
+      (activePanelId === 'opentnc-calibrate-panel' || activePanelId === 'opentnc-test-panel') &&
+      typeof window.stopOpenTncTestSession === 'function'
+    ) {
+      window.stopOpenTncTestSession();
+    }
     tabButtons.forEach((btn) => {
       const isMatch = btn.dataset.tab === tabId;
       btn.classList.toggle('active', isMatch);
@@ -1143,6 +1152,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       let newHash = '#flash';
       if (tabId === 'opentnc-config-panel') {
         newHash = '#config';
+      } else if (tabId === 'opentnc-calibrate-panel') {
+        newHash = '#calibrate';
       } else if (tabId === 'opentnc-test-panel') {
         newHash = '#test';
       }
@@ -1204,8 +1215,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     const hash = window.location.hash;
     if (hash === '#config' || hash === '#opentnc-config-panel') {
       activateTab('opentnc-config-panel');
+    } else if (hash === '#calibrate' || hash === '#opentnc-calibrate-panel') {
+      activateTab('opentnc-calibrate-panel');
+      window.refreshOpenTncTestView?.();
     } else if (hash === '#test' || hash === '#opentnc-test-panel') {
       activateTab('opentnc-test-panel');
+      window.refreshOpenTncTestView?.();
     } else if (hash === '#flash' || hash === '#opentnc-flash-panel') {
       activateTab('opentnc-flash-panel');
     }
