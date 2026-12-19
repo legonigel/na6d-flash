@@ -372,8 +372,8 @@ function updateBoardUI() {
   if (uf2Act) uf2Act.hidden = isDfu;
   if (uf2ActNotes) uf2ActNotes.hidden = isDfu;
   if (bpAct) bpAct.hidden = !isDfu;
-  if (flashWarn) flashWarn.hidden = hasSerial && hasDirPicker;
-  if (dfuWarn) dfuWarn.hidden = !isDfu || hasUsb || !flashWarn?.hidden;
+  if (flashWarn) flashWarn.hidden = isDfu || (hasSerial && hasDirPicker);
+  if (dfuWarn) dfuWarn.hidden = !isDfu || hasUsb;
 
   if (!isDfu && blackpillDfuDevice) {
     resetBlackpillState(true);
