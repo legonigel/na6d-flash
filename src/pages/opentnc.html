@@ -208,8 +208,7 @@ canonical: https://flash.na6d.com/opentnc
               </div>
               <div
                 id="blackpill-device-info"
-                class="device-info-box device-info-box--compact"
-                style="display: none"
+                class="device-info-box device-info-box--compact is-hidden"
               ></div>
             </div>
 
@@ -489,11 +488,7 @@ SUBSYSTEM=="usb", ATTR{idVendor}=="0483", ATTR{idProduct}=="df11", MODE="0666", 
             ></div>
 
             <!-- Progress Section -->
-            <div
-              id="opentnc-progress-container"
-              class="opentnc-progress-container"
-              style="display: none"
-            >
+            <div id="opentnc-progress-container" class="opentnc-progress-container is-hidden">
               <div
                 id="opentnc-progress-status"
                 class="dfu-progress-status"
@@ -523,8 +518,7 @@ SUBSYSTEM=="usb", ATTR{idVendor}=="0483", ATTR{idProduct}=="df11", MODE="0666", 
 
               <div
                 id="uf2-drive-info"
-                class="device-info-box opentnc-device-info--inline"
-                style="display: none"
+                class="device-info-box opentnc-device-info--inline is-hidden"
               ></div>
             </div>
           </div>
@@ -2296,7 +2290,7 @@ SUBSYSTEM=="usb", ATTR{idVendor}=="0483", ATTR{idProduct}=="df11", MODE="0666", 
 
             <!-- Connection setup -->
             <div class="form-section">
-              <p class="form-hint" style="margin-top: 0">
+              <p class="form-hint form-hint--flush">
                 Uses USB Serial (<code>cmd:</code>) and shares your connection with
                 <strong>Configure OpenTNC</strong>. Connect a dummy load or antenna before
                 transmitting.
@@ -2328,7 +2322,7 @@ SUBSYSTEM=="usb", ATTR{idVendor}=="0483", ATTR{idProduct}=="df11", MODE="0666", 
 
             <!-- Calibration Tone & PTT Control -->
             <div class="form-section ptt-trigger-section">
-              <div class="form-row" style="text-align: left">
+              <div class="form-row form-row--left">
                 <div class="form-group">
                   <label for="select-opentnc-cal-tone">Calibration Tone</label>
                   <select id="select-opentnc-cal-tone" disabled>
@@ -2338,7 +2332,7 @@ SUBSYSTEM=="usb", ATTR{idVendor}=="0483", ATTR{idProduct}=="df11", MODE="0666", 
                   </select>
                 </div>
               </div>
-              <div class="form-row" style="text-align: left">
+              <div class="form-row form-row--left">
                 <div class="form-group">
                   <label for="select-opentnc-cal-mod">Modulator</label>
                   <select id="select-opentnc-cal-mod" disabled>
@@ -2371,7 +2365,7 @@ SUBSYSTEM=="usb", ATTR{idVendor}=="0483", ATTR{idProduct}=="df11", MODE="0666", 
             <!-- Test Packets & G3RUH Waveform -->
             <div class="form-section form-section--last">
               <h3 class="stepper-title section-subtitle">Test Packet &amp; Waveform Transmitter</h3>
-              <p class="form-hint" style="margin-top: 0">
+              <p class="form-hint form-hint--flush">
                 Sends numbered AX.25 test packets addressed to <code>TEST</code> (requires
                 <code>MYCALL</code>). Temporarily enables Expert mode while running.
               </p>
@@ -2422,7 +2416,7 @@ SUBSYSTEM=="usb", ATTR{idVendor}=="0483", ATTR{idProduct}=="df11", MODE="0666", 
             <!-- LED Lamp Test -->
             <div class="form-section">
               <h3 class="stepper-title section-subtitle">LED Lamp Test</h3>
-              <p class="form-hint" style="margin-top: 0">
+              <p class="form-hint form-hint--flush">
                 Turns on all 5 status LEDs (or cycles Red/Green/Blue on RGB LED builds) via
                 <code>LAMPtest</code>.
               </p>
@@ -2436,17 +2430,9 @@ SUBSYSTEM=="usb", ATTR{idVendor}=="0483", ATTR{idProduct}=="df11", MODE="0666", 
                   Start LED Lamp Test
                 </button>
               </div>
-              <div
-                class="device-info-box"
-                style="
-                  margin-top: 0.75rem;
-                  margin-bottom: 0;
-                  font-size: 0.85rem;
-                  white-space: normal;
-                "
-              >
+              <div class="device-info-box opentnc-led-legend">
                 <strong>5-LED Order (Left → Right)</strong>
-                <ol style="margin: 0.4rem 0 0 1.25rem; padding: 0; line-height: 1.6">
+                <ol class="opentnc-led-list">
                   <li>
                     <strong>RUN</strong> — Heartbeat / USB / RX Clip
                     <span class="tooltip-container">
@@ -2569,7 +2555,7 @@ SUBSYSTEM=="usb", ATTR{idVendor}=="0483", ATTR{idProduct}=="df11", MODE="0666", 
                   Refresh Device Counters
                 </button>
               </div>
-              <div id="opentnc-test-stats" class="device-info-box" style="margin-top: 0.75rem">
+              <div id="opentnc-test-stats" class="device-info-box opentnc-test-stats">
                 Connect to an OpenTNC to inspect packet counters.
               </div>
             </div>
@@ -2599,7 +2585,7 @@ SUBSYSTEM=="usb", ATTR{idVendor}=="0483", ATTR{idProduct}=="df11", MODE="0666", 
             <div class="serial-console-body">
               <div class="serial-console-header">
                 <span class="serial-console-title">Console Output</span>
-                <div style="display: flex; gap: 0.5rem">
+                <div class="serial-console-actions">
                   <button
                     id="btn-opentnc-console-ctrlc"
                     class="btn btn-secondary btn-compact"

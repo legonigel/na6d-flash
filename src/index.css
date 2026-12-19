@@ -2357,3 +2357,37 @@ input.serial-cmd-input {
 .opentnc-progress-container {
   margin-top: 1.25rem;
 }
+
+.is-hidden {
+  display: none;
+}
+
+.form-hint--flush {
+  margin-top: 0;
+}
+
+.form-row--left {
+  text-align: left;
+}
+
+.opentnc-led-legend {
+  margin-top: 0.75rem;
+  margin-bottom: 0;
+  font-size: 0.85rem;
+  white-space: normal;
+}
+
+.opentnc-led-list {
+  margin: 0.4rem 0 0 1.25rem;
+  padding: 0;
+  line-height: 1.6;
+}
+
+.opentnc-test-stats {
+  margin-top: 0.75rem;
+}
+
+.serial-console-actions {
+  display: flex;
+  gap: 0.5rem;
+}
