@@ -2307,10 +2307,9 @@ SUBSYSTEM=="usb", ATTR{idVendor}=="0483", ATTR{idProduct}=="df11", MODE="0666", 
           </h2>
 
           <p class="form-hint cal-intro">
-            Step-by-step walkthrough for verifying or adjusting your OpenTNC receive (RX) and
-            transmit (TX) audio levels using <code>CALibrate</code>.
-            <strong>NA6D OpenTNC</strong> units ship pre-calibrated to <strong>50 mVpp</strong>, so
-            you may not need any pot adjustment.
+            Verify or adjust OpenTNC RX/TX audio levels using <code>CALibrate</code>.
+            <strong>NA6D OpenTNC</strong> units ship pre-calibrated to <strong>50 mVpp</strong> and
+            usually need no TX adjustment.
           </p>
 
           <!-- Stepper Header -->
@@ -2487,7 +2486,7 @@ SUBSYSTEM=="usb", ATTR{idVendor}=="0483", ATTR{idProduct}=="df11", MODE="0666", 
                   aria-pressed="true"
                 >
                   <span class="cal-method-title">Bessel-Null</span>
-                  <span class="cal-method-desc">RF spectrum analyzer (1200 Hz carrier null)</span>
+                  <span class="cal-method-desc">SDR, spectrum analyzer, or SSB/CW radio</span>
                 </button>
                 <button
                   type="button"
@@ -2495,8 +2494,8 @@ SUBSYSTEM=="usb", ATTR{idVendor}=="0483", ATTR{idProduct}=="df11", MODE="0666", 
                   data-cal-method="ear"
                   aria-pressed="false"
                 >
-                  <span class="cal-method-title">Monitor Radio</span>
-                  <span class="cal-method-desc">By ear or oscilloscope (no RF analyzer)</span>
+                  <span class="cal-method-title">By Ear / Scope</span>
+                  <span class="cal-method-desc">Second FM radio (no test gear)</span>
                 </button>
                 <button
                   type="button"

@@ -27,84 +27,81 @@
 
   const RX_GUIDES = {
     active: {
-      heading: 'Active RX Amplifier (v3.x Active Build)',
+      heading: 'Active RX Amp (v3.x Active)',
       steps: [
-        'Turn the RX audio level pot all the way counterclockwise (minimum gain).',
-        'Click Enter RX Monitor below, then open your radio squelch (or tune to an active packet channel).',
-        'Slowly turn the RX pot clockwise until the leftmost RUN LED flashes rapidly or stays solid (red on RGB LED builds — clipping >2 Vpp).',
-        'Back the pot off slightly until the clip warning stops and RUN returns to a normal 1 Hz blink (green on RGB builds).',
+        'Turn the RX pot fully counterclockwise (minimum gain).',
+        'Click Enter RX Monitor, then open your radio squelch.',
+        'Turn the RX pot clockwise until the leftmost RUN LED clips (fast/solid red), then back off slightly until it blinks at 1 Hz.',
       ],
     },
     none: {
-      heading: 'No RX Potentiometer (NA6D OpenTNC / Bypassed Build)',
+      heading: 'No RX Pot (NA6D OpenTNC)',
       steps: [
-        'Click Enter RX Monitor below, then open your radio squelch (or tune to an active packet channel).',
-        'Watch the leftmost RUN LED: if it flashes rapidly or stays solid (red on RGB LED builds), your radio AF/line-out level is overdriving the TNC (>2 Vpp).',
-        'Lower your radio receive audio output until RUN returns to a normal 1 Hz blink (green on RGB builds).',
+        'Click Enter RX Monitor, then open your radio squelch.',
+        'Watch the leftmost RUN LED: if it flashes fast or stays solid (red on RGB builds), lower your radio audio output until it blinks at 1 Hz.',
       ],
     },
     passive: {
-      heading: 'Passive RX Potentiometer (v1.x / v2.x / v3.x Passive)',
+      heading: 'Passive RX Pot (v1.x–3.x Passive)',
       steps: [
-        'Turn the RX audio level pot all the way clockwise (top of range — no amplification).',
-        'Click Enter RX Monitor below, then open your radio squelch (or tune to an active packet channel).',
-        'Most radios sit safely below 2 Vpp. If the leftmost RUN LED flashes rapidly or stays solid (red on RGB LED builds), back off the RX pot or radio volume until it returns to a normal 1 Hz blink (green on RGB builds).',
+        'Turn the RX pot fully clockwise (max).',
+        'Click Enter RX Monitor, then open your radio squelch.',
+        'If the leftmost RUN LED clips (fast/solid red), back off the RX pot or radio volume until it blinks at 1 Hz.',
       ],
     },
   };
 
   const TX_BALLPARK_GUIDES = {
     9600: {
-      heading: 'Starting Point: 9600-baud Capable Output (5 kΩ Multi-Turn Pot + 0 Ω Jumper)',
+      heading: '9600-baud TX Circuit (5 kΩ Multi-Turn Pot)',
       steps: [
-        'Turn the TX audio level pot all the way down (counterclockwise) before keying.',
-        'When driving a 1200-baud microphone or DIN input, the final setting is usually very low — roughly ½ to 1 turn up from fully off.',
+        'Start with the TX pot turned all the way down.',
+        'For 1200-baud mic/DIN inputs, ½ to 1 turn up is typical (9600-baud direct modulator drive requires higher level).',
       ],
-      note: 'For 9600-baud direct modulator drive (>1 Vpp), higher output is needed; note that CALibrate only generates 1200/2200 Hz audio tones.',
     },
     1200: {
-      heading: 'TX Output: 1200-baud (Pre-Calibrated to 50 mVpp on NA6D Builds)',
+      heading: '1200-baud TX Circuit (NA6D Default: 50 mVpp)',
       steps: [
-        'NA6D OpenTNC units ship pre-calibrated to 50 mVpp (right in the 40–60 mVpp range most radios expect), so you may not need to adjust the TX pot at all.',
-        'If you are calibrating a DIY build or re-adjusting from scratch, turn the TX pot down first (40% / ~10 o’clock on a 1-turn pot is a good starting ballpark).',
+        'NA6D units ship pre-calibrated to 50 mVpp — test as-is before touching the TX pot.',
+        'DIY / from scratch: start with the TX pot at 0; around 10 o’clock (~40%) is a typical ballpark.',
       ],
     },
   };
 
   const TX_METHOD_GUIDES = {
     bessel: {
-      heading: 'Bessel-Null Method (RF Spectrum Analyzer)',
+      heading: 'Bessel-Null (SDR, Analyzer, or Second SSB/CW Radio)',
       steps: [
-        'Set analyzer to 10 kHz span and ≤100 Hz resolution bandwidth (RBW). Use a sense antenna — NEVER connect your radio TX output directly to the analyzer or you will damage its front end.',
-        'Click Start TX Calibration Tone below to transmit the 1200 Hz Low Tone.',
-        'Check the carrier & ±1.2 kHz sidebands. If adjusting from scratch or fine-tuning, turn the TX pot until you hit the FIRST deep carrier null (center carrier peak drops nearly to zero — modulation index 2.405 = 2.866 kHz deviation), or nudge slightly up for ~3.0 kHz.',
-        'Click Stop TX when done.',
+        'Use a sense antenna (never connect TX directly to test gear). Set SDR/analyzer to 10 kHz span, ≤100 Hz RBW — OR tune a second radio in SSB/CW slightly off-frequency to hear a steady carrier tone.',
+        'Click Start TX Calibration Tone (1200 Hz).',
+        'Adjust TX pot until the center carrier peak (or SSB beat note) drops to its FIRST deep null (2.87 kHz dev), or nudge slightly up for ~3.0 kHz.',
+        'Click Stop TX.',
       ],
-      note: 'Note: TinySA’s narrowest RBW is too wide to resolve this Bessel carrier null cleanly.',
+      note: 'TinySA’s narrowest RBW is too wide for this null; use an SDR or SSB/CW radio instead.',
     },
     earDistort: {
-      heading: 'Distortion Threshold Check (Monitor Radio)',
+      heading: 'Distortion Check (Second FM Radio)',
       steps: [
-        'Tune a second receiver to your packet frequency. (On a pre-calibrated NA6D unit, test at the factory 50 mVpp setting first; on DIY builds, start with the TX pot turned down.)',
-        'Click Start TX Calibration Tone below to transmit the 2200 Hz High Tone.',
-        'Listen for clean audio: if it sounds overdriven or distorted, turn the TX pot down until clean; if testing from scratch, turn up until distortion begins, then back well down.',
-        'Click Stop TX when done.',
+        'Tune a second FM radio to your packet frequency.',
+        'Click Start TX Calibration Tone (2200 Hz).',
+        'If distorted, turn TX pot down; if setting from scratch, turn up until distortion starts, then back well down.',
+        'Click Stop TX.',
       ],
     },
     earLoudness: {
-      heading: 'Loudness Match (Monitor Radio or Oscilloscope)',
+      heading: 'Loudness Match (Second FM Radio or Scope)',
       steps: [
-        'Tune a second receiver to your packet frequency to hear local packet stations. (On a pre-calibrated NA6D unit, test at the factory 50 mVpp setting first; on DIY builds, start with the TX pot turned down.)',
-        'Click Start TX Calibration Tone below to send alternating 1200 / 2200 Hz tones.',
-        'Adjust the TX pot only if needed so loudness matches local packet stations (or match Vpp on an oscilloscope), then click Stop TX.',
+        'Tune a second FM radio to your frequency to compare against local packet stations.',
+        'Click Start TX Calibration Tone (1200 / 2200 Hz).',
+        'Match loudness to local stations (or match Vpp on an oscilloscope), then click Stop TX.',
       ],
     },
     meter: {
       heading: 'Deviation Meter / Service Monitor',
       steps: [
-        'Connect your radio into a dummy load coupled to your service monitor / deviation meter. (On a pre-calibrated NA6D unit, test at the factory 50 mVpp setting first; on DIY builds, start with the TX pot turned down.)',
-        'Click Start TX Calibration Tone below to send alternating 1200 / 2200 Hz tones.',
-        'Verify 2.5–3.5 kHz FM deviation (typical for IARU Region 2), adjusting the TX pot only if needed, then click Stop TX.',
+        'Transmit into a dummy load coupled to your deviation meter.',
+        'Click Start TX Calibration Tone (1200 / 2200 Hz).',
+        'Verify 2.5–3.5 kHz FM deviation (adjusting TX pot only if needed), then click Stop TX.',
       ],
     },
   };
