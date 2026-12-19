@@ -135,6 +135,16 @@ body {
   justify-content: center;
 }
 
+.header-tagline {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  text-align: center;
+  letter-spacing: 0.03em;
+  margin: 0.65rem 0 0;
+}
+
 .header-right {
   display: flex;
   justify-content: flex-end;
@@ -1584,17 +1594,20 @@ select:focus-visible {
 .device-switcher {
   display: flex;
   justify-content: center;
-  gap: 0.75rem;
-  margin-top: 1.25rem;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+  margin-top: 1.1rem;
 }
 
 .device-switch-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.2rem;
+  min-width: 230px;
   font-family: var(--font-sans);
-  font-size: 0.9rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  padding: 0.5rem 1.35rem;
+  padding: 0.65rem 1.35rem;
   background: #fff;
   border: var(--border-width-thin) solid var(--color-charcoal);
   color: var(--text-primary);
@@ -1602,6 +1615,22 @@ select:focus-visible {
   border-radius: 0;
   transition: var(--transition-fast);
   box-shadow: 3px 3px 0 var(--color-charcoal);
+}
+
+.device-switch-name {
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+}
+
+.device-switch-desc {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 400;
+  line-height: 1.3;
+  opacity: 0.82;
 }
 
 .device-switch-btn:hover {
@@ -1612,6 +1641,22 @@ select:focus-visible {
 .device-switch-btn.active {
   background: var(--color-orange);
   color: #fff;
+}
+
+.device-switch-btn:hover .device-switch-desc,
+.device-switch-btn.active .device-switch-desc {
+  opacity: 0.95;
+}
+
+@media (width <= 640px) {
+  .device-switcher {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .device-switch-btn {
+    min-width: 0;
+  }
 }
 
 /* OpenTNC Hardware Selector */
