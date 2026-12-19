@@ -274,6 +274,7 @@ async function runBuild() {
 
   // Copy other static assets
   const staticFiles = [
+    '_headers',
     'favicon.png',
     'logo.svg',
     'favicon-96x96.png',
