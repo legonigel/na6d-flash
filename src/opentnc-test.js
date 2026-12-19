@@ -63,10 +63,10 @@
       note: 'For 9600-baud direct modulator drive (>1 Vpp), higher output is needed; note that CALibrate only generates 1200/2200 Hz audio tones.',
     },
     1200: {
-      heading: 'Starting Point: 1200-baud Output (100 Ω Pot + 1 kΩ Resistor)',
+      heading: 'TX Output: 1200-baud (Pre-Calibrated to 50 mVpp on NA6D Builds)',
       steps: [
-        'Turn the TX audio level pot all the way down (counterclockwise) before keying.',
-        'Most radios need 40–60 mVpp — roughly 40% of full scale (around 10 o’clock on a 1-turn pot) is a good ballpark.',
+        'NA6D OpenTNC units ship pre-calibrated to 50 mVpp (right in the 40–60 mVpp range most radios expect), so you may not need to adjust the TX pot at all.',
+        'If you are calibrating a DIY build or re-adjusting from scratch, turn the TX pot down first (40% / ~10 o’clock on a 1-turn pot is a good starting ballpark).',
       ],
     },
   };
@@ -77,34 +77,34 @@
       steps: [
         'Set analyzer to 10 kHz span and ≤100 Hz resolution bandwidth (RBW). Use a sense antenna — NEVER connect your radio TX output directly to the analyzer or you will damage its front end.',
         'Click Start TX Calibration Tone below to transmit the 1200 Hz Low Tone.',
-        'Slowly turn the TX pot up: sidebands appear every ±1.2 kHz and the center carrier shrinks.',
-        'Stop at the FIRST deep carrier null (center carrier peak drops nearly to zero for the first time — modulation index 2.405 = 2.866 kHz deviation), or nudge up slightly for ~3.0 kHz, then click Stop TX.',
+        'Check the carrier & ±1.2 kHz sidebands. If adjusting from scratch or fine-tuning, turn the TX pot until you hit the FIRST deep carrier null (center carrier peak drops nearly to zero — modulation index 2.405 = 2.866 kHz deviation), or nudge slightly up for ~3.0 kHz.',
+        'Click Stop TX when done.',
       ],
       note: 'Note: TinySA’s narrowest RBW is too wide to resolve this Bessel carrier null cleanly.',
     },
     earDistort: {
       heading: 'Distortion Threshold Check (Monitor Radio)',
       steps: [
-        'Start with the TX pot turned all the way down, and tune a second receiver to your packet frequency.',
+        'Tune a second receiver to your packet frequency. (On a pre-calibrated NA6D unit, test at the factory 50 mVpp setting first; on DIY builds, start with the TX pot turned down.)',
         'Click Start TX Calibration Tone below to transmit the 2200 Hz High Tone.',
-        'Slowly turn the TX pot up until the tone begins to sound overdriven or distorted on the monitor radio.',
-        'Back the pot down well below the distortion point, then click Stop TX.',
+        'Listen for clean audio: if it sounds overdriven or distorted, turn the TX pot down until clean; if testing from scratch, turn up until distortion begins, then back well down.',
+        'Click Stop TX when done.',
       ],
     },
     earLoudness: {
       heading: 'Loudness Match (Monitor Radio or Oscilloscope)',
       steps: [
-        'Start with the TX pot turned all the way down, and tune a second receiver to your packet frequency to hear local packet stations.',
+        'Tune a second receiver to your packet frequency to hear local packet stations. (On a pre-calibrated NA6D unit, test at the factory 50 mVpp setting first; on DIY builds, start with the TX pot turned down.)',
         'Click Start TX Calibration Tone below to send alternating 1200 / 2200 Hz tones.',
-        'Slowly turn the TX pot up until loudness matches other local packet stations (or match Vpp on an oscilloscope), then click Stop TX.',
+        'Adjust the TX pot only if needed so loudness matches local packet stations (or match Vpp on an oscilloscope), then click Stop TX.',
       ],
     },
     meter: {
       heading: 'Deviation Meter / Service Monitor',
       steps: [
-        'Start with the TX pot turned all the way down, and connect your radio into a dummy load coupled to your service monitor / deviation meter.',
+        'Connect your radio into a dummy load coupled to your service monitor / deviation meter. (On a pre-calibrated NA6D unit, test at the factory 50 mVpp setting first; on DIY builds, start with the TX pot turned down.)',
         'Click Start TX Calibration Tone below to send alternating 1200 / 2200 Hz tones.',
-        'Adjust the TX pot for 2.5–3.5 kHz FM deviation (typical for IARU Region 2), then click Stop TX.',
+        'Verify 2.5–3.5 kHz FM deviation (typical for IARU Region 2), adjusting the TX pot only if needed, then click Stop TX.',
       ],
     },
   };
@@ -816,7 +816,7 @@
   function updateCalProfileSummary(txHw, rxHw) {
     if (!els.calProfileSummary) return;
     const isDefault = txHw === '1200' && rxHw === 'none';
-    const txLabel = txHw === '9600' ? '9600-baud TX pot' : '1200-baud TX pot';
+    const txLabel = txHw === '9600' ? '9600-baud TX pot' : 'Pre-calibrated 50 mVpp TX';
     const rxLabel =
       rxHw === 'active' ? 'Active RX amp pot' : rxHw === 'passive' ? 'Passive RX pot' : 'No RX pot';
     const title = document.createElement('strong');
