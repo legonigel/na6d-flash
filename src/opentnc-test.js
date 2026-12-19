@@ -36,7 +36,7 @@
       ],
     },
     none: {
-      heading: 'No RX Potentiometer (Bypassed Build)',
+      heading: 'No RX Potentiometer (NA6D OpenTNC / Bypassed Build)',
       steps: [
         'Click Enter RX Monitor below, then open your radio squelch (or tune to an active packet channel).',
         'Watch the leftmost RUN LED: if it flashes rapidly or stays solid (red on RGB LED builds), your radio AF/line-out level is overdriving the TNC (>2 Vpp).',
@@ -814,10 +814,10 @@
   }
 
   function renderCalWizardGuides() {
-    const rxHw = els.selectCalRxHw?.value || 'passive';
+    const rxHw = els.selectCalRxHw?.value || 'none';
     const txHw = els.selectCalTxHw?.value || '1200';
 
-    appendGuideList(els.calRxGuide, RX_GUIDES[rxHw] || RX_GUIDES.passive);
+    appendGuideList(els.calRxGuide, RX_GUIDES[rxHw] || RX_GUIDES.none);
     appendGuideList(els.calTxBallpark, TX_BALLPARK_GUIDES[txHw] || TX_BALLPARK_GUIDES[1200]);
 
     if (els.calEarSubmode) {
