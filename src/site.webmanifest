@@ -1,6 +1,8 @@
 {
+  "id": "/",
   "name": "NA6D Flash & Config",
   "short_name": "NA6D Flash",
+  "start_url": "/",
   "icons": [
     {
       "src": "/web-app-manifest-192x192.png",
