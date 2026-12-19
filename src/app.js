@@ -1,6 +1,6 @@
 // AIOC Configuration & Flashing App
 // Core logic utilizing WebHID for configuration and WebUSB for DFU flashing
-/* global renderReleaseMetaHtml */
+/* global renderReleaseMetaHtml, buildDiagnosticReport, attachDiagnosticCopyButton */
 
 class HidDeviceError extends Error {
   constructor(message) {
@@ -487,6 +487,8 @@ function niceSize(n) {
   return n + ' B';
 }
 
+const diagLogHistory = [];
+
 // Log helper
 function log(type, msg, module = null) {
   const targetModule = module || currentModule;
@@ -504,6 +506,10 @@ function log(type, msg, module = null) {
   // Strip HTML tags for developer console logs
   const plainTextMsg = msg.replace(/<[^>]*>/g, '');
   const consoleMsg = `[${time}] [${targetModule.toUpperCase()}] ${plainTextMsg}`;
+  diagLogHistory.push(consoleMsg);
+  if (diagLogHistory.length > 25) {
+    diagLogHistory.shift();
+  }
 
   if (type === 'error') {
     console.error(consoleMsg);
@@ -2321,6 +2327,84 @@ document.addEventListener('DOMContentLoaded', async () => {
     .addEventListener('click', () => writeAllSettings(true));
   document.querySelector('#btn-load-defaults').addEventListener('click', loadDefaults);
   document.querySelector('#btn-reboot-hid').addEventListener('click', rebootDevice);
+
+  function getAiocDiagnosticReport() {
+    const val = (sel) => document.querySelector(sel)?.value ?? 'N/A';
+    const checked = (sel) => Boolean(document.querySelector(sel)?.checked);
+    const formatHexId = (num) =>
+      typeof num === 'number' ? `0x${num.toString(16).padStart(4, '0')}` : 'N/A';
+
+    return buildDiagnosticReport({
+      title: 'NA6D AIOC Diagnostic Report',
+      sections: [
+        {
+          heading: 'Device Connection',
+          fields: [
+            ['HID Connected', hidDevice ? 'Yes' : 'No'],
+            ['HID Product', hidDevice?.productName || 'N/A'],
+            [
+              'HID VID:PID',
+              hidDevice
+                ? `${formatHexId(hidDevice.vendorId)}:${formatHexId(hidDevice.productId)}`
+                : 'N/A',
+            ],
+            ['DFU Connected', dfuDevice ? 'Yes' : 'No'],
+            ['DFU Product', dfuDevice?.device_?.productName || 'N/A'],
+            ['DFU Memory', dfuDevice?.memorySummary || 'N/A'],
+            ['Selected Firmware', val('#firmware-select')],
+            [
+              'Unsaved Settings',
+              String(
+                hidDevice
+                  ? !areSettingsEqual(collectUISettings(), appliedSettings)
+                  : hasOfflineEdits
+              ),
+            ],
+          ],
+        },
+        {
+          heading: 'Current Settings Snapshot',
+          fields: [
+            ['USB VID:PID', `${val('#usb-vid')}:${val('#usb-pid')}`],
+            ['PTT1 Source', val('#ptt1-source')],
+            ['PTT2 Source', val('#ptt2-source')],
+            ['RX Audio Gain', val('#audio-rx-gain')],
+            ['TX Audio Boost', val('#audio-tx-boost')],
+            ['Virtual Button Mode', val('#vbtn-mode')],
+            ['Foxhunt Enabled', String(checked('#fox-enabled'))],
+          ],
+        },
+        {
+          heading: 'Recent Activity Log',
+          code: diagLogHistory.join('\n'),
+        },
+      ],
+    });
+  }
+
+  attachDiagnosticCopyButton(
+    document.querySelector('#btn-copy-diag-aioc'),
+    getAiocDiagnosticReport,
+    {
+      deviceType: 'aioc',
+      onSuccess: () =>
+        showSettingsStatus(
+          'success',
+          'Diagnostic report copied. Paste it into na6d.com/pages/contact.'
+        ),
+      onError: (err) =>
+        showSettingsStatus('error', `Failed to copy diagnostic report: ${err.message}`),
+    }
+  );
+  attachDiagnosticCopyButton(
+    document.querySelector('#btn-copy-diag-aioc-dfu'),
+    getAiocDiagnosticReport,
+    {
+      deviceType: 'aioc_dfu',
+      onSuccess: () =>
+        log('success', 'Diagnostic report copied. Paste it into na6d.com/pages/contact.', 'dfu'),
+    }
+  );
 
   document.querySelector('#btn-share-link').addEventListener('click', () => {
     const url = generateShareableLink();

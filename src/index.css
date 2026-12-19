@@ -1117,6 +1117,25 @@ summary:hover {
   color: var(--bg-card);
 }
 
+.support-diag-note {
+  margin-top: 0.75rem;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.support-diag-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.support-diag-inline {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
 .release-notes-list li:last-child {
   margin-bottom: 0;
 }

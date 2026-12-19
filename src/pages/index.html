@@ -765,10 +765,19 @@ ATTRS{idVendor}=="1209", ATTRS{idProduct}=="7388", ENV{ID_MM_DEVICE_IGNORE}="1",
               Save Permanently to AIOC
             </button>
             <button id="btn-share-link" class="btn btn-primary">Copy Shareable Link</button>
+            <button id="btn-copy-diag-aioc" class="btn btn-secondary" type="button">
+              Copy Diagnostic Report
+            </button>
             <button id="btn-load-defaults" class="btn btn-danger" disabled>
               Restore Factory Defaults
             </button>
             <button id="btn-reboot-hid" class="btn btn-danger" disabled>Restart AIOC</button>
+          </div>
+          <div class="support-diag-note">
+            Need help? Copy a diagnostic report above and paste it into
+            <a href="https://na6d.com/pages/contact" target="_blank" rel="noopener noreferrer"
+              >na6d.com/pages/contact</a
+            >.
           </div>
         </div>
       </div>
@@ -980,6 +989,21 @@ ATTRS{idVendor}=="1209", ATTRS{idProduct}=="7388", ENV{ID_MM_DEVICE_IGNORE}="1",
                 </p>
               </div>
             </details>
+            <div class="support-diag-row">
+              <button
+                id="btn-copy-diag-aioc-dfu"
+                class="btn btn-secondary btn-compact"
+                type="button"
+              >
+                Copy Diagnostic Report
+              </button>
+              <span class="support-diag-inline">
+                for
+                <a href="https://na6d.com/pages/contact" target="_blank" rel="noopener noreferrer"
+                  >na6d.com/pages/contact</a
+                >
+              </span>
+            </div>
           </div>
 
           <!-- Step 2: Select Firmware -->

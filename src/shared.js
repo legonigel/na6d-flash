@@ -1,5 +1,5 @@
 // Shared analytics and utility helpers across NA6D Web Flasher pages
-/* exported trackPostHog, trackException, trackGA, copyToClipboard, escapeHtml, detectOS, initOsTabs, openOsTroubleshoot, attachCopyButtons, getOsConnectionHint, formatFirmwareSize, renderReleaseMetaHtml */
+/* exported trackPostHog, trackException, trackGA, copyToClipboard, escapeHtml, detectOS, initOsTabs, openOsTroubleshoot, attachCopyButtons, getOsConnectionHint, formatFirmwareSize, renderReleaseMetaHtml, buildDiagnosticReport, attachDiagnosticCopyButton */
 
 function trackPostHog(eventName, params = {}) {
   if (typeof posthog !== 'undefined' && typeof posthog.capture === 'function') {
@@ -249,6 +249,64 @@ function renderReleaseMetaHtml(sha256, size) {
     );
   }
   return `<div class="release-notes-meta">${parts.join('')}</div>`;
+}
+
+function buildDiagnosticReport({ title, sections = [] }) {
+  const commitEl = document.querySelector('.footer-version-link');
+  const siteCommit = commitEl ? commitEl.textContent.trim() : 'unknown';
+  const envFields = [
+    `Timestamp: ${new Date().toISOString()}`,
+    `Site Commit: ${siteCommit}`,
+    `OS: ${detectOS()}`,
+    `WebUSB: ${typeof navigator.usb !== 'undefined'}`,
+    `WebHID: ${typeof navigator.hid !== 'undefined'}`,
+    `WebSerial: ${typeof navigator.serial !== 'undefined'}`,
+    `User Agent: ${navigator.userAgent || 'unknown'}`,
+  ];
+
+  const lines = [`# ${title}`, '', '## Environment', ...envFields.map((f) => `- ${f}`)];
+
+  for (const section of sections) {
+    if (!section || !section.heading) continue;
+    lines.push('', `## ${section.heading}`);
+    if (Array.isArray(section.fields)) {
+      for (const [label, value] of section.fields) {
+        lines.push(`- ${label}: ${value ?? 'N/A'}`);
+      }
+    }
+    if (typeof section.code === 'string') {
+      lines.push('```text', section.code.trim() || '(none)', '```');
+    }
+  }
+
+  return lines.join('\n');
+}
+
+function attachDiagnosticCopyButton(buttonEl, getReportFn, options = {}) {
+  if (!buttonEl || typeof getReportFn !== 'function') return;
+  const { deviceType = 'unknown', onSuccess, onError } = options;
+
+  buttonEl.addEventListener('click', async () => {
+    const originalText = buttonEl.dataset.originalLabel || buttonEl.textContent;
+    buttonEl.dataset.originalLabel = originalText;
+    clearTimeout(buttonEl._diagTimer);
+
+    try {
+      const report = getReportFn();
+      await copyToClipboard(report);
+      buttonEl.textContent = 'Copied Report! ✓';
+      trackPostHog('copy_diagnostic_report', { device: deviceType });
+      if (typeof onSuccess === 'function') onSuccess();
+    } catch (err) {
+      buttonEl.textContent = 'Copy Failed';
+      trackException(err, { module: deviceType, action: 'copy_diagnostic_report' });
+      if (typeof onError === 'function') onError(err);
+    }
+
+    buttonEl._diagTimer = setTimeout(() => {
+      buttonEl.textContent = originalText;
+    }, 2200);
+  });
 }
 
 function getOsConnectionHint(kind = 'usb') {

@@ -623,6 +623,13 @@
       els.warningBanner.hidden = false;
     }
 
+    window.getOpenTncTestDiagnostics = () => ({
+      mycall: currentMycall || '',
+      g3ruhSupported,
+      statsText: els.statsBox?.textContent?.trim() || '',
+      consoleTail: terminalBuffer ? terminalBuffer.split('\n').slice(-30).join('\n') : '',
+    });
+
     // Stream incoming serial data to console terminal
     client.onData((chunk) => {
       appendTerminal(chunk);

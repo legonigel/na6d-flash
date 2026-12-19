@@ -1,7 +1,7 @@
 // OpenTNC Web Flasher Logic
 // Supports RP2040 / RP2350 UF2 flashing (Web Serial bootloader trigger + File System Access API / download fallback)
 // and BlackPill STM32 WebUSB DFU flashing.
-/* global OpenTncSerialClient, getSharedOpenTncClient, renderReleaseMetaHtml */
+/* global OpenTncSerialClient, getSharedOpenTncClient, renderReleaseMetaHtml, buildDiagnosticReport, attachDiagnosticCopyButton */
 
 const UF2_MAGIC_START0 = 0x0a324655;
 const UF2_MAGIC_START1 = 0x9e5d5157;
@@ -1067,6 +1067,57 @@ function loadOpenTncManifest() {
 document.addEventListener('DOMContentLoaded', async () => {
   initOsTabs();
   attachCopyButtons();
+
+  const getOpenTncDiagnosticReport = () => {
+    const board = BOARDS[selectedBoardId];
+    const fwVal = document.getElementById('opentnc-firmware-select')?.value || 'N/A';
+    const cfgDiag = window.getOpenTncConfigDiagnostics?.() || {};
+    const testDiag = window.getOpenTncTestDiagnostics?.() || {};
+    const detectedVer = detectedFlashVersionInfo?.raw || cfgDiag.firmwareVersion || 'Not detected';
+
+    return buildDiagnosticReport({
+      title: 'NA6D OpenTNC Diagnostic Report',
+      sections: [
+        {
+          heading: 'Hardware & Firmware',
+          fields: [
+            [
+              'Selected Board',
+              board ? `${board.name} (${board.chip}, ${board.mode})` : selectedBoardId,
+            ],
+            ['Selected Firmware', fwVal],
+            ['Detected Firmware', detectedVer],
+            ['Serial Connected', String(Boolean(cfgDiag.connected))],
+            ['Callsign (Test Tab)', testDiag.mycall || 'N/A'],
+            ['G3RUH Supported', String(Boolean(testDiag.g3ruhSupported))],
+          ],
+        },
+        {
+          heading: 'OpenTNC Display Output',
+          code: cfgDiag.lastDisplayOutput || '(not loaded — connect on Configure OpenTNC tab)',
+        },
+        {
+          heading: 'RX / FX.25 Packet Stats',
+          code: testDiag.statsText || '(none)',
+        },
+        {
+          heading: 'Recent Serial Console Output',
+          code: testDiag.consoleTail || '(none)',
+        },
+      ],
+    });
+  };
+
+  attachDiagnosticCopyButton(
+    document.getElementById('btn-cfg-copy-diag'),
+    getOpenTncDiagnosticReport,
+    { deviceType: 'opentnc_config' }
+  );
+  attachDiagnosticCopyButton(
+    document.getElementById('btn-opentnc-copy-diag'),
+    getOpenTncDiagnosticReport,
+    { deviceType: 'opentnc_test' }
+  );
   // Tab switching
   const tabButtons = document.querySelectorAll('.tab-nav .tab-btn');
   const tabPanels = document.querySelectorAll('.layout-grid .panel');

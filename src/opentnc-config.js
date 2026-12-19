@@ -7,6 +7,7 @@
 
   let loadedState = null;
   let loadedStats = [];
+  let lastDisplayOutput = '';
   let factoryDefaultsState = null;
   let hasOfflineEdits = false;
   let g3ruhSupported = true;
@@ -634,6 +635,7 @@
     }
 
     const displayOut = await client.sendCommand('display', { timeoutMs: 4000 });
+    lastDisplayOutput = displayOut || '';
     const parsed = parseDisplayOutput(displayOut);
 
     if (priorMode && priorMode.toLowerCase() !== 'expert') {
@@ -1302,6 +1304,13 @@
         });
     });
     document.getElementById('btn-cfg-reset')?.addEventListener('click', resetToDefaults);
+
+    window.getOpenTncConfigDiagnostics = () => ({
+      connected: client?.isConnected() || false,
+      firmwareVersion: client?.firmwareVersion || null,
+      lastDisplayOutput: typeof lastDisplayOutput === 'string' ? lastDisplayOutput : '',
+      loadedStats: loadedStats || null,
+    });
 
     document
       .getElementById('cfg-preset-kiss')
