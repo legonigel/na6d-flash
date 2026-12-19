@@ -94,7 +94,34 @@ class OpenTncSerialClient {
     this.dataListeners = new Set();
     this.connectionListeners = new Set();
     this.activeSession = 'idle';
+    this.deviceVersionInfo = null;
+    this.versionChecked = false;
     this._handlePortDisconnect = this._handlePortDisconnect.bind(this);
+  }
+
+  static parseVersionOutput(output) {
+    if (!output || /Unknown command:/i.test(output)) {
+      return null;
+    }
+    const versionMatch = output.match(
+      /\bOpenTNC\s+([^\s,]+)(?:,\s*built from git version\s+(\S+))?/i
+    );
+    if (!versionMatch) {
+      return null;
+    }
+    const zephyrMatch = output.match(/Running on Zephyr OS,\s*version\s+(\S+)/i);
+    return {
+      version: versionMatch[1],
+      gitVersion: versionMatch[2] || null,
+      zephyrVersion: zephyrMatch ? zephyrMatch[1] : null,
+      raw: output.trim(),
+    };
+  }
+
+  static formatVersion(info) {
+    if (!info || !info.version) return null;
+    const versionLabel = /^v/i.test(info.version) ? info.version : `v${info.version}`;
+    return info.gitVersion ? `${versionLabel} (${info.gitVersion})` : versionLabel;
   }
 
   get isConnected() {
@@ -242,6 +269,19 @@ class OpenTncSerialClient {
     return next;
   }
 
+  async detectVersion() {
+    if (!this.isConnected) return null;
+    try {
+      const output = await this.sendCommand('VERSION', { timeoutMs: 2000 });
+      this.deviceVersionInfo = OpenTncSerialClient.parseVersionOutput(output);
+    } catch {
+      this.deviceVersionInfo = null;
+    } finally {
+      this.versionChecked = true;
+    }
+    return this.deviceVersionInfo;
+  }
+
   cleanupLocalState() {
     navigator.serial?.removeEventListener('disconnect', this._handlePortDisconnect);
     this.monitor = null;
@@ -249,6 +289,8 @@ class OpenTncSerialClient {
     this.writer = null;
     this.port = null;
     this.activeSession = 'idle';
+    this.deviceVersionInfo = null;
+    this.versionChecked = false;
   }
 
   async disconnect() {

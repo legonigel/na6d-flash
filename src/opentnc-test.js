@@ -1,6 +1,6 @@
 // OpenTNC Web Test & Diagnostic Utility
 // Drives OpenTNC's built-in cmd: test/calibration commands over Web Serial.
-/* global getSharedOpenTncClient, trackPostHog, trackException */
+/* global OpenTncSerialClient, getSharedOpenTncClient, trackPostHog, trackException */
 
 (() => {
   const client = getSharedOpenTncClient();
@@ -160,6 +160,28 @@
 
     updateTxIndicator(txRunning);
     updateLampTestUi();
+    renderTestDeviceInfo();
+  }
+
+  function renderTestDeviceInfo() {
+    if (!els.deviceInfo) return;
+    if (!client.isConnected) {
+      els.deviceInfo.hidden = true;
+      els.deviceInfo.textContent = '';
+      return;
+    }
+    const firmwareLabel = OpenTncSerialClient.formatVersion(client.deviceVersionInfo);
+    const parts = [
+      firmwareLabel ? `Firmware: ${firmwareLabel}` : null,
+      currentMycall ? `Callsign: ${currentMycall}` : null,
+    ].filter(Boolean);
+    if (parts.length === 0) {
+      els.deviceInfo.hidden = true;
+      els.deviceInfo.textContent = '';
+      return;
+    }
+    els.deviceInfo.textContent = `Connected OpenTNC — ${parts.join(' | ')}`;
+    els.deviceInfo.hidden = false;
   }
 
   function renderStatsBox(displayOut) {
@@ -187,6 +209,9 @@
   async function inspectDeviceForTest() {
     if (!client.isConnected || client.activeSession !== 'idle') return;
     try {
+      if (!client.versionChecked) {
+        await client.detectVersion();
+      }
       const displayOut = await client.sendCommand('display', { timeoutMs: 4000 });
       const lines = displayOut.split(/\r?\n/);
       g3ruhSupported = false;
@@ -252,7 +277,9 @@
 
       clearTerminal();
       await inspectDeviceForTest();
-      trackPostHog('opentnc_test_connect_success');
+      trackPostHog('opentnc_test_connect_success', {
+        firmware_version: client.deviceVersionInfo?.version || 'unknown',
+      });
     } catch (err) {
       await client.disconnect();
       if (err?.name === 'NotFoundError') {
@@ -541,6 +568,7 @@
 
     els.pttStatus = document.getElementById('opentnc-test-ptt-status');
     els.pttAlert = document.getElementById('opentnc-test-ptt-alert');
+    els.deviceInfo = document.getElementById('opentnc-test-device-info');
     els.selectCalTone = document.getElementById('select-opentnc-cal-tone');
     els.selectCalMod = document.getElementById('select-opentnc-cal-mod');
     els.btnConnect = document.getElementById('btn-opentnc-test-connect');

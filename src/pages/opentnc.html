@@ -188,8 +188,41 @@ canonical: https://flash.na6d.com/opentnc
                     Reboot OpenTNC into Update Mode (USB Serial)
                   </button>
                 </div>
+                <div class="form-group">
+                  <button id="btn-serial-check-version" class="btn btn-secondary" type="button">
+                    Check Installed Version
+                  </button>
+                </div>
               </div>
+            </div>
 
+            <!-- BlackPill DFU Connect Controls (hidden unless BlackPill is selected) -->
+            <div id="blackpill-dfu-section" class="opentnc-section-top" hidden>
+              <div class="form-row form-section--compact">
+                <div class="form-group">
+                  <button id="btn-connect-blackpill" class="btn btn-primary" type="button">
+                    Connect BlackPill (DFU)
+                  </button>
+                </div>
+              </div>
+              <div
+                id="blackpill-device-info"
+                class="device-info-box device-info-box--compact"
+                style="display: none"
+              ></div>
+            </div>
+
+            <!-- Step 1 Status Alert Box -->
+            <div
+              id="opentnc-alert"
+              class="alert-box details-form-row"
+              role="alert"
+              aria-live="assertive"
+              hidden
+            ></div>
+
+            <!-- UF2 Bootloader Guide (shown for RP2040 / RP2350 boards) -->
+            <div id="uf2-bootloader-guide">
               <div id="uf2-connect-guide" class="device-info-box opentnc-guide">
                 <p class="opentnc-guide-title"><strong>How to enter Update Mode:</strong></p>
                 <ul class="opentnc-guide-list">
@@ -226,20 +259,8 @@ canonical: https://flash.na6d.com/opentnc
               </details>
             </div>
 
-            <!-- BlackPill DFU Connect Controls (hidden unless BlackPill is selected) -->
-            <div id="blackpill-dfu-section" class="opentnc-section-top" hidden>
-              <div class="form-row form-section--compact">
-                <div class="form-group">
-                  <button id="btn-connect-blackpill" class="btn btn-primary" type="button">
-                    Connect BlackPill (DFU)
-                  </button>
-                </div>
-              </div>
-              <div
-                id="blackpill-device-info"
-                class="device-info-box device-info-box--compact"
-                style="display: none"
-              ></div>
+            <!-- BlackPill DFU Guide (hidden unless BlackPill is selected) -->
+            <div id="blackpill-dfu-guide" hidden>
               <div class="device-info-box opentnc-guide">
                 <p class="opentnc-guide-title">
                   <strong>BlackPill DFU Mode (Chrome / Edge):</strong>
@@ -255,15 +276,6 @@ canonical: https://flash.na6d.com/opentnc
                 </p>
               </div>
             </div>
-
-            <!-- Step 1 Status Alert Box -->
-            <div
-              id="opentnc-alert"
-              class="alert-box details-form-row"
-              role="alert"
-              aria-live="assertive"
-              hidden
-            ></div>
           </div>
 
           <!-- Step 2: Select Firmware -->
@@ -272,6 +284,12 @@ canonical: https://flash.na6d.com/opentnc
               <span class="stepper-badge">2</span>
               <h3 class="stepper-title">Select Firmware Version</h3>
             </div>
+
+            <div
+              id="opentnc-installed-version-info"
+              class="device-info-box device-info-box--compact"
+              hidden
+            ></div>
 
             <div class="form-group firmware-select-group">
               <label for="opentnc-firmware-select" class="sr-only">Select Firmware Version</label>
@@ -348,23 +366,6 @@ canonical: https://flash.na6d.com/opentnc
                   </button>
                 </div>
               </div>
-
-              <div id="uf2-fallback-note" class="device-info-box opentnc-fallback-box" hidden>
-                Your browser does not support direct drive writing. Click
-                <strong>Download .uf2 File</strong> above, then drag and drop the downloaded file
-                onto your <code>RPI-RP2</code> or <code>RP2350</code> USB drive.
-              </div>
-
-              <p class="opentnc-note">
-                Note: The bootloader drive will automatically disconnect when flashing finishes. On
-                macOS, you can safely ignore any &ldquo;Disk Not Ejected Properly&rdquo; alert.
-              </p>
-
-              <div
-                id="uf2-drive-info"
-                class="device-info-box opentnc-device-info--inline"
-                style="display: none"
-              ></div>
             </div>
 
             <!-- BlackPill DFU Flash Actions -->
@@ -415,6 +416,26 @@ canonical: https://flash.na6d.com/opentnc
                 value="0"
                 max="100"
               ></progress>
+            </div>
+
+            <!-- UF2 Notes & Drive Info -->
+            <div id="uf2-actions-notes">
+              <div id="uf2-fallback-note" class="device-info-box opentnc-fallback-box" hidden>
+                Your browser does not support direct drive writing. Click
+                <strong>Download .uf2 File</strong> above, then drag and drop the downloaded file
+                onto your <code>RPI-RP2</code> or <code>RP2350</code> USB drive.
+              </div>
+
+              <p class="opentnc-note">
+                Note: The bootloader drive will automatically disconnect when flashing finishes. On
+                macOS, you can safely ignore any &ldquo;Disk Not Ejected Properly&rdquo; alert.
+              </p>
+
+              <div
+                id="uf2-drive-info"
+                class="device-info-box opentnc-device-info--inline"
+                style="display: none"
+              ></div>
             </div>
           </div>
         </div>
@@ -2197,6 +2218,11 @@ canonical: https://flash.na6d.com/opentnc
                 class="alert-box error details-form-row"
                 role="alert"
                 aria-live="assertive"
+                hidden
+              ></div>
+              <div
+                id="opentnc-test-device-info"
+                class="device-info-box device-info-box--compact"
                 hidden
               ></div>
             </div>

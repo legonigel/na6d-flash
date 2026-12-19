@@ -1,7 +1,7 @@
 // OpenTNC Web Flasher Logic
 // Supports RP2040 / RP2350 UF2 flashing (Web Serial bootloader trigger + File System Access API / download fallback)
 // and BlackPill STM32 WebUSB DFU flashing.
-/* global OpenTncSerialClient */
+/* global OpenTncSerialClient, getSharedOpenTncClient */
 
 const UF2_MAGIC_START0 = 0x0a324655;
 const UF2_MAGIC_START1 = 0x9e5d5157;
@@ -89,6 +89,7 @@ let blackpillDfuDevice = null;
 let blackpillXferSize = 1024;
 let isBusy = false;
 let openTncReleases = {};
+let detectedFlashVersionInfo = null;
 
 function showAlert(type, message) {
   const el = document.getElementById('opentnc-alert');
@@ -144,6 +145,7 @@ function setBusy(busy) {
   isBusy = busy;
   const ids = [
     'btn-serial-bootloader',
+    'btn-serial-check-version',
     'btn-flash-uf2-drive',
     'btn-download-uf2',
     'btn-connect-blackpill',
@@ -367,16 +369,22 @@ function updateBoardUI() {
   });
 
   const uf2Boot = document.getElementById('uf2-bootloader-section');
+  const uf2BootGuide = document.getElementById('uf2-bootloader-guide');
   const bpDfu = document.getElementById('blackpill-dfu-section');
+  const bpDfuGuide = document.getElementById('blackpill-dfu-guide');
   const uf2Act = document.getElementById('uf2-actions-section');
+  const uf2ActNotes = document.getElementById('uf2-actions-notes');
   const bpAct = document.getElementById('blackpill-actions-section');
   const flashWarn = document.getElementById('opentnc-flash-browser-warning');
   const dfuWarn = document.getElementById('opentnc-dfu-browser-warning');
   const stepWrite = document.getElementById('opentnc-step-write');
 
   if (uf2Boot) uf2Boot.hidden = isDfu;
+  if (uf2BootGuide) uf2BootGuide.hidden = isDfu;
   if (bpDfu) bpDfu.hidden = !isDfu;
+  if (bpDfuGuide) bpDfuGuide.hidden = !isDfu;
   if (uf2Act) uf2Act.hidden = isDfu;
+  if (uf2ActNotes) uf2ActNotes.hidden = isDfu;
   if (bpAct) bpAct.hidden = !isDfu;
   if (flashWarn) flashWarn.hidden = hasSerial && hasDirPicker;
   if (dfuWarn) dfuWarn.hidden = !isDfu || hasUsb || !flashWarn?.hidden;
@@ -434,6 +442,165 @@ function updateBoardUI() {
       releaseNotesEl.hidden = true;
     }
   }
+  renderInstalledVersionInfo();
+}
+
+function parseVersionParts(raw) {
+  if (!raw || typeof raw !== 'string') return null;
+  const cleaned = raw.trim().replace(/^v/i, '');
+  const match = cleaned.match(/^(\d+(?:\.\d+)*)(?:-(.+))?$/);
+  if (!match) return null;
+  return {
+    nums: match[1].split('.').map((n) => parseInt(n, 10)),
+    pre: match[2] || null,
+  };
+}
+
+function compareOpenTncVersions(a, b) {
+  const pa = parseVersionParts(a);
+  const pb = parseVersionParts(b);
+  if (!pa || !pb) return null;
+  const len = Math.max(pa.nums.length, pb.nums.length);
+  for (let i = 0; i < len; i++) {
+    const na = pa.nums[i] || 0;
+    const nb = pb.nums[i] || 0;
+    if (na < nb) return -1;
+    if (na > nb) return 1;
+  }
+  if (pa.pre && !pb.pre) return -1;
+  if (!pa.pre && pb.pre) return 1;
+  if (pa.pre && pb.pre) {
+    return pa.pre.localeCompare(pb.pre);
+  }
+  return 0;
+}
+
+function renderInstalledVersionInfo() {
+  const infoBox = document.getElementById('opentnc-installed-version-info');
+  if (!infoBox) return;
+
+  const sharedClient =
+    typeof getSharedOpenTncClient === 'function' ? getSharedOpenTncClient() : null;
+  const info = detectedFlashVersionInfo || sharedClient?.deviceVersionInfo || null;
+  const formatted = OpenTncSerialClient.formatVersion(info);
+  if (!formatted) {
+    infoBox.hidden = true;
+    infoBox.textContent = '';
+    return;
+  }
+
+  let suffix = '';
+  const fwSelect = document.getElementById('opentnc-firmware-select');
+  const release = fwSelect && fwSelect.value !== 'custom' ? openTncReleases[fwSelect.value] : null;
+  if (release) {
+    const targetVer = release.tag || release.version;
+    const cmp = compareOpenTncVersions(info.version, release.version || targetVer);
+    if (cmp === 0) {
+      suffix = ` — matches selected ${targetVer} (up to date)`;
+    } else if (cmp === -1) {
+      suffix = ` — update available (${targetVer} selected)`;
+    } else if (cmp === 1) {
+      suffix = ` — newer than selected ${targetVer}`;
+    }
+  }
+
+  infoBox.textContent = `Installed OpenTNC firmware: ${formatted}${suffix}`;
+  infoBox.hidden = false;
+}
+
+async function checkInstalledOpenTncVersion() {
+  if (isBusy) return;
+  hideAlert();
+  if (!('serial' in navigator)) {
+    showAlert('error', 'Web Serial is not supported in this browser.');
+    return;
+  }
+
+  const sharedClient =
+    typeof getSharedOpenTncClient === 'function' ? getSharedOpenTncClient() : null;
+  if (sharedClient?.isConnected && sharedClient.activeSession === 'idle') {
+    try {
+      setBusy(true);
+      if (!sharedClient.versionChecked) {
+        await sharedClient.detectVersion();
+      }
+      const versionInfo = sharedClient.deviceVersionInfo;
+      if (versionInfo) {
+        detectedFlashVersionInfo = versionInfo;
+        renderInstalledVersionInfo();
+        showAlert(
+          'success',
+          `Detected installed OpenTNC firmware: ${OpenTncSerialClient.formatVersion(versionInfo)}.`
+        );
+      } else {
+        showAlert(
+          'info',
+          'Connected OpenTNC did not report a firmware version (VERSION command requires v8.4 or newer).'
+        );
+      }
+    } catch (err) {
+      showAlert('error', err.message || String(err));
+    } finally {
+      setBusy(false);
+    }
+    return;
+  }
+
+  const client = new OpenTncSerialClient();
+  try {
+    setBusy(true);
+    await client.connect();
+    setStatusPill('Checking...', 'ready');
+    setProgress(30, 'Connecting to OpenTNC...');
+
+    await client.enterCommandMode(() => {
+      setProgress(55, 'Waiting for OpenTNC command prompt...');
+    });
+
+    setProgress(80, 'Querying firmware version...');
+    const versionInfo = await client.detectVersion();
+    setProgress(100, 'Version check complete.');
+
+    if (versionInfo) {
+      detectedFlashVersionInfo = versionInfo;
+      renderInstalledVersionInfo();
+      showAlert(
+        'success',
+        `Detected installed OpenTNC firmware: ${OpenTncSerialClient.formatVersion(versionInfo)}. Review Step 2 and click "Reboot OpenTNC into Update Mode (USB Serial)" when ready to update.`
+      );
+      trackPostHog('opentnc_serial_version_check', {
+        board: selectedBoardId,
+        firmware_version: versionInfo.version,
+      });
+    } else {
+      showAlert(
+        'info',
+        'Connected OpenTNC did not report a firmware version (VERSION command requires v8.4 or newer).'
+      );
+      trackPostHog('opentnc_serial_version_check', {
+        board: selectedBoardId,
+        firmware_version: 'unsupported',
+      });
+    }
+  } catch (err) {
+    if (err?.name === 'NotFoundError') {
+      showAlert(
+        'warning',
+        'No serial port selected. Check your USB data cable and close any other serial/APRS apps.'
+      );
+    } else {
+      trackException(err, {
+        module: 'opentnc',
+        action: 'serial_version_check',
+        board: selectedBoardId,
+      });
+      showAlert('error', err.message || String(err));
+    }
+  } finally {
+    await client.disconnect();
+    setStatusPill('Ready', 'ready');
+    setBusy(false);
+  }
 }
 
 async function rebootOpenTncIntoBootloader() {
@@ -471,6 +638,12 @@ async function rebootOpenTncIntoBootloader() {
       setProgress(35, 'Waiting for OpenTNC command prompt...');
     });
 
+    const versionInfo = await client.detectVersion();
+    if (versionInfo) {
+      detectedFlashVersionInfo = versionInfo;
+      renderInstalledVersionInfo();
+    }
+
     // Enter expert mode (required for bootloader command)
     setProgress(60, 'Preparing bootloader transition...');
     await client.sendCommand('mode expert', { timeoutMs: 2000 });
@@ -484,11 +657,15 @@ async function rebootOpenTncIntoBootloader() {
 
     setProgress(100, 'OpenTNC is rebooting into bootloader mode!');
     setStatusPill('Update Mode', 'connected');
+    const versionSuffix = versionInfo ? ` (${OpenTncSerialClient.formatVersion(versionInfo)})` : '';
     showAlert(
       'success',
-      'OpenTNC is rebooting into bootloader mode. Wait 1–2 seconds for the RPI-RP2 / RP2350 drive to appear, then review Step 2 (if using custom firmware) and click "Select RPI-RP2 / RP2350 Drive & Flash" in Step 3.'
+      `OpenTNC${versionSuffix} is rebooting into bootloader mode. Wait 1–2 seconds for the RPI-RP2 / RP2350 drive to appear, then review Step 2 (if using custom firmware) and click "Select RPI-RP2 / RP2350 Drive & Flash" in Step 3.`
     );
-    trackPostHog('opentnc_serial_bootloader_success', { board: selectedBoardId });
+    trackPostHog('opentnc_serial_bootloader_success', {
+      board: selectedBoardId,
+      firmware_version: versionInfo?.version || 'unknown',
+    });
   } catch (err) {
     if (err?.name === 'NotFoundError') {
       showAlert(
@@ -600,6 +777,8 @@ async function flashUf2ViaDrivePicker() {
       }
     }
 
+    detectedFlashVersionInfo = null;
+    renderInstalledVersionInfo();
     setProgress(100, 'Flash complete! OpenTNC is rebooting.');
     setStatusPill('Flashed', 'connected');
     showWriteAlert(
@@ -1053,6 +1232,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   document
     .getElementById('btn-serial-bootloader')
     ?.addEventListener('click', rebootOpenTncIntoBootloader);
+  document
+    .getElementById('btn-serial-check-version')
+    ?.addEventListener('click', checkInstalledOpenTncVersion);
+  document
+    .getElementById('tab-opentnc-flash')
+    ?.addEventListener('click', renderInstalledVersionInfo);
   document.getElementById('btn-flash-uf2-drive')?.addEventListener('click', flashUf2ViaDrivePicker);
   document.getElementById('btn-download-uf2')?.addEventListener('click', downloadUf2Fallback);
   document.getElementById('btn-connect-blackpill')?.addEventListener('click', connectBlackpillDfu);

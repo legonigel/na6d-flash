@@ -1,6 +1,6 @@
 // OpenTNC Web Configurator Logic
 // Communicates with OpenTNC over Web Serial using OpenTncSerialClient.
-/* global getSharedOpenTncClient, copyToClipboard, trackPostHog, trackException */
+/* global OpenTncSerialClient, getSharedOpenTncClient, copyToClipboard, trackPostHog, trackException */
 
 (() => {
   const client = getSharedOpenTncClient();
@@ -600,6 +600,7 @@
     }
     const callsign = state.mycall || '(unset)';
     const kissLabel = state.kiss === 'auto' ? 'Auto (KISS on boot)' : 'Off (Command prompt)';
+    const firmwareLabel = OpenTncSerialClient.formatVersion(client.deviceVersionInfo);
     const features = [
       'AX.25 / FX.25',
       g3ruhSupported ? 'G3RUH 9600' : '1200 AFSK',
@@ -607,7 +608,13 @@
     ]
       .filter(Boolean)
       .join(' · ');
-    infoBox.textContent = `Connected OpenTNC — Callsign: ${callsign} | Startup KISS: ${kissLabel} | Features: ${features}`;
+    const parts = [
+      firmwareLabel ? `Firmware: ${firmwareLabel}` : null,
+      `Callsign: ${callsign}`,
+      `Startup KISS: ${kissLabel}`,
+      `Features: ${features}`,
+    ].filter(Boolean);
+    infoBox.textContent = `Connected OpenTNC — ${parts.join(' | ')}`;
     infoBox.hidden = false;
   }
 
@@ -621,6 +628,10 @@
 
     const kissHelpOut = await client.sendCommand('help kiss');
     kissUsesNowSyntax = /\bnow\b/i.test(kissHelpOut);
+
+    if (!client.versionChecked) {
+      await client.detectVersion();
+    }
 
     const displayOut = await client.sendCommand('display', { timeoutMs: 4000 });
     const parsed = parseDisplayOutput(displayOut);
@@ -698,7 +709,9 @@
         }
       }
       hasOfflineEdits = false;
-      trackPostHog('opentnc_config_connect_success');
+      trackPostHog('opentnc_config_connect_success', {
+        firmware_version: client.deviceVersionInfo?.version || 'unknown',
+      });
     } catch (err) {
       await client.disconnect();
       loadedState = null;
