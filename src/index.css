@@ -2415,6 +2415,20 @@ input.serial-cmd-input {
   margin-top: 0;
 }
 
+.cal-profile-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  background: #fffdf9;
+  border: var(--border-width-thin) solid var(--color-charcoal);
+  box-shadow: 3px 3px 0 var(--color-charcoal);
+  padding: 0.75rem 1rem;
+  margin-bottom: 0.75rem;
+  font-size: 0.9rem;
+}
+
 .cal-wizard-steps {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

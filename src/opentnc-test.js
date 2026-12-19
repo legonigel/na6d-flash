@@ -813,10 +813,26 @@
     container.replaceChildren(...nodes);
   }
 
+  function updateCalProfileSummary(txHw, rxHw) {
+    if (!els.calProfileSummary) return;
+    const isDefault = txHw === '1200' && rxHw === 'none';
+    const txLabel = txHw === '9600' ? '9600-baud TX pot' : '1200-baud TX pot';
+    const rxLabel =
+      rxHw === 'active' ? 'Active RX amp pot' : rxHw === 'passive' ? 'Passive RX pot' : 'No RX pot';
+    const title = document.createElement('strong');
+    title.textContent = isDefault ? 'NA6D OpenTNC (Standard)' : 'Custom / DIY Profile';
+    const detail = document.createTextNode(` — ${txLabel} · ${rxLabel}`);
+    els.calProfileSummary.replaceChildren(title, detail);
+    if (els.btnCalProfileReset) {
+      els.btnCalProfileReset.hidden = isDefault;
+    }
+  }
+
   function renderCalWizardGuides() {
     const rxHw = els.selectCalRxHw?.value || 'none';
     const txHw = els.selectCalTxHw?.value || '1200';
 
+    updateCalProfileSummary(txHw, rxHw);
     appendGuideList(els.calRxGuide, RX_GUIDES[rxHw] || RX_GUIDES.none);
     appendGuideList(els.calTxBallpark, TX_BALLPARK_GUIDES[txHw] || TX_BALLPARK_GUIDES[1200]);
 
@@ -1071,6 +1087,9 @@
     els.calDeviceInfo = document.getElementById('opentnc-cal-device-info');
     els.selectCalTxHw = document.getElementById('select-opentnc-cal-tx-hw');
     els.selectCalRxHw = document.getElementById('select-opentnc-cal-rx-hw');
+    els.calProfileSummary = document.getElementById('opentnc-cal-profile-summary');
+    els.btnCalProfileReset = document.getElementById('btn-opentnc-cal-profile-reset');
+    els.calCustomHwDetails = document.getElementById('opentnc-cal-custom-hw');
     els.calRxGuide = document.getElementById('opentnc-cal-rx-guide');
     els.btnCalRxToggle = document.getElementById('btn-opentnc-cal-rx-toggle');
     els.indicatorCalRxDot = document.getElementById('indicator-opentnc-cal-rx-dot');
@@ -1243,6 +1262,18 @@
     els.selectCalRxHw?.addEventListener('change', () => {
       try {
         localStorage.setItem('opentnc_cal_rx_hw', els.selectCalRxHw.value);
+      } catch {
+        // Ignore storage errors
+      }
+      renderCalWizardGuides();
+    });
+    els.btnCalProfileReset?.addEventListener('click', () => {
+      if (els.selectCalTxHw) els.selectCalTxHw.value = '1200';
+      if (els.selectCalRxHw) els.selectCalRxHw.value = 'none';
+      if (els.calCustomHwDetails) els.calCustomHwDetails.open = false;
+      try {
+        localStorage.removeItem('opentnc_cal_tx_hw');
+        localStorage.removeItem('opentnc_cal_rx_hw');
       } catch {
         // Ignore storage errors
       }

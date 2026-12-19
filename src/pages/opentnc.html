@@ -2338,7 +2338,7 @@ SUBSYSTEM=="usb", ATTR{idVendor}=="0483", ATTR{idProduct}=="df11", MODE="0666", 
           <div id="opentnc-cal-step-1" class="cal-step-pane">
             <div class="form-section">
               <h3 class="stepper-title section-subtitle" tabindex="-1">
-                1. Connect &amp; Safety Check
+                Connect &amp; Safety Check
               </h3>
               <p class="form-hint cal-intro">
                 Connect your OpenTNC over USB Serial (shared with
@@ -2358,35 +2358,50 @@ SUBSYSTEM=="usb", ATTR{idVendor}=="0483", ATTR{idProduct}=="df11", MODE="0666", 
             </div>
 
             <div class="form-section form-section--last">
-              <h3 class="stepper-title section-subtitle">2. Select Your Board Hardware Profile</h3>
-              <p class="form-hint cal-intro">
-                OpenTNC boards use different TX/RX potentiometer networks. Choose yours to tailor
-                the starting ballpark and adjustment instructions (standard NA6D OpenTNC builds use
-                1200-baud TX and have no RX pot unless modified).
-              </p>
-              <div class="form-row">
-                <div class="form-group">
-                  <label for="select-opentnc-cal-tx-hw">TX Output Circuit</label>
-                  <select id="select-opentnc-cal-tx-hw">
-                    <option value="1200">
-                      1200-baud build (100 &#937; pot + 1 k&#937; resistor)
-                    </option>
-                    <option value="9600">
-                      9600-baud capable (5 k&#937; multi-turn pot + 0 &#937; jumper)
-                    </option>
-                  </select>
-                </div>
-                <div class="form-group">
-                  <label for="select-opentnc-cal-rx-hw">RX Input Circuit</label>
-                  <select id="select-opentnc-cal-rx-hw">
-                    <option value="none">
-                      No RX pot (NA6D OpenTNC / bypassed — adjust on radio)
-                    </option>
-                    <option value="passive">Passive RX pot (1.x / 2.x / 3.x passive build)</option>
-                    <option value="active">Active RX amplifier pot (3.x active build)</option>
-                  </select>
-                </div>
+              <h3 class="stepper-title section-subtitle">Hardware Profile</h3>
+              <div class="cal-profile-summary">
+                <span id="opentnc-cal-profile-summary">
+                  <strong>NA6D OpenTNC (Standard)</strong> &mdash; 1200-baud TX pot &middot; No RX
+                  pot
+                </span>
+                <button
+                  type="button"
+                  id="btn-opentnc-cal-profile-reset"
+                  class="inline-tab-link"
+                  hidden
+                >
+                  Reset to NA6D Default
+                </button>
               </div>
+
+              <details id="opentnc-cal-custom-hw" class="advanced-details">
+                <summary>Using a 9600-baud mod or DIY / third-party OpenTNC?</summary>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="select-opentnc-cal-tx-hw">TX Output Circuit</label>
+                    <select id="select-opentnc-cal-tx-hw">
+                      <option value="1200">
+                        1200-baud build (100 &#937; pot + 1 k&#937; resistor)
+                      </option>
+                      <option value="9600">
+                        9600-baud capable (5 k&#937; multi-turn pot + 0 &#937; jumper)
+                      </option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="select-opentnc-cal-rx-hw">RX Input Circuit</label>
+                    <select id="select-opentnc-cal-rx-hw">
+                      <option value="none">
+                        No RX pot (NA6D OpenTNC / bypassed &mdash; adjust on radio)
+                      </option>
+                      <option value="passive">
+                        Passive RX pot (1.x / 2.x / 3.x passive build)
+                      </option>
+                      <option value="active">Active RX amplifier pot (3.x active build)</option>
+                    </select>
+                  </div>
+                </div>
+              </details>
 
               <div class="cal-nav-row cal-nav-row--end">
                 <button type="button" id="btn-opentnc-cal-step1-next" class="btn btn-accent">
