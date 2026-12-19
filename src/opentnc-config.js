@@ -734,16 +734,13 @@
     }
   }
 
-  async function disconnectOpenTncConfig() {
-    await client.disconnect();
+  function resetDisconnectedState() {
     loadedState = null;
     loadedStats = [];
     ramOnlyApplied = false;
-    hasOfflineEdits = true;
-    g3ruhSupported = true;
-    il2pSupported = true;
     setActivePresetButton(null);
     setCfgStatusPill('Disconnected', 'disconnected');
+    setCfgStatusBanner(null, '');
     showPresetAlert(null, '');
     renderDeviceIdentity(null);
     renderStats([]);
@@ -751,41 +748,14 @@
     factoryDefaultsState = readFormState();
     setUiEnabled(false);
     updateSaveButtonLabel();
+  }
 
-    client.onConnectionChange((connected) => {
-      if (!connected) {
-        loadedState = null;
-        loadedStats = [];
-        ramOnlyApplied = false;
-        setActivePresetButton(null);
-        setCfgStatusPill('Disconnected', 'disconnected');
-        renderDeviceIdentity(null);
-        renderStats([]);
-        refreshDirtyBanner();
-        factoryDefaultsState = readFormState();
-        setUiEnabled(false);
-        updateSaveButtonLabel();
-      }
-    });
-
-    document.getElementById('tab-opentnc-config')?.addEventListener('click', async () => {
-      if (client.isConnected && !loadedState && !isBusy) {
-        try {
-          isBusy = true;
-          setUiEnabled(false);
-          setCfgStatusPill('Loading...', 'ready');
-          if (typeof window.stopOpenTncTestSession === 'function') {
-            await window.stopOpenTncTestSession();
-          }
-          await loadConfigFromDevice();
-        } catch (err) {
-          showCfgAlert('error', err.message || String(err));
-        } finally {
-          isBusy = false;
-          setUiEnabled(client.isConnected);
-        }
-      }
-    });
+  async function disconnectOpenTncConfig() {
+    await client.disconnect();
+    hasOfflineEdits = true;
+    g3ruhSupported = true;
+    il2pSupported = true;
+    resetDisconnectedState();
   }
 
   function validateForm(state) {
@@ -1228,53 +1198,7 @@
   }
 
   client.onDisconnectCallback = () => {
-    loadedState = null;
-    loadedStats = [];
-    ramOnlyApplied = false;
-    setActivePresetButton(null);
-    setCfgStatusPill('Disconnected', 'disconnected');
-    setCfgStatusBanner(null, '');
-    showPresetAlert(null, '');
-    renderDeviceIdentity(null);
-    renderStats([]);
-    factoryDefaultsState = readFormState();
-    setUiEnabled(false);
-    updateSaveButtonLabel();
-
-    client.onConnectionChange((connected) => {
-      if (!connected) {
-        loadedState = null;
-        loadedStats = [];
-        ramOnlyApplied = false;
-        setActivePresetButton(null);
-        setCfgStatusPill('Disconnected', 'disconnected');
-        renderDeviceIdentity(null);
-        renderStats([]);
-        refreshDirtyBanner();
-        factoryDefaultsState = readFormState();
-        setUiEnabled(false);
-        updateSaveButtonLabel();
-      }
-    });
-
-    document.getElementById('tab-opentnc-config')?.addEventListener('click', async () => {
-      if (client.isConnected && !loadedState && !isBusy) {
-        try {
-          isBusy = true;
-          setUiEnabled(false);
-          setCfgStatusPill('Loading...', 'ready');
-          if (typeof window.stopOpenTncTestSession === 'function') {
-            await window.stopOpenTncTestSession();
-          }
-          await loadConfigFromDevice();
-        } catch (err) {
-          showCfgAlert('error', err.message || String(err));
-        } finally {
-          isBusy = false;
-          setUiEnabled(client.isConnected);
-        }
-      }
-    });
+    resetDisconnectedState();
     showCfgAlert('info', 'OpenTNC disconnected.');
   };
 
@@ -1431,17 +1355,7 @@
 
     client.onConnectionChange((connected) => {
       if (!connected) {
-        loadedState = null;
-        loadedStats = [];
-        ramOnlyApplied = false;
-        setActivePresetButton(null);
-        setCfgStatusPill('Disconnected', 'disconnected');
-        renderDeviceIdentity(null);
-        renderStats([]);
-        refreshDirtyBanner();
-        factoryDefaultsState = readFormState();
-        setUiEnabled(false);
-        updateSaveButtonLabel();
+        resetDisconnectedState();
       }
     });
 
