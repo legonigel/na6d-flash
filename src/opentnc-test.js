@@ -220,14 +220,14 @@
 
       for (const rawLine of lines) {
         const line = rawLine.trim();
-        const myMatch = line.match(/^MYcall\s+(.+)$/i);
+        const myMatch = line.match(/^MYcall\s+(?:is\s+)?(.+)$/i);
         if (myMatch) {
           currentMycall = myMatch[1].trim();
         }
         if (/^BAUD\s+/i.test(line)) {
           g3ruhSupported = true;
         }
-        const monMatch = line.match(/^Monitor\s+(on|off)$/i);
+        const monMatch = line.match(/^Monitor\s+(?:is\s+)?(on|off)$/i);
         if (monMatch) {
           monitorEnabled = monMatch[1].toLowerCase() === 'on';
         }
