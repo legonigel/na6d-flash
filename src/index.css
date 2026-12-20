@@ -2785,6 +2785,20 @@ input.serial-cmd-input {
   white-space: nowrap;
 }
 
+.files-editor-bytes.is-warning {
+  color: var(--color-orange);
+  font-weight: 600;
+}
+
+.files-editor-bytes.is-error {
+  color: #b42318;
+  font-weight: 700;
+}
+
+.files-upload-hint {
+  margin: 0.25rem 0 0.75rem;
+}
+
 .files-editor-textarea {
   width: 100%;
   min-height: 260px;

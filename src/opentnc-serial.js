@@ -69,6 +69,9 @@ function createOpenTncMonitor(reader, onChunk = null) {
     clearBuffer() {
       rxBuffer = '';
     },
+    hasPattern(pattern) {
+      return rxBuffer.includes(pattern);
+    },
     async stop() {
       closed = true;
       notifyWaiter = null;
@@ -280,6 +283,7 @@ class OpenTncSerialClient {
         throw new Error(errLine || `OpenTNC did not enter LOAD mode for "${path}".`);
       }
 
+      this.monitor.clearBuffer();
       const bytes = this.encoder.encode(content);
       const chunkSize = 64;
       for (let offset = 0; offset < bytes.length; offset += chunkSize) {
@@ -289,6 +293,11 @@ class OpenTncSerialClient {
           onProgress(Math.min(offset + slice.length, bytes.length), bytes.length);
         }
         await sleepMs(12);
+        if (this.monitor.hasPattern('cmd:')) {
+          throw new Error(
+            `OpenTNC aborted file transfer for "${path}" early (possibly out of flash space).`
+          );
+        }
       }
 
       this.monitor.clearBuffer();
@@ -298,7 +307,7 @@ class OpenTncSerialClient {
         throw new Error(`Timed out waiting for OpenTNC to finish writing "${path}".`);
       }
       const out = doneRes.output.replace(/\r/g, '').trim();
-      if (/Can't write/i.test(out)) {
+      if (/Can't (write|open)|already exists|no space|error/i.test(out)) {
         throw new Error(out);
       }
       return out;

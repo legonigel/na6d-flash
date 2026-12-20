@@ -5,6 +5,32 @@
 (() => {
   const client = getSharedOpenTncClient();
 
+  const MAX_FLASH_FILE_BYTES = 64 * 1024;
+  const LARGE_FLASH_FILE_WARN_BYTES = 16 * 1024;
+  const BINARY_EXTENSIONS = new Set([
+    '.uf2',
+    '.dfu',
+    '.bin',
+    '.hex',
+    '.elf',
+    '.exe',
+    '.dll',
+    '.so',
+    '.dylib',
+    '.zip',
+    '.gz',
+    '.tar',
+    '.7z',
+    '.png',
+    '.jpg',
+    '.jpeg',
+    '.gif',
+    '.webp',
+    '.pdf',
+    '.wav',
+    '.mp3',
+  ]);
+
   let isBusy = false;
   let fsSupported = null; // null = unknown, true = supported, false = unsupported
   let availableMounts = ['/flash'];
@@ -59,6 +85,43 @@
       mounts: availableMounts,
       ...options,
     });
+  }
+
+  function hasBinaryExtension(fileName) {
+    const dotIdx = fileName.lastIndexOf('.');
+    if (dotIdx === -1) return false;
+    return BINARY_EXTENSIONS.has(fileName.slice(dotIdx).toLowerCase());
+  }
+
+  async function decodeAndValidateFlashFile(file) {
+    if (hasBinaryExtension(file.name)) {
+      throw new Error(
+        `"${file.name}" looks like a binary or firmware file. Only plain-text config/script files can be sent to OpenTNC storage.`
+      );
+    }
+    if (file.size > MAX_FLASH_FILE_BYTES) {
+      throw new Error(
+        `"${file.name}" is ${formatBytes(file.size)}, which exceeds the 64 KB limit for OpenTNC text files.`
+      );
+    }
+
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (bytes.includes(0x00)) {
+      throw new Error(
+        `"${file.name}" appears to be a binary file (contains NUL bytes). Only plain-text files can be uploaded.`
+      );
+    }
+    if (bytes.includes(0x04)) {
+      throw new Error(
+        `"${file.name}" contains Ctrl-D (0x04), which OpenTNC uses to end ASCII transfers. Remove 0x04 bytes before sending.`
+      );
+    }
+
+    try {
+      return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    } catch {
+      throw new Error(`"${file.name}" is not valid UTF-8 plain text and cannot be uploaded.`);
+    }
   }
 
   function parseLsOutput(rawText, dirPath) {
@@ -149,12 +212,27 @@
     }
   }
 
-  function updateEditorByteCount() {
+  function getEditorByteCount() {
     const textarea = document.getElementById('files-editor-content');
+    if (!textarea) return 0;
+    return new TextEncoder().encode(textarea.value).length;
+  }
+
+  function updateEditorByteCount() {
     const badge = document.getElementById('files-editor-bytes');
-    if (!textarea || !badge) return;
-    const bytes = new TextEncoder().encode(textarea.value).length;
-    badge.textContent = `${bytes} bytes`;
+    const saveBtn = document.getElementById('btn-files-save');
+    const bytes = getEditorByteCount();
+    const overLimit = bytes > MAX_FLASH_FILE_BYTES;
+    const nearLimit = !overLimit && bytes > LARGE_FLASH_FILE_WARN_BYTES;
+
+    if (badge) {
+      badge.textContent = overLimit ? `${bytes} bytes (max 64 KB exceeded)` : `${bytes} bytes`;
+      badge.classList.toggle('is-error', overLimit);
+      badge.classList.toggle('is-warning', nearLimit);
+    }
+    if (saveBtn) {
+      saveBtn.disabled = isBusy || !client.isConnected || fsSupported !== true || overLimit;
+    }
   }
 
   function setEditorState(path, content, originalPath = path) {
@@ -329,7 +407,7 @@
 
     if (editorPath) editorPath.disabled = isBusy || !ready;
     if (editorContent) editorContent.disabled = isBusy || !ready;
-    if (saveBtn) saveBtn.disabled = isBusy || !ready;
+    if (saveBtn) saveBtn.disabled = isBusy || !ready || getEditorByteCount() > MAX_FLASH_FILE_BYTES;
     if (downloadBtn) downloadBtn.disabled = isBusy || !ready;
     if (clearBtn) clearBtn.disabled = isBusy || !ready;
 
@@ -430,6 +508,12 @@
     if (pathErr) {
       throw new Error(pathErr);
     }
+    const byteLength = new TextEncoder().encode(rawContent).length;
+    if (byteLength > MAX_FLASH_FILE_BYTES) {
+      throw new Error(
+        `File is ${formatBytes(byteLength)}, which exceeds the 64 KB limit for OpenTNC files.`
+      );
+    }
     if (rawContent.includes('\x04')) {
       throw new Error(
         'File contains Ctrl-D (0x04), which OpenTNC uses to end ASCII transfers. Remove 0x04 bytes before sending.'
@@ -493,15 +577,36 @@
   async function sendLocalFileToFlash(file) {
     if (!file) return;
     showFilesAlert(null, '');
+
+    let text;
+    try {
+      text = await decodeAndValidateFlashFile(file);
+    } catch (err) {
+      showFilesAlert('error', err.message || String(err));
+      return;
+    }
+
+    if (file.size === 0) {
+      const ok = window.confirm(
+        `"${file.name}" is empty (0 bytes). Upload it to ${currentDir} anyway?`
+      );
+      if (!ok) return;
+    } else if (file.size > LARGE_FLASH_FILE_WARN_BYTES) {
+      const estSeconds = Math.max(1, Math.ceil((file.size / 64) * 0.012));
+      const ok = window.confirm(
+        `"${file.name}" is ${formatBytes(file.size)} and will take ~${estSeconds}s to stream over serial. Continue?`
+      );
+      if (!ok) return;
+    }
+
     const cleanName = file.name.replace(/\s+/g, '_');
     const targetPath = joinPath(currentDir, cleanName);
-    const text = await file.text();
 
     await runBusyTask('Sending...', async () => {
       const saved = await writeFileToFlash(targetPath, text, { confirmOverwrite: true });
       if (saved) {
         setEditorState(targetPath, text, targetPath);
-        showFilesAlert('success', `Saved ${targetPath} to /flash (${file.size} bytes).`);
+        showFilesAlert('success', `Saved ${targetPath} (${file.size} bytes).`);
         trackPostHog('opentnc_files_upload');
       }
     });
