@@ -1213,7 +1213,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   function handleHashRouting() {
     const hash = window.location.hash;
-    if (hash === '#config' || hash === '#opentnc-config-panel') {
+    if (hash === '#config' || hash === '#opentnc-config-panel' || hash === '#files') {
       activateTab('opentnc-config-panel');
     } else if (hash === '#calibrate' || hash === '#opentnc-calibrate-panel') {
       activateTab('opentnc-calibrate-panel');

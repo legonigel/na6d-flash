@@ -2612,3 +2612,194 @@ input.serial-cmd-input {
     flex-direction: column;
   }
 }
+
+/* OpenTNC Flash File Manager */
+.files-autorun-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-top: 1rem;
+  padding: 0.65rem 0.9rem;
+  border: var(--border-width-thin) solid var(--color-charcoal);
+  background-color: #f8fafc;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+}
+
+.files-workspace {
+  margin-top: 1rem;
+}
+
+.files-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.files-path-bar,
+.files-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.files-current-path {
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  font-weight: 600;
+  padding: 0.3rem 0.6rem;
+  background-color: #f1f5f9;
+  border: var(--border-width-thin) solid rgb(42 43 42 / 25%);
+}
+
+.files-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.files-table-wrap {
+  border: var(--border-width-thick) solid var(--color-charcoal);
+  background-color: #fff;
+  overflow-x: auto;
+}
+
+.files-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.files-table th,
+.files-table td {
+  padding: 0.55rem 0.7rem;
+  border-bottom: var(--border-width-thin) solid rgb(42 43 42 / 15%);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.files-table th {
+  background-color: #f8fafc;
+  font-weight: 700;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.files-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.files-entry-link {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-family: var(--font-mono);
+  color: var(--color-blue);
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+}
+
+.files-entry-link:hover:not(:disabled) {
+  color: var(--color-orange);
+  text-decoration: underline;
+}
+
+.files-autorun-badge {
+  display: inline-block;
+  margin-left: 0.45rem;
+  padding: 0.1rem 0.4rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  font-family: var(--font-mono);
+  background-color: #dbeafe;
+  color: #1e40af;
+  border: 1px solid #93c5fd;
+}
+
+.files-size-cell {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.files-actions-cell {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.btn-table-action {
+  padding: 0.3rem 0.55rem;
+  font-size: 0.78rem;
+  box-shadow: 2px 2px 0 var(--color-charcoal);
+}
+
+.files-empty-hint {
+  margin-top: 0.75rem;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.files-editor-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.files-editor-header {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.files-editor-path-label {
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.files-editor-path {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  padding: 0.5rem 0.65rem;
+  border: var(--border-width-thick) solid var(--color-charcoal);
+  background: #fff;
+}
+
+.files-editor-bytes {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.files-editor-textarea {
+  width: 100%;
+  min-height: 260px;
+  padding: 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  line-height: 1.45;
+  border: var(--border-width-thick) solid var(--color-charcoal);
+  background: #fff;
+  resize: vertical;
+  box-shadow: 3px 3px 0 var(--color-charcoal);
+}
+
+.files-editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}

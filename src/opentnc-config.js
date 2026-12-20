@@ -12,6 +12,7 @@
   let hasOfflineEdits = false;
   let g3ruhSupported = true;
   let il2pSupported = true;
+  let autorunSupported = true;
   let kissUsesNowSyntax = false; // true for V8+ "KISS (off|on|now)", false for legacy "KISS (on|off|auto)"
   let ramOnlyApplied = false;
   let isBusy = false;
@@ -182,6 +183,8 @@
     'cfg-bridge-host',
     'cfg-pactime-mode',
     'cfg-pactime-val',
+    'cfg-autorun-enabled',
+    'cfg-autorun-path',
   ];
 
   function showCfgAlert(type, message) {
@@ -329,6 +332,12 @@
           state.pactimeVal = parts[1] ? parseInt(parts[1], 10) : 10;
           continue;
         }
+        if (cmdLower === 'autorun') {
+          const parts = valStr.split(/\s+/).filter(Boolean);
+          state.autorunEnabled = (parts[0] || '').toUpperCase() === 'ON';
+          state.autorunPath = parts[1] || '';
+          continue;
+        }
 
         const field = SIMPLE_FIELDS.find((f) => f.cmd.toLowerCase() === cmdLower);
         if (field) {
@@ -403,6 +412,11 @@
     setVal('cfg-bridge-host', state.bridgeHost);
     setVal('cfg-pactime-mode', state.pactimeMode);
     setVal('cfg-pactime-val', state.pactimeVal);
+    const autorunEl = document.getElementById('cfg-autorun-enabled');
+    if (autorunEl && state.autorunEnabled !== undefined) {
+      autorunEl.checked = Boolean(state.autorunEnabled);
+    }
+    setVal('cfg-autorun-path', state.autorunPath ?? '');
 
     updateConditionalControls();
     updateSaveButtonLabel();
@@ -439,6 +453,8 @@
     state.bridgeHost = getVal('cfg-bridge-host').trim().toUpperCase();
     state.pactimeMode = getVal('cfg-pactime-mode');
     state.pactimeVal = parseInt(getVal('cfg-pactime-val'), 10);
+    state.autorunEnabled = Boolean(document.getElementById('cfg-autorun-enabled')?.checked);
+    state.autorunPath = getVal('cfg-autorun-path').trim();
 
     return state;
   }
@@ -472,6 +488,9 @@
 
     const il2pRow = document.getElementById('cfg-il2p-row');
     if (il2pRow) il2pRow.hidden = !il2pSupported;
+
+    const autorunRow = document.getElementById('cfg-autorun-row');
+    if (autorunRow) autorunRow.hidden = !autorunSupported;
   }
 
   function updateSaveButtonLabel() {
@@ -645,6 +664,7 @@
 
     g3ruhSupported = parsed.state.baud !== undefined;
     il2pSupported = parsed.state.il2p !== undefined;
+    autorunSupported = parsed.state.autorunEnabled !== undefined;
     loadedState = parsed.state;
     loadedStats = parsed.stats;
     ramOnlyApplied = false;
@@ -655,6 +675,12 @@
     const idSuffix = loadedState.mycall ? ` (${loadedState.mycall})` : '';
     setCfgStatusPill(`Connected${idSuffix}`, 'connected');
     refreshDirtyBanner();
+
+    if (autorunSupported && typeof window.refreshOpenTncFilesView === 'function') {
+      await window.refreshOpenTncFilesView({ forceProbe: true });
+    } else if (!autorunSupported && typeof window.resetOpenTncFilesView === 'function') {
+      window.resetOpenTncFilesView();
+    }
   }
 
   async function connectOpenTncConfig() {
@@ -750,6 +776,7 @@
     factoryDefaultsState = readFormState();
     setUiEnabled(false);
     updateSaveButtonLabel();
+    window.resetOpenTncFilesView?.();
   }
 
   async function disconnectOpenTncConfig() {
@@ -757,6 +784,7 @@
     hasOfflineEdits = true;
     g3ruhSupported = true;
     il2pSupported = true;
+    autorunSupported = true;
     resetDisconnectedState();
   }
 
@@ -818,6 +846,22 @@
     if (isNaN(state.pactimeVal) || state.pactimeVal < 0 || state.pactimeVal > 255) {
       return 'PACTIME Value must be between 0 and 255.';
     }
+    if (autorunSupported) {
+      if (state.autorunPath) {
+        if (!state.autorunPath.startsWith('/')) {
+          return 'AUTORun path must start with "/" (e.g. /flash/startup.cfg).';
+        }
+        if (/\s/.test(state.autorunPath)) {
+          return 'AUTORun path cannot contain spaces.';
+        }
+        if (state.autorunPath.length > 31) {
+          return 'AUTORun path must be 31 characters or fewer.';
+        }
+      }
+      if (state.autorunEnabled && !state.autorunPath) {
+        return 'AUTORun cannot be enabled without a script path (e.g. /flash/startup.cfg).';
+      }
+    }
     return null;
   }
 
@@ -867,6 +911,21 @@
 
     if (changed.has('pactimeMode') || changed.has('pactimeVal')) {
       commands.push(`PACTime ${current.pactimeMode} ${current.pactimeVal}`);
+    }
+
+    if (autorunSupported && (changed.has('autorunEnabled') || changed.has('autorunPath'))) {
+      if (changed.has('autorunPath')) {
+        if (current.autorunPath === '') {
+          commands.push('AUTORun ""');
+        } else {
+          commands.push(`AUTORun ${current.autorunPath}`);
+          if (!current.autorunEnabled) {
+            commands.push('AUTORun OFF');
+          }
+        }
+      } else {
+        commands.push(`AUTORun ${current.autorunEnabled ? 'ON' : 'OFF'}`);
+      }
     }
 
     if (changed.has('mode')) {
@@ -1107,6 +1166,7 @@
       ['bridgeHost', 'cfg-bridge-host', false],
       ['pactimeMode', 'cfg-pactime-mode', false],
       ['pactimeVal', 'cfg-pactime-val', false],
+      ['autorunPath', 'cfg-autorun-path', false],
     ];
     for (const [paramKey, id, requiresG3ruh] of compositeMap) {
       if (requiresG3ruh && !g3ruhSupported) continue;
@@ -1115,6 +1175,18 @@
       const el = document.getElementById(id);
       if (el) {
         el.value = raw;
+        hasIndividualOverride = true;
+      }
+    }
+
+    const rawAutorunEnabled = params.get('autorunEnabled');
+    if (rawAutorunEnabled !== null) {
+      const autorunEl = document.getElementById('cfg-autorun-enabled');
+      if (autorunEl) {
+        autorunEl.checked =
+          rawAutorunEnabled === '1' ||
+          rawAutorunEnabled.toLowerCase() === 'true' ||
+          rawAutorunEnabled.toLowerCase() === 'on';
         hasIndividualOverride = true;
       }
     }
@@ -1195,6 +1267,10 @@
       url.searchParams.set('pactimeMode', state.pactimeMode);
       if (!isNaN(state.pactimeVal)) url.searchParams.set('pactimeVal', String(state.pactimeVal));
     }
+    if (autorunSupported) {
+      url.searchParams.set('autorunEnabled', state.autorunEnabled ? '1' : '0');
+      if (state.autorunPath) url.searchParams.set('autorunPath', state.autorunPath);
+    }
 
     return url.toString();
   }
@@ -1212,6 +1288,16 @@
 
   window.disconnectOpenTncConfig = disconnectOpenTncConfig;
   window.hasOpenTncUnsavedChanges = hasUnsavedChanges;
+  window.syncOpenTncAutorunUi = ({ enabled, path }) => {
+    if (!loadedState) return;
+    loadedState.autorunEnabled = Boolean(enabled);
+    loadedState.autorunPath = path || '';
+    const autorunEl = document.getElementById('cfg-autorun-enabled');
+    const pathEl = document.getElementById('cfg-autorun-path');
+    if (autorunEl) autorunEl.checked = loadedState.autorunEnabled;
+    if (pathEl) pathEl.value = loadedState.autorunPath;
+    refreshDirtyBanner();
+  };
 
   document.addEventListener('DOMContentLoaded', () => {
     const isFirefox = /Firefox\//i.test(navigator.userAgent);
@@ -1365,6 +1451,7 @@
     factoryDefaultsState = readFormState();
     setUiEnabled(false);
     updateSaveButtonLabel();
+    window.resetOpenTncFilesView?.();
 
     client.onConnectionChange((connected) => {
       if (!connected) {

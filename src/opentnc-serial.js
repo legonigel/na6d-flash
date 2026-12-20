@@ -269,6 +269,46 @@ class OpenTncSerialClient {
     return next;
   }
 
+  loadFile(path, content, { onProgress = null } = {}) {
+    const run = async () => {
+      if (!this.isConnected) throw new Error('Serial port is not connected.');
+      this.monitor.clearBuffer();
+      await this.writeText(`LOAD ${path}\r`);
+      const readyRes = await this.monitor.waitFor('End the transfer by sending control-D.', 2500);
+      if (!readyRes.matched) {
+        const errLine = readyRes.output.replace(/\r/g, '').trim();
+        throw new Error(errLine || `OpenTNC did not enter LOAD mode for "${path}".`);
+      }
+
+      const bytes = this.encoder.encode(content);
+      const chunkSize = 64;
+      for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+        const slice = bytes.slice(offset, offset + chunkSize);
+        await this.writeBytes(slice);
+        if (typeof onProgress === 'function') {
+          onProgress(Math.min(offset + slice.length, bytes.length), bytes.length);
+        }
+        await sleepMs(12);
+      }
+
+      this.monitor.clearBuffer();
+      await this.writeBytes([0x04]);
+      const doneRes = await this.monitor.waitFor('cmd:', 5000);
+      if (!doneRes.matched) {
+        throw new Error(`Timed out waiting for OpenTNC to finish writing "${path}".`);
+      }
+      const out = doneRes.output.replace(/\r/g, '').trim();
+      if (/Can't write/i.test(out)) {
+        throw new Error(out);
+      }
+      return out;
+    };
+
+    const next = this.queue.then(run, run);
+    this.queue = next.catch(() => {});
+    return next;
+  }
+
   async detectVersion() {
     if (!this.isConnected) return null;
     try {

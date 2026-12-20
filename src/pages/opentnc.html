@@ -18,6 +18,7 @@ canonical: https://flash.na6d.com/opentnc
   <script src="shared.js" defer></script>
   <script src="opentnc-serial.js" defer></script>
   <script src="opentnc-config.js" defer></script>
+  <script src="opentnc-files.js" defer></script>
   <script src="opentnc-test.js" defer></script>
   <script src="opentnc.js" defer></script>
 </template>
@@ -1919,6 +1920,44 @@ SUBSYSTEM=="usb", ATTR{idVendor}=="0483", ATTR{idProduct}=="df11", MODE="0666", 
                   />
                 </div>
               </div>
+              <div class="form-row" id="cfg-autorun-row">
+                <div class="form-group">
+                  <div class="label-wrapper">
+                    <label for="cfg-autorun-path">Boot Autorun Script (AUTORUN)</label>
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-autorun"
+                        aria-label="More information about Boot Autorun Script"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-autorun" class="tooltip-text" role="tooltip"
+                        >Optional script on <code>/flash</code> executed 10 seconds after boot with
+                        full console privileges (requires v8.3+ on RP2040/RP2350 and SAVE! to
+                        persist). Max 31 characters.<br />(Command: AUTORun)</span
+                      >
+                    </span>
+                  </div>
+                  <input
+                    type="text"
+                    id="cfg-autorun-path"
+                    aria-describedby="tooltip-cfg-autorun"
+                    maxlength="31"
+                    placeholder="/flash/startup.cfg"
+                    disabled
+                  />
+                </div>
+                <div class="form-group">
+                  <div class="checkbox-group">
+                    <label class="checkbox-item" for="cfg-autorun-enabled">
+                      <input type="checkbox" id="cfg-autorun-enabled" disabled />
+                      <span>Enable Boot Autorun</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
               <div class="form-row">
                 <div class="form-group">
                   <div class="label-wrapper">
@@ -2274,6 +2313,144 @@ SUBSYSTEM=="usb", ATTR{idVendor}=="0483", ATTR{idProduct}=="df11", MODE="0666", 
             <a href="https://na6d.com/pages/contact" target="_blank" rel="noopener noreferrer"
               >na6d.com/pages/contact</a
             >.
+          </div>
+        </div>
+
+        <div class="card" id="opentnc-files-card">
+          <h2 class="card-title">
+            <span>Internal Flash Files (<code>/flash</code>)</span>
+            <span
+              id="opentnc-files-status-pill"
+              class="status-pill status-disconnected"
+              role="status"
+              aria-live="polite"
+              >Disconnected</span
+            >
+          </h2>
+
+          <p class="card-subtitle">
+            Store command scripts in your OpenTNC's built-in flash memory—handy for switching setups
+            or running commands automatically at startup (v8.3+ on RP2040/RP2350). Changes save
+            immediately to <code>/flash</code>.
+          </p>
+
+          <p id="opentnc-files-placeholder" class="connect-hint">
+            Connect your OpenTNC above to view and manage files on <code>/flash</code>.
+          </p>
+
+          <div
+            id="opentnc-files-alert"
+            class="alert-box"
+            role="alert"
+            aria-live="assertive"
+            hidden
+          ></div>
+
+          <div id="files-autorun-bar" class="files-autorun-bar" hidden>
+            <span id="files-autorun-status">Boot Autorun: OFF</span>
+            <button
+              id="btn-files-disable-autorun"
+              class="btn btn-secondary btn-table-action"
+              type="button"
+              hidden
+            >
+              Disable Autorun
+            </button>
+          </div>
+
+          <div id="files-workspace" class="files-workspace">
+            <div class="files-toolbar">
+              <div class="files-path-bar">
+                <button id="btn-files-up" class="btn btn-secondary btn-table-action" type="button">
+                  ↑ Up
+                </button>
+                <code id="files-current-path" class="files-current-path">/flash</code>
+              </div>
+              <div class="files-toolbar-actions">
+                <button
+                  id="btn-files-refresh"
+                  class="btn btn-secondary btn-table-action"
+                  type="button"
+                >
+                  Refresh
+                </button>
+                <button
+                  id="btn-files-new-file"
+                  class="btn btn-secondary btn-table-action"
+                  type="button"
+                >
+                  New File
+                </button>
+                <button
+                  id="btn-files-new-dir"
+                  class="btn btn-secondary btn-table-action"
+                  type="button"
+                >
+                  New Folder
+                </button>
+                <button
+                  id="btn-files-upload"
+                  class="btn btn-primary btn-table-action"
+                  type="button"
+                >
+                  Send File to /flash...
+                </button>
+                <input id="files-upload-input" type="file" hidden />
+              </div>
+            </div>
+
+            <div class="files-stack">
+              <div class="files-browser-pane">
+                <div class="files-table-wrap">
+                  <table class="files-table">
+                    <thead>
+                      <tr>
+                        <th>Name</th>
+                        <th>Size</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody id="files-table-body"></tbody>
+                  </table>
+                </div>
+                <p id="files-empty-hint" class="files-empty-hint" hidden>
+                  This directory is empty. Create a new file or send a script from your computer to
+                  get started.
+                </p>
+              </div>
+
+              <div class="files-editor-pane">
+                <div class="files-editor-header">
+                  <label for="files-editor-path" class="files-editor-path-label">File Path</label>
+                  <input
+                    id="files-editor-path"
+                    type="text"
+                    class="files-editor-path"
+                    placeholder="/flash/startup.cfg"
+                  />
+                  <span id="files-editor-bytes" class="files-editor-bytes">0 bytes</span>
+                </div>
+                <label for="files-editor-content" class="sr-only">File Contents</label>
+                <textarea
+                  id="files-editor-content"
+                  class="files-editor-textarea"
+                  rows="10"
+                  spellcheck="false"
+                  placeholder="MYCALL N0CALL&#10;KISS OFF"
+                ></textarea>
+                <div class="files-editor-actions">
+                  <button id="btn-files-save" class="btn btn-primary" type="button">
+                    Save to /flash
+                  </button>
+                  <button id="btn-files-download" class="btn btn-secondary" type="button">
+                    Save to PC
+                  </button>
+                  <button id="btn-files-clear-editor" class="btn btn-muted" type="button">
+                    Clear
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
