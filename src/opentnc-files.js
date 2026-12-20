@@ -109,6 +109,11 @@
     if (lines.length > 0 && lines[0].trim().toLowerCase() === `print ${filePath}`.toLowerCase()) {
       lines.shift();
     }
+    if (lines.length > 0 && /^\s*cmd:\s*$/i.test(lines[lines.length - 1])) {
+      lines.pop();
+    } else if (lines.length > 0) {
+      lines[lines.length - 1] = lines[lines.length - 1].replace(/cmd:\s*$/i, '');
+    }
     const body = lines.join('\n');
     if (/^Can't open\b/i.test(body.trim())) {
       throw new Error(body.trim());
@@ -563,7 +568,12 @@
       });
       const lines = output
         .split('\n')
-        .filter((l) => l.trim() && l.trim().toLowerCase() !== `run ${filePath}`.toLowerCase());
+        .filter(
+          (l) =>
+            l.trim() &&
+            l.trim().toLowerCase() !== `run ${filePath}`.toLowerCase() &&
+            !/^cmd:$/i.test(l.trim())
+        );
       const summary = lines.length > 0 ? `\n\nOutput:\n${lines.join('\n')}` : '';
       showFilesAlert('success', `Executed ${filePath}.${summary}`);
       trackPostHog('opentnc_files_run');
