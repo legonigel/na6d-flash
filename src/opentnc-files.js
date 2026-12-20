@@ -676,6 +676,14 @@
 
   window.refreshOpenTncFilesView = refreshOpenTncFilesView;
   window.resetOpenTncFilesView = resetFilesState;
+  window.syncOpenTncFilesAutorunUi = ({ enabled, path }) => {
+    autorunState = {
+      enabled: Boolean(enabled),
+      path: path || '',
+    };
+    renderAutorunBar();
+    renderDirectoryTable();
+  };
 
   document.addEventListener('DOMContentLoaded', () => {
     setFilesStatusPill('Disconnected', 'disconnected');

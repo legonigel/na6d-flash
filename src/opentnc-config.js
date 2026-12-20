@@ -676,9 +676,15 @@
     setCfgStatusPill(`Connected${idSuffix}`, 'connected');
     refreshDirtyBanner();
 
-    if (autorunSupported && typeof window.refreshOpenTncFilesView === 'function') {
-      await window.refreshOpenTncFilesView({ forceProbe: true });
-    } else if (!autorunSupported && typeof window.resetOpenTncFilesView === 'function') {
+    if (autorunSupported) {
+      window.syncOpenTncFilesAutorunUi?.({
+        enabled: loadedState.autorunEnabled,
+        path: loadedState.autorunPath,
+      });
+      if (typeof window.refreshOpenTncFilesView === 'function') {
+        await window.refreshOpenTncFilesView();
+      }
+    } else if (typeof window.resetOpenTncFilesView === 'function') {
       window.resetOpenTncFilesView();
     }
   }
