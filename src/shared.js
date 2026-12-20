@@ -1,5 +1,5 @@
 // Shared analytics and utility helpers across NA6D Web Flasher pages
-/* exported trackPostHog, trackException, trackGA, copyToClipboard, escapeHtml, detectOS, initOsTabs, openOsTroubleshoot, attachCopyButtons, getOsConnectionHint, formatFirmwareSize, renderReleaseMetaHtml, buildDiagnosticReport, attachDiagnosticCopyButton */
+/* exported trackPostHog, trackException, trackGA, copyToClipboard, escapeHtml, detectOS, initOsTabs, openOsTroubleshoot, attachCopyButtons, getOsConnectionHint, formatFirmwareSize, renderReleaseMetaHtml, buildDiagnosticReport, attachDiagnosticCopyButton, parseOpenTncMounts, validateOpenTncStoragePath */
 
 function trackPostHog(eventName, params = {}) {
   if (typeof posthog !== 'undefined' && typeof posthog.capture === 'function') {
@@ -327,4 +327,54 @@ function getOsConnectionHint(kind = 'usb') {
     return 'On Windows, check your USB data cable and close any other software using the device.';
   }
   return 'Check your USB data cable and close any other software using the device.';
+}
+
+function parseOpenTncMounts(rawText) {
+  const mounts = [];
+  const lines = String(rawText ?? '')
+    .replace(/\r/g, '')
+    .split('\n');
+  for (const rawLine of lines) {
+    const trimmed = rawLine.trim();
+    if (!trimmed || trimmed === 'cmd:' || /^ls$/i.test(trimmed)) continue;
+    if (/^\/[^\s/][^\s]*$/.test(trimmed)) {
+      const normalized = trimmed.replace(/\/+$/, '');
+      if (normalized && !mounts.includes(normalized)) {
+        mounts.push(normalized);
+      }
+    }
+  }
+  return mounts;
+}
+
+function validateOpenTncStoragePath(
+  path,
+  { mounts = ['/flash'], maxLength = null, label = 'Path' } = {}
+) {
+  const activeMounts = Array.isArray(mounts) && mounts.length > 0 ? mounts : ['/flash'];
+  const examplePath = `${activeMounts[0]}/startup.cfg`;
+
+  if (!path || typeof path !== 'string') {
+    return `${label} must be inside a mounted filesystem (${activeMounts.map((m) => `${m}/...`).join(' or ')}, e.g. ${examplePath}).`;
+  }
+  if (/\s/.test(path)) {
+    return `${label} cannot contain spaces.`;
+  }
+  if (path.endsWith('/')) {
+    return `${label} must point to a file, not a directory (cannot end with "/").`;
+  }
+  if (path.includes('//') || /(^|\/)\.\.?(\/|$)/.test(path)) {
+    return `${label} cannot contain empty or relative ("." / "..") path segments.`;
+  }
+  const matchedMount = activeMounts.find(
+    (mount) => path.startsWith(`${mount}/`) && path.length > mount.length + 1
+  );
+  if (!matchedMount) {
+    const mountList = activeMounts.map((m) => `"${m}/"`).join(' or ');
+    return `${label} must start with ${mountList} (e.g. ${examplePath}).`;
+  }
+  if (maxLength && path.length > maxLength) {
+    return `${label} must be ${maxLength} characters or fewer.`;
+  }
+  return null;
 }

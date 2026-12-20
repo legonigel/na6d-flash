@@ -1934,9 +1934,10 @@ SUBSYSTEM=="usb", ATTR{idVendor}=="0483", ATTR{idProduct}=="df11", MODE="0666", 
                         ?
                       </button>
                       <span id="tooltip-cfg-autorun" class="tooltip-text" role="tooltip"
-                        >Optional script on <code>/flash</code> executed 10 seconds after boot with
-                        full console privileges (requires v8.3+ on RP2040/RP2350 and SAVE! to
-                        persist). Max 31 characters.<br />(Command: AUTORun)</span
+                        >Optional script on internal storage (e.g. <code>/flash/startup.cfg</code>)
+                        executed 10 seconds after boot with full console privileges (requires v8.3+
+                        on RP2040/RP2350 and SAVE! to persist). No spaces; max 31 characters.<br />(Command:
+                        AUTORun)</span
                       >
                     </span>
                   </div>

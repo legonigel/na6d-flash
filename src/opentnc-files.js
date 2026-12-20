@@ -1,12 +1,13 @@
 // OpenTNC Internal Flash (/flash) File Manager
 // Uses OpenTNC v8.3+ LittleFS console commands over Web Serial.
-/* global getSharedOpenTncClient, saveAs, trackPostHog */
+/* global getSharedOpenTncClient, saveAs, trackPostHog, parseOpenTncMounts, validateOpenTncStoragePath */
 
 (() => {
   const client = getSharedOpenTncClient();
 
   let isBusy = false;
   let fsSupported = null; // null = unknown, true = supported, false = unsupported
+  let availableMounts = ['/flash'];
   let currentDir = '/flash';
   let currentEntries = [];
   let autorunState = { enabled: false, path: '' };
@@ -53,11 +54,11 @@
     return parent.startsWith('/flash') ? parent : '/flash';
   }
 
-  function isValidFlashPath(path) {
-    if (!path || !path.startsWith('/flash/')) return false;
-    if (/\s/.test(path)) return false;
-    if (path.endsWith('/')) return false;
-    return true;
+  function validateStoragePath(path, options = {}) {
+    return validateOpenTncStoragePath(path, {
+      mounts: availableMounts,
+      ...options,
+    });
   }
 
   function parseLsOutput(rawText, dirPath) {
@@ -342,12 +343,21 @@
     await withExpertMode(async () => {
       if (probe || fsSupported === null) {
         const mountsOut = await client.sendCommand('ls', { timeoutMs: 2500 });
-        if (/Unknown command:/i.test(mountsOut) || !/\/flash\b/i.test(mountsOut)) {
+        const mounts = /Unknown command:/i.test(mountsOut) ? [] : parseOpenTncMounts(mountsOut);
+        if (mounts.length === 0) {
           fsSupported = false;
+          availableMounts = ['/flash'];
           currentEntries = [];
           return;
         }
         fsSupported = true;
+        availableMounts = mounts;
+        const underMount = availableMounts.some(
+          (m) => currentDir === m || currentDir.startsWith(`${m}/`)
+        );
+        if (!underMount) {
+          currentDir = availableMounts[0];
+        }
       }
 
       const lsOut = await client.sendCommand(`ls ${currentDir}`, { timeoutMs: 3500 });
@@ -380,6 +390,7 @@
 
   function resetFilesState() {
     fsSupported = null;
+    availableMounts = ['/flash'];
     currentDir = '/flash';
     currentEntries = [];
     autorunState = { enabled: false, path: '' };
@@ -415,8 +426,9 @@
   }
 
   async function writeFileToFlash(targetPath, rawContent, { confirmOverwrite = true } = {}) {
-    if (!isValidFlashPath(targetPath)) {
-      throw new Error('File path must start with /flash/ and contain no spaces.');
+    const pathErr = validateStoragePath(targetPath, { label: 'File path' });
+    if (pathErr) {
+      throw new Error(pathErr);
     }
     if (rawContent.includes('\x04')) {
       throw new Error(
@@ -519,8 +531,9 @@
     if (!nextInput) return;
     const nextPath = nextInput.trim();
     if (nextPath === oldPath) return;
-    if (!isValidFlashPath(nextPath)) {
-      showFilesAlert('error', 'Destination path must start with /flash/ and contain no spaces.');
+    const pathErr = validateStoragePath(nextPath, { label: 'Destination path' });
+    if (pathErr) {
+      showFilesAlert('error', pathErr);
       return;
     }
 
@@ -602,8 +615,12 @@
 
   async function setAutorunFile(filePath) {
     showFilesAlert(null, '');
-    if (filePath.length > 31) {
-      showFilesAlert('error', 'AUTORun paths must be 31 characters or fewer.');
+    const pathErr = validateStoragePath(filePath, {
+      maxLength: 31,
+      label: 'AUTORun path',
+    });
+    if (pathErr) {
+      showFilesAlert('error', pathErr);
       return;
     }
     if (
@@ -676,6 +693,7 @@
 
   window.refreshOpenTncFilesView = refreshOpenTncFilesView;
   window.resetOpenTncFilesView = resetFilesState;
+  window.getOpenTncMounts = () => availableMounts.slice();
   window.syncOpenTncFilesAutorunUi = ({ enabled, path }) => {
     autorunState = {
       enabled: Boolean(enabled),

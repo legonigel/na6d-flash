@@ -854,14 +854,15 @@
     }
     if (autorunSupported) {
       if (state.autorunPath) {
-        if (!state.autorunPath.startsWith('/')) {
-          return 'AUTORun path must start with "/" (e.g. /flash/startup.cfg).';
-        }
-        if (/\s/.test(state.autorunPath)) {
-          return 'AUTORun path cannot contain spaces.';
-        }
-        if (state.autorunPath.length > 31) {
-          return 'AUTORun path must be 31 characters or fewer.';
+        const mounts =
+          typeof window.getOpenTncMounts === 'function' ? window.getOpenTncMounts() : ['/flash'];
+        const pathErr = validateOpenTncStoragePath(state.autorunPath, {
+          mounts,
+          maxLength: 31,
+          label: 'AUTORun path',
+        });
+        if (pathErr) {
+          return pathErr;
         }
       }
       if (state.autorunEnabled && !state.autorunPath) {

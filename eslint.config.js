@@ -30,6 +30,8 @@ module.exports = [
         openOsTroubleshoot: 'readonly',
         attachCopyButtons: 'readonly',
         getOsConnectionHint: 'readonly',
+        parseOpenTncMounts: 'readonly',
+        validateOpenTncStoragePath: 'readonly',
         OPENTNC_USB_FILTERS: 'readonly',
         OpenTncSerialClient: 'readonly',
         module: 'readonly',
