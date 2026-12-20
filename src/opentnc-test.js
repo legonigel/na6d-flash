@@ -12,6 +12,8 @@
   let testPacketsActive = false;
   let testWaveformActive = false;
   let lampTestActive = false;
+  let linkConnected = false;
+  let converseActive = false;
   let g3ruhSupported = false;
   let currentMycall = '';
   let priorModeBeforeTest = null;
@@ -328,15 +330,74 @@
       els.btnRefreshStats.disabled = !connected || isBusy || calActive || txRunning;
 
     if (els.btnConsoleCtrlC) els.btnConsoleCtrlC.disabled = !connected;
-    if (els.btnConsoleHelp) els.btnConsoleHelp.disabled = !connected || calActive || txRunning;
+    if (els.btnConsoleHelp)
+      els.btnConsoleHelp.disabled = !connected || calActive || txRunning || converseActive;
     if (els.inputSerialCmd) {
       els.inputSerialCmd.disabled = !connected || calActive || txRunning;
       els.inputSerialCmd.placeholder =
         calActive || txRunning
           ? 'Stop active TX/CALibrate test to send commands...'
-          : 'Type OpenTNC command (e.g. display, help, mycall)...';
+          : converseActive
+            ? 'Type message to send in Converse mode (Ctrl-C to exit)...'
+            : 'Type OpenTNC command (e.g. display, help, mycall)...';
     }
     if (els.btnSendSerialCmd) els.btnSendSerialCmd.disabled = !connected || calActive || txRunning;
+  }
+
+  function syncLinkQuickTestUi(connected, calActive, txRunning) {
+    const blocked = !connected || isBusy || calActive || txRunning;
+    setStatusPill(
+      els.linkStatus,
+      !connected
+        ? 'Disconnected'
+        : converseActive
+          ? 'Converse Mode'
+          : linkConnected
+            ? 'Link Connected'
+            : 'Ready (cmd:)',
+      !connected ? 'disconnected' : linkConnected || converseActive ? 'ready' : 'connected'
+    );
+
+    const connInputBlocked = blocked || linkConnected || converseActive;
+    [
+      els.inputConnTarget,
+      els.inputConnVia,
+      els.checkConnV22,
+      els.inputConnMaxframe,
+      els.inputConnPaclen,
+      els.inputConnRetries,
+      els.inputConnFrack,
+    ].forEach((el) => {
+      if (el) el.disabled = connInputBlocked;
+    });
+    if (els.btnConnConnect) {
+      els.btnConnConnect.disabled = connInputBlocked;
+    }
+    if (els.btnConnDisconnect) {
+      els.btnConnDisconnect.disabled = blocked;
+    }
+
+    const cmdModeBlocked = blocked || converseActive;
+    [els.inputEchoCall, els.btnEchoSet, els.btnEchoClear].forEach((el) => {
+      if (el) el.disabled = cmdModeBlocked;
+    });
+    [els.inputUnprotoTo, els.inputUnprotoVia, els.inputUnprotoMsg, els.btnUnprotoSend].forEach(
+      (el) => {
+        if (el) el.disabled = cmdModeBlocked || linkConnected;
+      }
+    );
+
+    if (els.btnConverseToggle) {
+      els.btnConverseToggle.disabled = blocked;
+      els.btnConverseToggle.textContent = converseActive
+        ? 'Exit Converse Mode'
+        : 'Enter Converse Mode';
+      els.btnConverseToggle.classList.toggle('btn-danger', converseActive);
+      els.btnConverseToggle.classList.toggle('btn-secondary', !converseActive);
+    }
+    if (els.linkQuickTestDetails && (linkConnected || converseActive)) {
+      els.linkQuickTestDetails.open = true;
+    }
   }
 
   function syncUiState() {
@@ -347,6 +408,7 @@
     syncConnectUi(connected);
     syncCalibrateWizardUi(connected, calActive, txRunning);
     syncTestTabUi(connected, calActive, txRunning);
+    syncLinkQuickTestUi(connected, calActive, txRunning);
 
     updateTxIndicator(txRunning);
     updateLampTestUi();
@@ -434,6 +496,22 @@
         els.checkRxMonitor.checked = monitorEnabled;
       }
       renderStatsBox(displayOut);
+
+      try {
+        const unprotoOut = await client.sendCommand('unproto', { timeoutMs: 2000 });
+        const unprotoMatch = unprotoOut.match(/^(?:is|was)\s+(\S+)(?:\s+via\s+(.+))?$/im);
+        if (unprotoMatch) {
+          if (els.inputUnprotoTo && !els.inputUnprotoTo.value.trim()) {
+            els.inputUnprotoTo.value = unprotoMatch[1].trim();
+          }
+          if (els.inputUnprotoVia && !els.inputUnprotoVia.value.trim() && unprotoMatch[2]) {
+            els.inputUnprotoVia.value = unprotoMatch[2].trim().split(/\s+/).join(', ');
+          }
+        }
+      } catch {
+        // Non-fatal
+      }
+
       if (isCalibrateTabActive() && !hasValidMycall()) {
         showAlert(
           els.calAlert,
@@ -983,6 +1061,9 @@
       if (testWaveformActive) {
         await stopStreamingTestCommand('testwaveform');
       }
+      if (converseActive) {
+        await exitConverseMode();
+      }
     })();
     try {
       await stopSessionPromise;
@@ -1067,6 +1148,324 @@
     }
   }
 
+  function normalizeCallsign(raw, label = 'Callsign') {
+    const cleaned = String(raw || '')
+      .trim()
+      .toUpperCase();
+    if (!cleaned) {
+      throw new Error(`${label} is required.`);
+    }
+    if (!/^[A-Z0-9]{1,6}(?:-(?:[0-9]|1[0-5]))?$/.test(cleaned)) {
+      throw new Error(
+        `Invalid ${label.toLowerCase()} "${cleaned}". Use up to 6 alphanumeric characters with optional -0 to -15 SSID.`
+      );
+    }
+    return cleaned;
+  }
+
+  function parseViaList(raw) {
+    const trimmed = String(raw || '').trim();
+    if (!trimmed) return [];
+    const tokens = trimmed.split(/[\s,]+/).filter(Boolean);
+    if (tokens.length > 8) {
+      throw new Error('At most 8 Via digipeaters are allowed.');
+    }
+    return tokens.map((tok) => normalizeCallsign(tok, 'Via digipeater'));
+  }
+
+  function parseOptionalIntInRange(raw, label, min, max) {
+    const trimmed = String(raw ?? '').trim();
+    if (!trimmed) return null;
+    if (!/^-?\d+$/.test(trimmed)) {
+      throw new Error(`${label} must be an integer between ${min} and ${max}.`);
+    }
+    const num = Number(trimmed);
+    if (num < min || num > max) {
+      throw new Error(`${label} must be between ${min} and ${max}.`);
+    }
+    return num;
+  }
+
+  function buildConnectCommand({ target, viaRaw, v22, maxframe, paclen, retries, frack }) {
+    const dest = normalizeCallsign(target, 'Target callsign');
+    const viaList = parseViaList(viaRaw);
+    const parts = ['connect', dest];
+    for (const digi of viaList) {
+      parts.push('Via', digi);
+    }
+    if (v22) {
+      parts.push('V2.2');
+    }
+    const maxf = parseOptionalIntInRange(maxframe, 'Maxframe', 1, 8);
+    if (maxf !== null) parts.push('Maxframe', String(maxf));
+    const plen = parseOptionalIntInRange(paclen, 'Paclen', 1, 256);
+    if (plen !== null) parts.push('Paclen', String(plen));
+    const ret = parseOptionalIntInRange(retries, 'Retries', 1, 32);
+    if (ret !== null) parts.push('Retries', String(ret));
+    const frk = parseOptionalIntInRange(frack, 'Frack', 1, 60);
+    if (frk !== null) parts.push('Frack', String(frk));
+    return parts.join(' ');
+  }
+
+  function buildUnprotoCommand({ dest, viaRaw }) {
+    const target = normalizeCallsign(dest, 'To callsign');
+    const viaList = parseViaList(viaRaw);
+    if (viaList.length === 0) {
+      return `unproto ${target}`;
+    }
+    return `unproto ${target} VIA ${viaList.join(' ')}`;
+  }
+
+  window.openTncLinkHelpers = {
+    normalizeCallsign,
+    parseViaList,
+    buildConnectCommand,
+    buildUnprotoCommand,
+  };
+
+  async function withExpertMode(fn) {
+    const modeOut = await client.sendCommand('mode', { timeoutMs: 2000 });
+    const modeMatch = modeOut.match(/MODE\s+(Normal|Expert)/i);
+    const priorMode = modeMatch ? modeMatch[1] : null;
+    if (priorMode && priorMode.toLowerCase() !== 'expert') {
+      await client.sendCommand('mode expert', { timeoutMs: 2000 });
+    }
+    try {
+      return await fn();
+    } finally {
+      if (priorMode && priorMode.toLowerCase() !== 'expert' && client.isConnected) {
+        await client
+          .sendCommand(`mode ${priorMode.toLowerCase()}`, { timeoutMs: 2000 })
+          .catch(() => {});
+      }
+    }
+  }
+
+  async function connectLink() {
+    if (!client.isConnected || isBusy || client.activeSession !== 'idle') return;
+    showAlert(els.linkAlert, null, '');
+    if (!requireMycallAlert(els.linkAlert)) return;
+
+    let cmd;
+    try {
+      cmd = buildConnectCommand({
+        target: els.inputConnTarget?.value,
+        viaRaw: els.inputConnVia?.value,
+        v22: Boolean(els.checkConnV22?.checked),
+        maxframe: els.inputConnMaxframe?.value,
+        paclen: els.inputConnPaclen?.value,
+        retries: els.inputConnRetries?.value,
+        frack: els.inputConnFrack?.value,
+      });
+    } catch (err) {
+      showAlert(els.linkAlert, 'warning', err.message || String(err));
+      return;
+    }
+
+    try {
+      isBusy = true;
+      syncUiState();
+      const out = await client.sendCommand(cmd, { timeoutMs: 3000 });
+      if (
+        /Improper callsign|Too many digipeaters|Can't establish|MYCALL has not been set/i.test(out)
+      ) {
+        showAlert(els.linkAlert, 'warning', out.trim());
+      } else {
+        trackPostHog('opentnc_test_link_connect', { v22: Boolean(els.checkConnV22?.checked) });
+      }
+    } catch (err) {
+      showAlert(els.linkAlert, 'error', err.message || String(err));
+    } finally {
+      isBusy = false;
+      syncUiState();
+    }
+  }
+
+  async function disconnectLink() {
+    if (!client.isConnected || isBusy) return;
+    showAlert(els.linkAlert, null, '');
+    try {
+      isBusy = true;
+      syncUiState();
+      if (converseActive) {
+        await client.enterCommandMode();
+        converseActive = false;
+        client.setActiveSession('idle');
+      }
+      const out = await client.sendCommand('disconnect', { timeoutMs: 2500 });
+      linkConnected = false;
+      if (/No connection/i.test(out)) {
+        showAlert(els.linkAlert, 'info', 'No active connection to disconnect.');
+      }
+      trackPostHog('opentnc_test_link_disconnect');
+    } catch (err) {
+      showAlert(els.linkAlert, 'error', err.message || String(err));
+    } finally {
+      isBusy = false;
+      syncUiState();
+    }
+  }
+
+  async function setEchoCall(overrideCall = null) {
+    if (!client.isConnected || isBusy || client.activeSession !== 'idle') return;
+    showAlert(els.linkAlert, null, '');
+
+    let call;
+    try {
+      call = normalizeCallsign(overrideCall ?? els.inputEchoCall?.value, 'Echo callsign');
+    } catch (err) {
+      showAlert(els.linkAlert, 'warning', err.message || String(err));
+      return;
+    }
+
+    try {
+      isBusy = true;
+      syncUiState();
+      const out = await withExpertMode(() =>
+        client.sendCommand(`echocall ${call}`, { timeoutMs: 2500 })
+      );
+      if (/Incorrect callsign/i.test(out)) {
+        showAlert(els.linkAlert, 'warning', out.trim());
+      } else {
+        if (els.inputEchoCall) {
+          els.inputEchoCall.value = call === 'NOCALL' ? '' : call;
+        }
+        showAlert(
+          els.linkAlert,
+          'success',
+          call === 'NOCALL' ? 'Local RF echo disabled (NOCALL).' : `Echo callsign set to ${call}.`
+        );
+        trackPostHog('opentnc_test_echocall', { enabled: call !== 'NOCALL' });
+      }
+    } catch (err) {
+      showAlert(els.linkAlert, 'error', err.message || String(err));
+    } finally {
+      isBusy = false;
+      syncUiState();
+    }
+  }
+
+  async function exitConverseMode() {
+    if (!converseActive) return;
+    converseActive = false;
+    try {
+      if (client.isConnected) {
+        await client.enterCommandMode();
+      }
+    } catch {
+      // Ignore disconnect errors
+    } finally {
+      client.setActiveSession('idle');
+      syncUiState();
+    }
+  }
+
+  async function toggleConverseMode() {
+    if (!client.isConnected || isBusy) return;
+    showAlert(els.linkAlert, null, '');
+
+    if (converseActive) {
+      isBusy = true;
+      syncUiState();
+      await exitConverseMode();
+      isBusy = false;
+      syncUiState();
+      return;
+    }
+
+    if (client.activeSession !== 'idle') return;
+    if (!requireMycallAlert(els.linkAlert)) return;
+
+    try {
+      isBusy = true;
+      syncUiState();
+      if (!linkConnected && els.inputUnprotoTo?.value.trim()) {
+        const unprotoCmd = buildUnprotoCommand({
+          dest: els.inputUnprotoTo.value,
+          viaRaw: els.inputUnprotoVia?.value,
+        });
+        await client.sendCommand(unprotoCmd, { timeoutMs: 2500 });
+      }
+
+      client.monitor.clearBuffer();
+      await client.writeText('converse\r');
+      const res = await client.monitor.waitFor('Entering converse mode', 1500);
+      if (!res.matched && /MYCALL has not been set|Can't establish/i.test(res.output)) {
+        throw new Error(res.output.trim());
+      }
+      converseActive = true;
+      client.setActiveSession('converse');
+      els.inputSerialCmd?.focus();
+      trackPostHog('opentnc_test_converse_enter');
+    } catch (err) {
+      converseActive = false;
+      client.setActiveSession('idle');
+      showAlert(els.linkAlert, 'error', err.message || String(err));
+    } finally {
+      isBusy = false;
+      syncUiState();
+    }
+  }
+
+  async function sendUnprotoFrame() {
+    if (!client.isConnected || isBusy || client.activeSession !== 'idle') return;
+    showAlert(els.linkAlert, null, '');
+    if (!requireMycallAlert(els.linkAlert)) return;
+
+    const message = els.inputUnprotoMsg?.value ?? '';
+    if (!message.trim()) {
+      showAlert(els.linkAlert, 'warning', 'Enter a message to transmit.');
+      return;
+    }
+
+    let unprotoCmd;
+    try {
+      unprotoCmd = buildUnprotoCommand({
+        dest: els.inputUnprotoTo?.value || 'TEST',
+        viaRaw: els.inputUnprotoVia?.value,
+      });
+    } catch (err) {
+      showAlert(els.linkAlert, 'warning', err.message || String(err));
+      return;
+    }
+
+    try {
+      isBusy = true;
+      syncUiState();
+      const unprotoOut = await client.sendCommand(unprotoCmd, { timeoutMs: 2500 });
+      if (/Incorrect callsign|Only \d+ digipeaters/i.test(unprotoOut)) {
+        throw new Error(unprotoOut.trim());
+      }
+
+      client.monitor.clearBuffer();
+      await client.writeText('converse\r');
+      const enterRes = await client.monitor.waitFor('Entering converse mode', 1500);
+      if (!enterRes.matched && /MYCALL has not been set|Can't establish/i.test(enterRes.output)) {
+        throw new Error(enterRes.output.trim());
+      }
+
+      await client.writeText(`${message}\r`);
+      await new Promise((r) => setTimeout(r, 150));
+      await client.writeBytes([0x03]);
+      await client.monitor.waitFor('cmd:', 1500);
+
+      if (els.inputUnprotoMsg) els.inputUnprotoMsg.value = '';
+      showAlert(els.linkAlert, 'success', 'UNPROTO frame queued for transmission.');
+      trackPostHog('opentnc_test_unproto_send');
+    } catch (err) {
+      if (client.isConnected) {
+        await client.writeBytes([0x03]).catch(() => {});
+        await client.monitor.waitFor('cmd:', 1000).catch(() => {});
+      }
+      showAlert(els.linkAlert, 'error', err.message || String(err));
+    } finally {
+      converseActive = false;
+      client.setActiveSession('idle');
+      isBusy = false;
+      syncUiState();
+    }
+  }
+
   function isTestTabActive() {
     return els.testPanel?.classList.contains('active');
   }
@@ -1142,6 +1541,27 @@
     els.btnRefreshStats = document.getElementById('btn-opentnc-refresh-stats');
     els.statsBox = document.getElementById('opentnc-test-stats');
 
+    els.linkStatus = document.getElementById('opentnc-link-status');
+    els.linkQuickTestDetails = document.getElementById('opentnc-link-quicktest-details');
+    els.linkAlert = document.getElementById('opentnc-link-alert');
+    els.inputConnTarget = document.getElementById('input-opentnc-conn-target');
+    els.inputConnVia = document.getElementById('input-opentnc-conn-via');
+    els.checkConnV22 = document.getElementById('check-opentnc-conn-v22');
+    els.inputConnMaxframe = document.getElementById('input-opentnc-conn-maxframe');
+    els.inputConnPaclen = document.getElementById('input-opentnc-conn-paclen');
+    els.inputConnRetries = document.getElementById('input-opentnc-conn-retries');
+    els.inputConnFrack = document.getElementById('input-opentnc-conn-frack');
+    els.btnConnConnect = document.getElementById('btn-opentnc-conn-connect');
+    els.btnConnDisconnect = document.getElementById('btn-opentnc-conn-disconnect');
+    els.inputEchoCall = document.getElementById('input-opentnc-echo-call');
+    els.btnEchoSet = document.getElementById('btn-opentnc-echo-set');
+    els.btnEchoClear = document.getElementById('btn-opentnc-echo-clear');
+    els.inputUnprotoTo = document.getElementById('input-opentnc-unproto-to');
+    els.inputUnprotoVia = document.getElementById('input-opentnc-unproto-via');
+    els.inputUnprotoMsg = document.getElementById('input-opentnc-unproto-msg');
+    els.btnUnprotoSend = document.getElementById('btn-opentnc-unproto-send');
+    els.btnConverseToggle = document.getElementById('btn-opentnc-converse-toggle');
+
     els.consoleStatus = document.getElementById('opentnc-serial-console-status');
     els.serialAlert = document.getElementById('opentnc-serial-alert');
     els.serialTerminal = document.getElementById('opentnc-serial-terminal');
@@ -1170,13 +1590,35 @@
     // Stream incoming serial data to console terminal
     client.onData((chunk) => {
       appendTerminal(chunk);
+      if (/\*\*\*\s*CONNECTED/i.test(chunk)) {
+        linkConnected = true;
+        syncUiState();
+      } else if (/\*\*\*\s*DISCONNECTED/i.test(chunk)) {
+        linkConnected = false;
+        converseActive = false;
+        if (client.activeSession === 'converse') {
+          client.setActiveSession('idle');
+        }
+        syncUiState();
+      }
+      if (/Entering converse mode/i.test(chunk)) {
+        converseActive = true;
+        syncUiState();
+      } else if (/Exited converse mode/i.test(chunk)) {
+        converseActive = false;
+        if (client.activeSession === 'converse') {
+          client.setActiveSession('idle');
+        }
+        syncUiState();
+      }
       if (
         !isBusy &&
         (testPacketsActive ||
           testWaveformActive ||
           pttModeActive ||
           calRxMonitorActive ||
-          calTxWizardActive) &&
+          calTxWizardActive ||
+          converseActive) &&
         /(?:^|\n)cmd:\s*$/.test(terminalBuffer)
       ) {
         testPacketsActive = false;
@@ -1184,6 +1626,7 @@
         pttModeActive = false;
         calRxMonitorActive = false;
         calTxWizardActive = false;
+        converseActive = false;
         stopCalCountdown();
         priorModeBeforeTest = null;
         client.setActiveSession('idle');
@@ -1202,6 +1645,8 @@
         testPacketsActive = false;
         testWaveformActive = false;
         lampTestActive = false;
+        linkConnected = false;
+        converseActive = false;
         g3ruhSupported = false;
         currentMycall = '';
         priorModeBeforeTest = null;
@@ -1377,6 +1822,19 @@
     els.checkRxMonitor?.addEventListener('change', toggleRxMonitor);
     els.btnRefreshStats?.addEventListener('click', refreshStats);
 
+    els.btnConnConnect?.addEventListener('click', connectLink);
+    els.btnConnDisconnect?.addEventListener('click', disconnectLink);
+    els.btnEchoSet?.addEventListener('click', () => setEchoCall());
+    els.btnEchoClear?.addEventListener('click', () => setEchoCall('NOCALL'));
+    els.btnUnprotoSend?.addEventListener('click', sendUnprotoFrame);
+    els.btnConverseToggle?.addEventListener('click', toggleConverseMode);
+    els.inputUnprotoMsg?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        sendUnprotoFrame();
+      }
+    });
+
     els.btnConsoleCtrlC?.addEventListener('click', () => {
       if (pttModeActive) {
         stopCalibrateTx();
@@ -1388,6 +1846,8 @@
         stopStreamingTestCommand('testpackets');
       } else if (testWaveformActive) {
         stopStreamingTestCommand('testwaveform');
+      } else if (converseActive) {
+        exitConverseMode();
       } else if (client.isConnected) {
         client.writeBytes([0x03]).catch(() => {});
       }

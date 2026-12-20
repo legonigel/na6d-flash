@@ -2914,7 +2914,267 @@ SUBSYSTEM=="usb", ATTR{idVendor}=="0483", ATTR{idProduct}=="df11", MODE="0666", 
             </div>
           </section>
 
-          <!-- Card 3: Serial Console -->
+          <!-- Card 3: Packet & Link Quick-Test -->
+          <section class="card grid-span-2">
+            <h2 class="card-title">
+              <span>Packet &amp; Link Quick-Test</span>
+              <span
+                id="opentnc-link-status"
+                class="status-pill status-disconnected"
+                role="status"
+                aria-live="polite"
+                >Disconnected</span
+              >
+            </h2>
+
+            <div
+              id="opentnc-link-alert"
+              class="alert-box error details-form-row"
+              role="alert"
+              aria-live="assertive"
+              hidden
+            ></div>
+
+            <details id="opentnc-link-quicktest-details">
+              <summary class="form-section-title details-summary-flush">
+                Expand Connect, *ECHOcall, and UNPROTO / Converse Helpers
+              </summary>
+              <div class="details-content">
+                <!-- Connected-Mode Link -->
+                <div class="form-section">
+                  <h3 class="stepper-title section-subtitle">
+                    Connected-Mode Link (<code>Connect</code> / <code>Disconnect</code>)
+                  </h3>
+                  <p class="form-hint">
+                    Establish an AX.25 / FX.25 connected-mode session without typing raw commands
+                    (requires <code>MYCALL</code>). Watch handshake frames in the Serial Console
+                    below.
+                  </p>
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label for="input-opentnc-conn-target">Target Callsign[-SSID]</label>
+                      <input
+                        type="text"
+                        id="input-opentnc-conn-target"
+                        placeholder="e.g. W6ABC-10"
+                        autocomplete="off"
+                        disabled
+                      />
+                    </div>
+                    <div class="form-group">
+                      <label for="input-opentnc-conn-via">Via Digipeaters (Optional)</label>
+                      <input
+                        type="text"
+                        id="input-opentnc-conn-via"
+                        placeholder="e.g. WIDE1-1, WIDE2-1"
+                        autocomplete="off"
+                        disabled
+                      />
+                    </div>
+                  </div>
+
+                  <details id="opentnc-conn-options" class="details-spaced-top">
+                    <summary class="form-section-title details-summary-flush">
+                      Link Options (V2.2, Maxframe, Paclen, Retries, Frack)
+                    </summary>
+                    <div class="details-content">
+                      <div class="form-row">
+                        <div class="form-group">
+                          <label class="checkbox-item" for="check-opentnc-conn-v22">
+                            <input type="checkbox" id="check-opentnc-conn-v22" disabled />
+                            <span>Use AX.25 v2.2 (<code>V2.2</code>)</span>
+                          </label>
+                        </div>
+                      </div>
+                      <div class="form-row">
+                        <div class="form-group">
+                          <label for="input-opentnc-conn-maxframe">Maxframe (1–8)</label>
+                          <input
+                            type="number"
+                            id="input-opentnc-conn-maxframe"
+                            min="1"
+                            max="8"
+                            placeholder="Default"
+                            disabled
+                          />
+                        </div>
+                        <div class="form-group">
+                          <label for="input-opentnc-conn-paclen">Paclen (1–256)</label>
+                          <input
+                            type="number"
+                            id="input-opentnc-conn-paclen"
+                            min="1"
+                            max="256"
+                            placeholder="Default"
+                            disabled
+                          />
+                        </div>
+                        <div class="form-group">
+                          <label for="input-opentnc-conn-retries">Retries (1–32)</label>
+                          <input
+                            type="number"
+                            id="input-opentnc-conn-retries"
+                            min="1"
+                            max="32"
+                            placeholder="Default"
+                            disabled
+                          />
+                        </div>
+                        <div class="form-group">
+                          <label for="input-opentnc-conn-frack">Frack (1–60 s)</label>
+                          <input
+                            type="number"
+                            id="input-opentnc-conn-frack"
+                            min="1"
+                            max="60"
+                            placeholder="Default"
+                            disabled
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </details>
+
+                  <div class="form-row details-spaced-top">
+                    <div class="form-group">
+                      <button
+                        id="btn-opentnc-conn-connect"
+                        class="btn btn-primary btn-full"
+                        type="button"
+                        disabled
+                      >
+                        Connect
+                      </button>
+                    </div>
+                    <div class="form-group">
+                      <button
+                        id="btn-opentnc-conn-disconnect"
+                        class="btn btn-danger btn-full"
+                        type="button"
+                        disabled
+                      >
+                        Disconnect
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Local RF Echo (*ECHOcall) -->
+                <div class="form-section">
+                  <h3 class="stepper-title section-subtitle">
+                    Local RF Echo (<code>*ECHOcall</code>)
+                  </h3>
+                  <p class="form-hint">
+                    Configure an echo-back callsign for over-the-air loopback testing. Temporarily
+                    enables Expert mode to apply <code>ECHOcall</code>.
+                  </p>
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label for="input-opentnc-echo-call">Echo Callsign[-SSID]</label>
+                      <input
+                        type="text"
+                        id="input-opentnc-echo-call"
+                        placeholder="e.g. ECHOCALL or NOCALL"
+                        autocomplete="off"
+                        disabled
+                      />
+                    </div>
+                  </div>
+                  <div class="form-row">
+                    <div class="form-group">
+                      <button
+                        id="btn-opentnc-echo-set"
+                        class="btn btn-secondary btn-full"
+                        type="button"
+                        disabled
+                      >
+                        Set Echo Callsign
+                      </button>
+                    </div>
+                    <div class="form-group">
+                      <button
+                        id="btn-opentnc-echo-clear"
+                        class="btn btn-secondary btn-full"
+                        type="button"
+                        disabled
+                      >
+                        Disable Echo (NOCALL)
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- UNPROTO / Converse Quick-Send -->
+                <div class="form-section form-section--last">
+                  <h3 class="stepper-title section-subtitle">
+                    UNPROTO / Converse Quick-Send (<code>UNproto</code> + <code>CONVerse</code>)
+                  </h3>
+                  <p class="form-hint">
+                    Send a one-shot UI/UNPROTO frame and return to <code>cmd:</code>, or enter
+                    interactive Converse mode to send lines from the Serial Console below.
+                  </p>
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label for="input-opentnc-unproto-to">To Callsign[-SSID]</label>
+                      <input
+                        type="text"
+                        id="input-opentnc-unproto-to"
+                        placeholder="e.g. TEST or APRS"
+                        autocomplete="off"
+                        disabled
+                      />
+                    </div>
+                    <div class="form-group">
+                      <label for="input-opentnc-unproto-via">Via Digipeaters (Optional)</label>
+                      <input
+                        type="text"
+                        id="input-opentnc-unproto-via"
+                        placeholder="e.g. WIDE1-1, WIDE2-1"
+                        autocomplete="off"
+                        disabled
+                      />
+                    </div>
+                  </div>
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label for="input-opentnc-unproto-msg">Message</label>
+                      <input
+                        type="text"
+                        id="input-opentnc-unproto-msg"
+                        placeholder="Type a test message to transmit..."
+                        autocomplete="off"
+                        disabled
+                      />
+                    </div>
+                  </div>
+                  <div class="form-row">
+                    <div class="form-group">
+                      <button
+                        id="btn-opentnc-unproto-send"
+                        class="btn btn-primary btn-full"
+                        type="button"
+                        disabled
+                      >
+                        Send UNPROTO Frame
+                      </button>
+                    </div>
+                    <div class="form-group">
+                      <button
+                        id="btn-opentnc-converse-toggle"
+                        class="btn btn-secondary btn-full"
+                        type="button"
+                        disabled
+                      >
+                        Enter Converse Mode
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </details>
+          </section>
+
+          <!-- Card 4: Serial Console -->
           <section class="card grid-span-2 serial-card">
             <h2 class="card-title">
               <span>Serial Console</span>
