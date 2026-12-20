@@ -580,6 +580,26 @@
     });
   }
 
+  const AUTORUN_ERROR_RE = /Unknown command:|Syntax:|Incorrect|Can't\b|Too long|Error\b|Failed/i;
+
+  async function applyAutorunCommand(autorunCmd) {
+    await withExpertMode(async () => {
+      const autorunOut = await client.sendCommand(autorunCmd, { timeoutMs: 2500 });
+      if (AUTORUN_ERROR_RE.test(autorunOut)) {
+        throw new Error(autorunOut.replace(/\r/g, '').trim());
+      }
+      const saveOut = await client.sendCommand('save!', { timeoutMs: 4000 });
+      if (AUTORUN_ERROR_RE.test(saveOut)) {
+        throw new Error(saveOut.replace(/\r/g, '').trim());
+      }
+    });
+    await refreshFilesystem();
+    window.syncOpenTncAutorunUi?.({
+      enabled: autorunState.enabled,
+      path: autorunState.path,
+    });
+  }
+
   async function setAutorunFile(filePath) {
     showFilesAlert(null, '');
     if (filePath.length > 31) {
@@ -595,13 +615,10 @@
     }
 
     await runBusyTask('Saving Autorun...', async () => {
-      await client.sendCommand(`autorun ${filePath}`, { timeoutMs: 2500 });
-      await client.sendCommand('save!', { timeoutMs: 4000 });
-      await refreshFilesystem();
-      window.syncOpenTncAutorunUi?.({
-        enabled: autorunState.enabled,
-        path: autorunState.path,
-      });
+      await applyAutorunCommand(`autorun ${filePath}`);
+      if (!autorunState.enabled || autorunState.path !== filePath) {
+        throw new Error(`OpenTNC did not enable Autorun for ${filePath}.`);
+      }
       showFilesAlert('success', `Boot Autorun enabled for ${filePath} and saved.`);
       trackPostHog('opentnc_files_autorun_set');
     });
@@ -612,13 +629,10 @@
     if (!window.confirm('Disable boot Autorun and save (SAVE!)?')) return;
 
     await runBusyTask('Disabling...', async () => {
-      await client.sendCommand('autorun off', { timeoutMs: 2500 });
-      await client.sendCommand('save!', { timeoutMs: 4000 });
-      await refreshFilesystem();
-      window.syncOpenTncAutorunUi?.({
-        enabled: autorunState.enabled,
-        path: autorunState.path,
-      });
+      await applyAutorunCommand('autorun off');
+      if (autorunState.enabled) {
+        throw new Error('OpenTNC did not disable Autorun.');
+      }
       showFilesAlert('success', 'Boot Autorun disabled and saved.');
     });
   }
