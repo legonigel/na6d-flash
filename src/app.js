@@ -1892,7 +1892,7 @@ async function startDownload() {
   } finally {
     expectingDisconnect = false;
     if (connectBtn) connectBtn.disabled = false;
-    enableDFUControls(true);
+    enableDFUControls(Boolean(dfuDevice));
     hideProgressContainerDelay(5000);
   }
 }
@@ -1948,7 +1948,7 @@ async function startUpload() {
     trackException(err, { module: 'dfu', action: 'backup' });
   } finally {
     if (connectBtn) connectBtn.disabled = false;
-    enableDFUControls(true);
+    enableDFUControls(Boolean(dfuDevice));
     hideProgressContainerDelay(5000);
   }
 }
@@ -2046,7 +2046,7 @@ async function leaveDFUMode() {
     trackException(err, { module: 'dfu', action: 'leave_dfu' });
     expectingDisconnect = false;
     if (connectBtn) connectBtn.disabled = false;
-    enableDFUControls(true);
+    enableDFUControls(Boolean(dfuDevice));
   }
 }
 
