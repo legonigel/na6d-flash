@@ -493,7 +493,7 @@ const diagLogHistory = [];
 
 // Log helper
 function log(type, msg, module = null) {
-  const targetModule = module || currentModule;
+  const targetModule = module;
   const time = new Date().toLocaleTimeString();
 
   // Detect download/erase/backup phase from logs
@@ -507,7 +507,8 @@ function log(type, msg, module = null) {
 
   // Strip HTML tags for developer console logs
   const plainTextMsg = msg.replace(/<[^>]*>/g, '');
-  const consoleMsg = `[${time}] [${targetModule.toUpperCase()}] ${plainTextMsg}`;
+  const logPrefix = (targetModule || 'app').toUpperCase();
+  const consoleMsg = `[${time}] [${logPrefix}] ${plainTextMsg}`;
   diagLogHistory.push(consoleMsg);
   if (diagLogHistory.length > 25) {
     diagLogHistory.shift();
@@ -523,8 +524,8 @@ function log(type, msg, module = null) {
     console.log(consoleMsg);
   }
 
-  // Skip showing debug logs in on-page alerts
-  if (type === 'debug') return;
+  // Skip showing debug logs or unrouted logs in on-page alerts
+  if (type === 'debug' || !targetModule) return;
 
   // Update on-page alert box
   const alertEl = document.querySelector(`#${targetModule}-alert`);
@@ -536,9 +537,9 @@ function log(type, msg, module = null) {
 }
 
 function logHtml(type, html, module = null) {
-  const targetModule = module || currentModule;
+  if (!module) return;
 
-  const alertEl = document.querySelector(`#${targetModule}-alert`);
+  const alertEl = document.querySelector(`#${module}-alert`);
   if (alertEl) {
     alertEl.className = `alert-box ${type}`;
     alertEl.innerHTML = html;
@@ -733,7 +734,7 @@ async function connectHID() {
   const btn = document.querySelector('#btn-connect-hid');
   if (btn) btn.disabled = true;
   try {
-    logInfo('Requesting AIOC HID device...');
+    logInfo('Requesting AIOC HID device...', 'hid');
     trackPostHog('connect_device_attempt', { mode: 'hid' });
     trackGA('connect_hid_attempt');
     const devices = await navigator.hid.requestDevice({
@@ -751,7 +752,7 @@ async function connectHID() {
 
     hidDevice = devices.find(hasHidFeatureReports) || devices[0];
     await hidDevice.open();
-    logSuccess(`Connected to HID: ${hidDevice.productName}`);
+    logSuccess(`Connected to HID: ${hidDevice.productName}`, 'hid');
 
     // Validate if this interface supports feature reports (i.e. is the AIOC configuration interface)
     const hasFeatureReports = hasHidFeatureReports(hidDevice);
@@ -785,9 +786,9 @@ async function connectHID() {
       (magicVal >> 24) & 0xff
     );
 
-    logInfo(`Device Magic: "${magicStr}" (${hex32(magicVal)})`);
+    logInfo(`Device Magic: "${magicStr}" (${hex32(magicVal)})`, 'hid');
     if (magicStr !== 'AIOC') {
-      logWarning("Device magic does not match 'AIOC'. Settings might not behave correctly.");
+      logWarning("Device magic does not match 'AIOC'. Settings might not behave correctly.", 'hid');
       trackPostHog('device_magic_mismatch', { magic: magicStr });
     }
 
@@ -814,10 +815,13 @@ async function connectHID() {
       );
       if (keepOffline) {
         applyUISettings(offlineSettings);
-        logInfo('Kept form settings on top of the connected AIOC. Review and save when ready.');
+        logInfo(
+          'Kept form settings on top of the connected AIOC. Review and save when ready.',
+          'hid'
+        );
         updateSettingsStatus();
       } else {
-        logInfo('Loaded current settings from connected AIOC.');
+        logInfo('Loaded current settings from connected AIOC.', 'hid');
       }
     }
     hasOfflineEdits = false;
@@ -870,10 +874,10 @@ async function disconnectHID() {
     if (btn) btn.disabled = true;
     try {
       await hidDevice.close();
-      logInfo('HID interface closed.');
+      logInfo('HID interface closed.', 'hid');
       trackPostHog('disconnect_device', { mode: 'hid' });
     } catch (err) {
-      logError(`Error closing HID device: ${err.message}`);
+      logError(`Error closing HID device: ${err.message}`, 'hid');
       trackException(err, { module: 'hid', action: 'disconnect_hid' });
     } finally {
       hidDevice = null;
@@ -1332,7 +1336,7 @@ async function rebootDevice() {
     logDebug('Rebooting device...');
     trackPostHog('reboot_device_attempt');
     await sendHIDFeature(hidDevice, Command.REBOOT, 0, 0);
-    logSuccess('Reboot command sent.');
+    logSuccess('Reboot command sent.', 'hid');
     disconnectHID();
     trackPostHog('reboot_device_success');
   } catch (err) {
@@ -1378,23 +1382,26 @@ async function getDFUDescriptorProperties(device) {
       };
     }
   } catch (err) {
-    logWarning(`Could not read DFU functional descriptor: ${err.message}`);
+    logWarning(`Could not read DFU functional descriptor: ${err.message}`, 'dfu');
   }
   return {};
 }
 
 async function loadServerFirmware(url) {
   try {
-    logInfo(`Fetching firmware from server: ${url}...`);
+    logInfo(`Fetching firmware from server: ${url}...`, 'dfu');
     const response = await fetch(url);
     if (!response.ok) {
       throw new Error(`Server returned status ${response.status}: ${response.statusText}`);
     }
     firmwareFile = await response.arrayBuffer();
-    logSuccess(`Firmware loaded: ${url.split('/').pop()} (${firmwareFile.byteLength} bytes)`);
+    logSuccess(
+      `Firmware loaded: ${url.split('/').pop()} (${firmwareFile.byteLength} bytes)`,
+      'dfu'
+    );
     document.querySelector('#step-write')?.classList.remove('inactive');
   } catch (err) {
-    logError(`Failed to load firmware from server: ${err.message}`);
+    logError(`Failed to load firmware from server: ${err.message}`, 'dfu');
     firmwareFile = null;
     document.querySelector('#step-write')?.classList.add('inactive');
   }
@@ -1402,13 +1409,13 @@ async function loadServerFirmware(url) {
 
 async function trySoftwareRebootToDFU() {
   try {
-    logInfo('Checking if AIOC is connected in normal configuration mode...');
+    logInfo('Checking if AIOC is connected in normal configuration mode...', 'dfu');
 
     // Check if we already have an active HID connection
     if (hidDevice && hidDevice.opened) {
-      logInfo('Active configuration connection found. Sending reboot command...');
+      logInfo('Active configuration connection found. Sending reboot command...', 'dfu');
       await sendHIDFeature(hidDevice, Command.REBOOT, 0, 0);
-      logSuccess('Reboot command sent. Waiting for DFU bootloader...');
+      logSuccess('Reboot command sent. Waiting for DFU bootloader...', 'dfu');
       await disconnectHID();
       await new Promise((resolve) => setTimeout(resolve, 2500));
       return true;
@@ -1421,20 +1428,21 @@ async function trySoftwareRebootToDFU() {
 
     if (aioc_hid) {
       logInfo(
-        'Found paired AIOC in configuration mode. Attempting automatic reboot to DFU bootloader...'
+        'Found paired AIOC in configuration mode. Attempting automatic reboot to DFU bootloader...',
+        'dfu'
       );
       if (!aioc_hid.opened) {
         await aioc_hid.open();
       }
       await sendHIDFeature(aioc_hid, Command.REBOOT, 0, 0);
-      logSuccess('Reboot command sent to AIOC. Waiting for DFU bootloader to enumerate...');
+      logSuccess('Reboot command sent to AIOC. Waiting for DFU bootloader to enumerate...', 'dfu');
       await aioc_hid.close();
 
       await new Promise((resolve) => setTimeout(resolve, 2500));
       return true;
     }
   } catch (err) {
-    logWarning(`Software reboot attempt failed: ${err.message}`);
+    logWarning(`Software reboot attempt failed: ${err.message}`, 'dfu');
   }
   return false;
 }
@@ -1446,7 +1454,7 @@ async function connectDFU(isAutoRetry = false, bootloaderOnly = false) {
   const btn = document.querySelector('#btn-connect-dfu');
   if (btn) btn.disabled = true;
   try {
-    logInfo('Scanning for USB DFU interfaces...');
+    logInfo('Scanning for USB DFU interfaces...', 'dfu');
     if (!isAutoRetry) {
       trackPostHog('connect_device_attempt', { mode: 'dfu' });
       trackGA('connect_dfu_attempt');
@@ -1464,7 +1472,7 @@ async function connectDFU(isAutoRetry = false, bootloaderOnly = false) {
       const rebooted = await trySoftwareRebootToDFU();
       if (rebooted) {
         didRebootToDfu = true;
-        logInfo('Scanning again for DFU bootloader...');
+        logInfo('Scanning again for DFU bootloader...', 'dfu');
         dfu_devices = await dfu.findAllDfuInterfaces();
         dfu_devices = dfu_devices.filter(isMatchingDfuInterface);
       }
@@ -1495,7 +1503,7 @@ async function connectDFU(isAutoRetry = false, bootloaderOnly = false) {
         showBootloaderPromptButton('AIOC restarted into Update Mode.');
         return;
       }
-      logInfo('No active DFU device found. Requesting USB DFU device from user...');
+      logInfo('No active DFU device found. Requesting USB DFU device from user...', 'dfu');
       const usbFilters = bootloaderOnly
         ? [{ vendorId: STM32_DFU_VID, productId: STM32_DFU_PID }]
         : [
@@ -1515,7 +1523,7 @@ async function connectDFU(isAutoRetry = false, bootloaderOnly = false) {
     } else if (dfu_devices.length === 1) {
       selected_device = dfu_devices[0];
     } else {
-      logWarning('Multiple DFU interfaces found. Connecting to first one...');
+      logWarning('Multiple DFU interfaces found. Connecting to first one...', 'dfu');
       selected_device = dfu_devices[0];
     }
 
@@ -1618,7 +1626,7 @@ async function connectDFU(isAutoRetry = false, bootloaderOnly = false) {
     dfuDevice.logProgress = logProgress;
 
     if (isRuntimeMode) {
-      logWarning('AIOC is in normal mode. Restarting into Update Mode...');
+      logWarning('AIOC is in normal mode. Restarting into Update Mode...', 'dfu');
       await dfuDevice.detach();
       logDebug('Detach command sent successfully. Rebooting...');
 
@@ -1637,7 +1645,7 @@ async function connectDFU(isAutoRetry = false, bootloaderOnly = false) {
       dfuDevice = null;
 
       // Wait 2.5 seconds for reboot and USB enumeration
-      logInfo('Waiting for Update Mode to enumerate...');
+      logInfo('Waiting for Update Mode to enumerate...', 'dfu');
       await new Promise((resolve) => setTimeout(resolve, 2500));
 
       // Re-trigger connection!
@@ -1673,7 +1681,7 @@ async function connectDFU(isAutoRetry = false, bootloaderOnly = false) {
     if (firmwareSelect && firmwareSelect.value !== 'custom') {
       await loadServerFirmware(firmwareSelect.value);
     }
-    logSuccess('DFU Interface opened successfully.');
+    logSuccess('DFU Interface opened successfully.', 'dfu');
     trackPostHog('connect_device_success', {
       mode: 'dfu',
       device_name: dfuDevice.device_.productName || 'Unknown',
@@ -1771,14 +1779,14 @@ async function disconnectDFU(silent = false) {
     try {
       await dfuDevice.close();
       if (!silent) {
-        logInfo('DFU interface closed.');
+        logInfo('DFU interface closed.', 'dfu');
       } else {
         logDebug('DFU interface closed (silent).');
       }
       trackPostHog('disconnect_device', { mode: 'dfu' });
     } catch (err) {
       if (!silent) {
-        logError(`Error closing DFU: ${err.message}`);
+        logError(`Error closing DFU: ${err.message}`, 'dfu');
       } else {
         logDebug(`Error closing DFU: ${err.message} (silent)`);
       }
@@ -2119,7 +2127,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (dfuWarning) {
       dfuWarning.hidden = false;
     }
-    logError('WebUSB not supported in this browser. Flashing features will be unavailable.');
+    logError('WebUSB not supported in this browser. Flashing features will be unavailable.', 'dfu');
     const btnConnectDfu = document.querySelector('#btn-connect-dfu');
     if (btnConnectDfu) {
       btnConnectDfu.disabled = true;
@@ -2133,7 +2141,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (hidWarning) {
       hidWarning.hidden = false;
     }
-    logError('WebHID not supported in this browser. Configuration features will be unavailable.');
+    logError(
+      'WebHID not supported in this browser. Configuration features will be unavailable.',
+      'hid'
+    );
     const btnConnectHid = document.querySelector('#btn-connect-hid');
     if (btnConnectHid) {
       btnConnectHid.disabled = true;
@@ -2491,7 +2502,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     setConfigDetailsOpen(false);
     setActivePreset('#preset-defaults');
-    logInfo('Applied preset: Default HID Configuration');
+    logInfo('Applied preset: Default HID Configuration', 'hid');
 
     updateSettingsStatus(true);
   });
@@ -2504,7 +2515,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     setConfigDetailsOpen(false);
     setActivePreset('#preset-chirp');
-    logInfo('Applied preset: CHIRP Programming (RTS & DTR)');
+    logInfo('Applied preset: CHIRP Programming (RTS & DTR)', 'hid');
 
     updateSettingsStatus(true);
   });
@@ -2516,7 +2527,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     setConfigDetailsOpen(false);
     setActivePreset('#preset-soundcard');
-    logInfo('Applied preset: Soundcard Digital Modes (CM108 GPIO 1)');
+    logInfo('Applied preset: Soundcard Digital Modes (CM108 GPIO 1)', 'hid');
 
     updateSettingsStatus(true);
   });
@@ -2544,7 +2555,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.querySelector('#preset-custom').addEventListener('click', () => {
     setConfigDetailsOpen(true);
     setActivePreset('#preset-custom');
-    logInfo('Custom Mode: Expanded all configuration sections.');
+    logInfo('Custom Mode: Expanded all configuration sections.', 'hid');
   });
 
   // Clear active presets on any manual config changes
@@ -2610,7 +2621,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       const reader = new FileReader();
       reader.onload = () => {
         firmwareFile = reader.result;
-        logInfo(`Firmware file loaded: ${file.name} (${file.size} bytes)`);
+        logInfo(`Firmware file loaded: ${file.name} (${file.size} bytes)`, 'dfu');
         document.querySelector('#step-write')?.classList.remove('inactive');
       };
       reader.readAsArrayBuffer(file);
@@ -2736,7 +2747,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (expectingDisconnect) {
           deviceDisconnectedDuringFlash = true;
         } else {
-          logWarning('DFU device disconnected unexpectedly.');
+          logWarning('DFU device disconnected unexpectedly.', 'dfu');
           disconnectDFU();
         }
       }
