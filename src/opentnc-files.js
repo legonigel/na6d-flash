@@ -256,10 +256,12 @@
   }
 
   function setEditorState(path, content, originalPath = path) {
+    const editorPane = document.getElementById('files-editor-pane');
     const pathInput = document.getElementById('files-editor-path');
     const contentInput = document.getElementById('files-editor-content');
     if (pathInput) pathInput.value = path;
     if (contentInput) contentInput.value = content;
+    if (editorPane) editorPane.hidden = !path && !content;
     editorOriginalPath = originalPath;
     updateEditorByteCount();
   }
