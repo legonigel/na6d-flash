@@ -681,7 +681,7 @@ button:disabled {
 }
 
 .btn-primary:hover:not(:disabled) {
-  background-color: var(--color-orange);
+  background-color: #1d5680;
 }
 
 .btn-primary:active:not(:disabled) {
