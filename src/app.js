@@ -2624,26 +2624,49 @@ document.addEventListener('DOMContentLoaded', async () => {
   function loadCustomFirmwareFile(file) {
     firmwareFile = null;
     document.querySelector('#step-write')?.classList.add('inactive');
-    if (file) {
-      document.querySelector('#file-info').textContent =
-        `Selected: ${file.name} (${niceSize(file.size)})`;
+    const fileInfoEl = document.querySelector('#file-info');
+    const resetPrompt = 'Drag & drop your firmware file or click to browse';
 
-      trackPostHog('upload_custom_firmware', {
-        file_name: file.name,
-        file_size: file.size,
-      });
-
-      const reader = new FileReader();
-      reader.onload = () => {
-        firmwareFile = reader.result;
-        logInfo(`Firmware file loaded: ${file.name} (${file.size} bytes)`, 'dfu');
-        document.querySelector('#step-write')?.classList.remove('inactive');
-      };
-      reader.readAsArrayBuffer(file);
-    } else {
-      document.querySelector('#file-info').textContent =
-        'Drag & drop your firmware file or click to browse';
+    if (!file) {
+      if (fileInfoEl) fileInfoEl.textContent = resetPrompt;
+      return;
     }
+
+    if (!/\.bin$/i.test(file.name)) {
+      logError(`Invalid file "${file.name}". Please select a .bin firmware file.`, 'dfu');
+      if (fileInfoEl) fileInfoEl.textContent = resetPrompt;
+      if (fileInput) fileInput.value = '';
+      return;
+    }
+
+    if (file.size === 0 || file.size > 256 * 1024) {
+      logError(
+        file.size === 0
+          ? `Selected file "${file.name}" is empty (0 bytes).`
+          : `Selected file "${file.name}" (${niceSize(file.size)}) exceeds maximum AIOC flash size (256 KB).`,
+        'dfu'
+      );
+      if (fileInfoEl) fileInfoEl.textContent = resetPrompt;
+      if (fileInput) fileInput.value = '';
+      return;
+    }
+
+    if (fileInfoEl) {
+      fileInfoEl.textContent = `Selected: ${file.name} (${niceSize(file.size)})`;
+    }
+
+    trackPostHog('upload_custom_firmware', {
+      file_name: file.name,
+      file_size: file.size,
+    });
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      firmwareFile = reader.result;
+      logInfo(`Firmware file loaded: ${file.name} (${file.size} bytes)`, 'dfu');
+      document.querySelector('#step-write')?.classList.remove('inactive');
+    };
+    reader.readAsArrayBuffer(file);
   }
 
   fileInput.addEventListener('change', () => {
@@ -2721,6 +2744,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   firmwareSelect.addEventListener('change', async () => {
     firmwareFile = null;
+    if (fileInput) fileInput.value = '';
     document.querySelector('#step-write')?.classList.add('inactive');
 
     trackPostHog('select_firmware_version', { firmware_version: firmwareSelect.value });
