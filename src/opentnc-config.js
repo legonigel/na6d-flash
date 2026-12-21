@@ -6,6 +6,7 @@
   const client = getSharedOpenTncClient();
 
   let loadedState = null;
+  let sectionTracker = null;
   let loadedStats = [];
   let lastDisplayOutput = '';
   let factoryDefaultsState = null;
@@ -520,6 +521,7 @@
   }
 
   function refreshDirtyBanner() {
+    sectionTracker?.refresh();
     if (!client.isConnected || !loadedState) {
       setCfgStatusBanner(null, '');
       setCfgUnsavedTop(null, '');
@@ -670,6 +672,7 @@
     ramOnlyApplied = false;
 
     populateForm(loadedState);
+    sectionTracker?.snapshot();
     renderStats(loadedStats);
     renderDeviceIdentity(loadedState);
     const idSuffix = loadedState.mycall ? ` (${loadedState.mycall})` : '';
@@ -703,6 +706,11 @@
 
       isBusy = true;
       factoryDefaultsState = readFormState();
+      sectionTracker =
+        typeof createSectionDirtyTracker === 'function'
+          ? createSectionDirtyTracker('#opentnc-config-panel')
+          : null;
+      sectionTracker?.snapshot();
       setUiEnabled(false);
       updateSaveButtonLabel();
       setCfgStatusPill('Connecting...', 'ready');
@@ -751,6 +759,11 @@
       loadedState = null;
       setCfgStatusPill('Disconnected', 'disconnected');
       factoryDefaultsState = readFormState();
+      sectionTracker =
+        typeof createSectionDirtyTracker === 'function'
+          ? createSectionDirtyTracker('#opentnc-config-panel')
+          : null;
+      sectionTracker?.snapshot();
       setUiEnabled(false);
       updateSaveButtonLabel();
       if (err?.name === 'NotFoundError') {
@@ -780,6 +793,11 @@
     renderStats([]);
     refreshDirtyBanner();
     factoryDefaultsState = readFormState();
+    sectionTracker =
+      typeof createSectionDirtyTracker === 'function'
+        ? createSectionDirtyTracker('#opentnc-config-panel')
+        : null;
+    sectionTracker?.snapshot();
     setUiEnabled(false);
     updateSaveButtonLabel();
     window.resetOpenTncFilesView?.();
@@ -964,6 +982,11 @@
     try {
       isBusy = true;
       factoryDefaultsState = readFormState();
+      sectionTracker =
+        typeof createSectionDirtyTracker === 'function'
+          ? createSectionDirtyTracker('#opentnc-config-panel')
+          : null;
+      sectionTracker?.snapshot();
       setUiEnabled(false);
       updateSaveButtonLabel();
       setCfgStatusPill(saveToFlash ? 'Saving...' : 'Applying...', 'ready');
@@ -1058,6 +1081,11 @@
     try {
       isBusy = true;
       factoryDefaultsState = readFormState();
+      sectionTracker =
+        typeof createSectionDirtyTracker === 'function'
+          ? createSectionDirtyTracker('#opentnc-config-panel')
+          : null;
+      sectionTracker?.snapshot();
       setUiEnabled(false);
       updateSaveButtonLabel();
       setCfgStatusPill('Resetting...', 'ready');
@@ -1369,6 +1397,11 @@
       try {
         isBusy = true;
         factoryDefaultsState = readFormState();
+        sectionTracker =
+          typeof createSectionDirtyTracker === 'function'
+            ? createSectionDirtyTracker('#opentnc-config-panel')
+            : null;
+        sectionTracker?.snapshot();
         setUiEnabled(false);
         updateSaveButtonLabel();
         await loadConfigFromDevice();
@@ -1470,6 +1503,11 @@
     }
 
     factoryDefaultsState = readFormState();
+    sectionTracker =
+      typeof createSectionDirtyTracker === 'function'
+        ? createSectionDirtyTracker('#opentnc-config-panel')
+        : null;
+    sectionTracker?.snapshot();
     setUiEnabled(false);
     updateSaveButtonLabel();
     window.resetOpenTncFilesView?.();

@@ -400,6 +400,71 @@ function clampTooltipToViewport(container) {
   }
 }
 
+function createSectionDirtyTracker(panelSelector) {
+  const baseline = new Map();
+
+  function getSections() {
+    const panel = document.querySelector(panelSelector);
+    if (!panel) return [];
+    return Array.from(panel.querySelectorAll('details')).filter((details) =>
+      details.querySelector(':scope > summary.form-section-title')
+    );
+  }
+
+  function readFieldValue(el) {
+    if (el.type === 'checkbox' || el.type === 'radio') {
+      return Boolean(el.checked);
+    }
+    return String(el.value ?? '');
+  }
+
+  function snapshot() {
+    baseline.clear();
+    for (const details of getSections()) {
+      const fields = Array.from(details.querySelectorAll('input, select, textarea'));
+      baseline.set(
+        details,
+        fields.map((el) => readFieldValue(el))
+      );
+    }
+  }
+
+  function refresh() {
+    for (const details of getSections()) {
+      const summary = details.querySelector(':scope > summary.form-section-title');
+      if (!summary) continue;
+
+      const baseValues = baseline.get(details);
+      const fields = Array.from(details.querySelectorAll('input, select, textarea'));
+      let diffCount = 0;
+
+      if (baseValues && baseValues.length === fields.length) {
+        for (let i = 0; i < fields.length; i++) {
+          if (readFieldValue(fields[i]) !== baseValues[i]) {
+            diffCount++;
+          }
+        }
+      }
+
+      let badge = summary.querySelector('.section-modified-badge');
+      if (diffCount > 0) {
+        if (!badge) {
+          badge = document.createElement('span');
+          badge.className = 'section-modified-badge';
+          badge.setAttribute('aria-live', 'polite');
+          summary.appendChild(badge);
+        }
+        badge.textContent = `${diffCount} modified`;
+        badge.hidden = false;
+      } else if (badge) {
+        badge.hidden = true;
+      }
+    }
+  }
+
+  return { snapshot, refresh };
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('.tooltip-container').forEach((container) => {
     const update = () => clampTooltipToViewport(container);

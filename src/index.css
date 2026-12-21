@@ -1813,6 +1813,22 @@ select:focus-visible {
   margin-bottom: 0;
 }
 
+.section-modified-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 0.65rem;
+  padding: 0.12rem 0.45rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  vertical-align: middle;
+  background: #fef3c7;
+  color: #92400e;
+  border: 1.5px solid var(--color-charcoal);
+}
+
 .details-content {
   margin-top: 1.25rem;
 }

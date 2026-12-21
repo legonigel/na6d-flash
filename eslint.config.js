@@ -32,6 +32,7 @@ module.exports = [
         getOsConnectionHint: 'readonly',
         parseOpenTncMounts: 'readonly',
         validateOpenTncStoragePath: 'readonly',
+        createSectionDirtyTracker: 'readonly',
         OPENTNC_USB_FILTERS: 'readonly',
         OpenTncSerialClient: 'readonly',
         module: 'readonly',

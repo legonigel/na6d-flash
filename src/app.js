@@ -106,6 +106,7 @@ let currentModule = 'dfu'; // Tracks the active layout tab ("hid" or "dfu")
 
 // Settings state status variables
 let appliedSettings = null;
+let aiocSectionTracker = null;
 let matchStatus = { state: null, msg: '' };
 let currentFlashPhase = '';
 let progressHideTimeout = null;
@@ -429,6 +430,7 @@ function updateSettingsStatus(isPresetLoaded = false) {
     if (isPresetLoaded) hasOfflineEdits = true;
     showSettingsStatus(null);
     checkMatchingPreset();
+    aiocSectionTracker?.refresh();
     return;
   }
 
@@ -449,6 +451,7 @@ function updateSettingsStatus(isPresetLoaded = false) {
     }
   }
   checkMatchingPreset();
+  aiocSectionTracker?.refresh();
 }
 
 function showSettingsStatus(state, msg, ramOnly = false) {
@@ -1003,6 +1006,7 @@ async function readAllSettings(showLoadedBanner = false) {
 
     logDebug('Registers loaded successfully.');
     appliedSettings = collectUISettings();
+    aiocSectionTracker?.snapshot();
     matchStatus = showLoadedBanner
       ? { state: 'success', msg: '<strong>Settings reloaded</strong> from AIOC.' }
       : { state: null, msg: '' };
@@ -1254,6 +1258,7 @@ async function writeAllSettings(store = false) {
       logDebug('Settings permanently saved.');
 
       appliedSettings = collectUISettings();
+      aiocSectionTracker?.snapshot();
       matchStatus = {
         state: 'success',
         msg: '<strong>✅ Permanently Saved:</strong> Settings are written to persistent flash memory and will survive unplugging/rebooting.',
@@ -1263,6 +1268,7 @@ async function writeAllSettings(store = false) {
       trackGA('save_settings_permanent', appliedSettings);
     } else {
       appliedSettings = collectUISettings();
+      aiocSectionTracker?.snapshot();
       matchStatus = {
         state: 'info',
         ramOnly: true,
@@ -2561,6 +2567,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     setActivePreset('#preset-custom');
     logInfo('Custom Mode: Expanded all configuration sections.', 'hid');
   });
+
+  aiocSectionTracker =
+    typeof createSectionDirtyTracker === 'function'
+      ? createSectionDirtyTracker('#hid-panel')
+      : null;
+  aiocSectionTracker?.snapshot();
 
   // Clear active presets on any manual config changes
   document.querySelectorAll('#hid-panel input, #hid-panel select').forEach((input) => {
