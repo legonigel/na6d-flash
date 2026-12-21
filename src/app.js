@@ -2116,8 +2116,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   // 1. Browser capability checks
-  const webusbSupported = typeof navigator.usb !== 'undefined';
-  const webhidSupported = typeof navigator.hid !== 'undefined';
+  const isFirefox = /Firefox\//i.test(navigator.userAgent);
+  const webusbSupported = typeof navigator.usb !== 'undefined' && !isFirefox;
+  const webhidSupported = typeof navigator.hid !== 'undefined' && !isFirefox;
 
   trackPostHog('app_load', {
     webusb_supported: webusbSupported,
