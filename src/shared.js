@@ -378,3 +378,33 @@ function validateOpenTncStoragePath(
   }
   return null;
 }
+
+function clampTooltipToViewport(container) {
+  const tooltip = container?.querySelector('.tooltip-text');
+  if (!tooltip) return;
+
+  tooltip.style.setProperty('--tooltip-shift', '0px');
+  const rect = tooltip.getBoundingClientRect();
+  const margin = 12;
+  const maxRight = window.innerWidth - margin;
+
+  let shift = 0;
+  if (rect.left < margin) {
+    shift = margin - rect.left;
+  } else if (rect.right > maxRight) {
+    shift = maxRight - rect.right;
+  }
+
+  if (shift !== 0) {
+    tooltip.style.setProperty('--tooltip-shift', `${Math.round(shift)}px`);
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('.tooltip-container').forEach((container) => {
+    const update = () => clampTooltipToViewport(container);
+    container.addEventListener('mouseenter', update);
+    container.addEventListener('focusin', update);
+    container.addEventListener('click', update);
+  });
+});
