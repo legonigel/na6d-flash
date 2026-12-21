@@ -1053,30 +1053,25 @@ ATTRS{idVendor}=="1209", ATTRS{idProduct}=="7388", ENV{ID_MM_DEVICE_IGNORE}="1",
                 <button id="btn-leave-dfu" class="btn btn-danger" disabled>Exit Update Mode</button>
               </div>
             </div>
+          </div>
 
-            <!-- Step 3 Result / Status Alert -->
+          <!-- Step 3 Result / Status Alert & Progress (outside .stepper-step so .inactive doesn't dim/block CTAs) -->
+          <div
+            id="dfu-write-alert"
+            class="alert-box details-form-row"
+            role="alert"
+            aria-live="assertive"
+            hidden
+          ></div>
+
+          <div id="dfu-progress-container" style="display: none">
             <div
-              id="dfu-write-alert"
-              class="alert-box details-form-row"
-              role="alert"
-              aria-live="assertive"
-              hidden
+              id="dfu-progress-status"
+              class="dfu-progress-status"
+              role="status"
+              aria-live="polite"
             ></div>
-
-            <!-- DFU Progress Section (Moved below buttons) -->
-            <div id="dfu-progress-container" style="display: none">
-              <div
-                id="dfu-progress-status"
-                class="dfu-progress-status"
-                role="status"
-                aria-live="polite"
-              ></div>
-              <progress
-                id="dfu-progress"
-                aria-describedby="dfu-progress-status"
-                value="0"
-              ></progress>
-            </div>
+            <progress id="dfu-progress" aria-describedby="dfu-progress-status" value="0"></progress>
           </div>
 
           <!-- DFU parameters (Keep collapsed details at the bottom of the card) -->

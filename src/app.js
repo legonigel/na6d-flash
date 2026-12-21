@@ -1894,7 +1894,20 @@ async function startDownload() {
       await disconnectDFU(true);
     }
 
-    const successMsg = `<strong>Success!</strong> Your AIOC is ready for action. Need a 3D-printed case or an extension cable to finish your HT setup? Browse <a href="https://na6d.com/collections/accessories" target="_blank" rel="noopener noreferrer">NA6D Accessories</a>.`;
+    const successMsg = `
+      <div><strong>Success!</strong> Firmware written and your AIOC has rebooted into normal USB mode.</div>
+      <div class="post-flash-actions">
+        <button type="button" class="btn btn-primary" data-jump-tab="tab-config">Configure AIOC &rarr;</button>
+        <button type="button" class="btn btn-secondary" data-jump-tab="tab-test">Test Interface &rarr;</button>
+      </div>
+      <ul class="post-flash-notes">
+        <li><strong>K1 Plug Seating:</strong> Push the dual-pin K1 connector firmly into your HT until fully seated—a loose plug is the most common cause of stuck PTT or missing RX audio.</li>
+        <li><strong>Volume &amp; Squelch:</strong> Start HT volume around 50–70%. Set squelch low or open for packet/APRS (Direwolf, VARA FM); use normal squelch for voice.</li>
+        <li><strong>Direwolf / VARA FM / APRS:</strong> Apply the <em>Soundcard / Direwolf / VARA</em> preset in Configure AIOC, select the AIOC USB audio device, and use CM108 / HID (or VOX with VPTT) for PTT.</li>
+        <li><strong>CHIRP:</strong> Select the AIOC USB serial port (COM / ttyACM); no special PTT preset is needed for programming.</li>
+      </ul>
+      <div class="post-flash-footer">Need a 3D-printed case or extension cable for your HT setup? Browse <a href="https://na6d.com/collections/accessories" target="_blank" rel="noopener noreferrer">NA6D Accessories</a>.</div>
+    `;
     logSuccessHtml(successMsg, 'dfu-write');
   } catch (err) {
     logError(`Write failed: ${err}`, 'dfu-write');
@@ -2157,10 +2170,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   const tabs = document.querySelectorAll('.tab-btn');
   const panels = document.querySelectorAll('.panel');
 
-  document.querySelectorAll('[data-jump-tab]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      document.getElementById(btn.dataset.jumpTab)?.click();
-    });
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-jump-tab]');
+    if (!btn) return;
+    document.getElementById(btn.dataset.jumpTab)?.click();
   });
 
   tabs.forEach((tab, index) => {
