@@ -1719,6 +1719,22 @@ select:focus-visible {
   }
 }
 
+.board-summary-pill {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 0.6rem;
+  padding: 0.12rem 0.45rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  vertical-align: middle;
+  background: var(--color-orange);
+  color: #fff;
+  border: 1.5px solid var(--color-charcoal);
+}
+
 /* OpenTNC Hardware Selector */
 .board-card {
   display: flex;

@@ -354,6 +354,16 @@ function updateBoardUI() {
     btn.setAttribute('aria-pressed', active ? 'true' : 'false');
   });
 
+  const otherBoardPill = document.getElementById('opentnc-other-board-pill');
+  if (otherBoardPill) {
+    if (selectedBoardId !== 'na6d') {
+      otherBoardPill.textContent = `Selected: ${board.name}`;
+      otherBoardPill.hidden = false;
+    } else {
+      otherBoardPill.hidden = true;
+    }
+  }
+
   const uf2Boot = document.getElementById('uf2-bootloader-section');
   const uf2BootGuide = document.getElementById('uf2-bootloader-guide');
   const bpDfu = document.getElementById('blackpill-dfu-section');
