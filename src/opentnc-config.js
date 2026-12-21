@@ -7,6 +7,7 @@
 
   let loadedState = null;
   let sectionTracker = null;
+  let stickySaveBar = null;
   let loadedStats = [];
   let lastDisplayOutput = '';
   let factoryDefaultsState = null;
@@ -236,18 +237,6 @@
     banner.className = `alert-box details-spaced-top ${type}`;
     banner.textContent = message;
     banner.hidden = false;
-  }
-
-  function setCfgUnsavedTop(type, html) {
-    const topBanner = document.getElementById('opentnc-cfg-unsaved-top');
-    if (!topBanner) return;
-    if (!html) {
-      topBanner.hidden = true;
-      return;
-    }
-    topBanner.className = `alert-box alert-box--compact ${type}`;
-    topBanner.innerHTML = html;
-    topBanner.hidden = false;
   }
 
   function isValidCallsign(val) {
@@ -524,7 +513,7 @@
     sectionTracker?.refresh();
     if (!client.isConnected || !loadedState) {
       setCfgStatusBanner(null, '');
-      setCfgUnsavedTop(null, '');
+      stickySaveBar?.setState({ type: null, message: '', disabled: true });
       return;
     }
     const current = readFormState();
@@ -534,28 +523,30 @@
         'warning',
         `You have ${changed.length} unsaved change${changed.length === 1 ? '' : 's'}. Click "${document.getElementById('btn-cfg-save')?.textContent || 'Save'}" to write to flash.`
       );
-      setCfgUnsavedTop(
-        'warning',
-        `<strong>⚠️ ${changed.length} unsaved change${changed.length === 1 ? '' : 's'}</strong> — <a href="#btn-cfg-save">jump to Save</a> before disconnecting.`
-      );
+      stickySaveBar?.setState({
+        type: 'warning',
+        message: `${changed.length} unsaved change${changed.length === 1 ? '' : 's'} — save to flash before disconnecting.`,
+        disabled: isBusy,
+      });
     } else if (ramOnlyApplied) {
       setCfgStatusBanner(
         'info',
         'Changes are active in RAM only and will be lost on reboot until you save to flash.'
       );
-      setCfgUnsavedTop(
-        'info',
-        '<strong>Temporary settings active</strong> — resets on reboot unless you <a href="#btn-cfg-save">save to flash</a>.'
-      );
+      stickySaveBar?.setState({
+        type: 'info',
+        message: 'Temporary settings active (resets on reboot).',
+        disabled: isBusy,
+      });
     } else if (!current.mycall || current.mycall === 'NOCALL') {
       setCfgStatusBanner(
         'warning',
         'MYCALL is currently NOCALL. Enter your amateur radio callsign before transmitting.'
       );
-      setCfgUnsavedTop(null, '');
+      stickySaveBar?.setState({ type: null, message: '', disabled: true });
     } else {
       setCfgStatusBanner('success', 'All settings match the connected OpenTNC.');
-      setCfgUnsavedTop(null, '');
+      stickySaveBar?.setState({ type: null, message: '', disabled: true });
     }
   }
 
@@ -798,6 +789,14 @@
         ? createSectionDirtyTracker('#opentnc-config-panel')
         : null;
     sectionTracker?.snapshot();
+    stickySaveBar =
+      typeof createStickySaveBar === 'function'
+        ? createStickySaveBar({
+            barId: 'opentnc-sticky-save-bar',
+            targetPanelSelector: '#opentnc-actions-panel',
+            saveButtonId: 'btn-cfg-save',
+          })
+        : null;
     setUiEnabled(false);
     updateSaveButtonLabel();
     window.resetOpenTncFilesView?.();
@@ -1508,6 +1507,14 @@
         ? createSectionDirtyTracker('#opentnc-config-panel')
         : null;
     sectionTracker?.snapshot();
+    stickySaveBar =
+      typeof createStickySaveBar === 'function'
+        ? createStickySaveBar({
+            barId: 'opentnc-sticky-save-bar',
+            targetPanelSelector: '#opentnc-actions-panel',
+            saveButtonId: 'btn-cfg-save',
+          })
+        : null;
     setUiEnabled(false);
     updateSaveButtonLabel();
     window.resetOpenTncFilesView?.();

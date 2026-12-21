@@ -220,14 +220,6 @@ ATTRS{idVendor}=="1209", ATTRS{idProduct}=="7388", ENV{ID_MM_DEVICE_IGNORE}="1",
                 </div>
               </div>
             </details>
-            <!-- Compact unsaved/temporary warning near Disconnect -->
-            <div
-              id="settings-unsaved-top"
-              class="alert-box alert-box--compact"
-              role="status"
-              aria-live="polite"
-              hidden
-            ></div>
           </div>
           <!-- Device Presets -->
           <div class="form-section presets-section">
@@ -761,7 +753,7 @@ ATTRS{idVendor}=="1209", ATTRS{idProduct}=="7388", ENV{ID_MM_DEVICE_IGNORE}="1",
           ></div>
 
           <!-- Registers action buttons -->
-          <div class="actions-panel">
+          <div id="aioc-actions-panel" class="actions-panel">
             <div class="actions-primary">
               <button id="btn-save-settings" class="btn btn-accent actions-primary-cta" disabled>
                 Save Permanently to AIOC
@@ -797,6 +789,19 @@ ATTRS{idVendor}=="1209", ATTRS{idProduct}=="7388", ENV{ID_MM_DEVICE_IGNORE}="1",
             <a href="https://na6d.com/pages/contact" target="_blank" rel="noopener noreferrer"
               >na6d.com/pages/contact</a
             >.
+          </div>
+          <div
+            id="aioc-sticky-save-bar"
+            class="sticky-save-bar"
+            role="status"
+            aria-live="polite"
+            hidden
+          >
+            <span class="sticky-save-status"></span>
+            <div class="sticky-save-actions">
+              <a href="#aioc-actions-panel" class="sticky-save-jump">All actions ↓</a>
+              <button type="button" class="btn btn-accent sticky-save-btn">Save Permanently</button>
+            </div>
           </div>
         </div>
       </div>

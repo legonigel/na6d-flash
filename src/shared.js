@@ -465,6 +465,57 @@ function createSectionDirtyTracker(panelSelector) {
   return { snapshot, refresh };
 }
 
+function createStickySaveBar({ barId, targetPanelSelector, saveButtonId }) {
+  const bar = document.getElementById(barId);
+  const statusEl = bar?.querySelector('.sticky-save-status');
+  const stickyBtn = bar?.querySelector('.sticky-save-btn');
+  const realSaveBtn = document.getElementById(saveButtonId);
+  const targetPanel = document.querySelector(targetPanelSelector);
+
+  let isPanelVisible = true;
+  let state = { type: null, message: '', disabled: false };
+
+  function render() {
+    if (!bar) return;
+    const shouldShow = Boolean(state.type) && !isPanelVisible;
+    bar.hidden = !shouldShow;
+    if (!shouldShow) return;
+
+    bar.classList.toggle('sticky-save-bar--warning', state.type === 'warning');
+    bar.classList.toggle('sticky-save-bar--info', state.type === 'info');
+    if (statusEl) statusEl.textContent = state.message;
+    if (stickyBtn) {
+      stickyBtn.disabled = Boolean(state.disabled || realSaveBtn?.disabled);
+    }
+  }
+
+  if (stickyBtn && realSaveBtn) {
+    stickyBtn.addEventListener('click', () => {
+      realSaveBtn.click();
+    });
+  }
+
+  if (targetPanel && typeof IntersectionObserver === 'function') {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        isPanelVisible = entry.isIntersecting;
+        render();
+      },
+      { threshold: 0.15 }
+    );
+    observer.observe(targetPanel);
+  }
+
+  return {
+    setState(nextState) {
+      state = nextState || { type: null, message: '', disabled: false };
+      render();
+    },
+  };
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('.tooltip-container').forEach((container) => {
     const update = () => clampTooltipToViewport(container);

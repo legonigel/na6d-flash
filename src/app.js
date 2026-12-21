@@ -107,6 +107,7 @@ let currentModule = 'dfu'; // Tracks the active layout tab ("hid" or "dfu")
 // Settings state status variables
 let appliedSettings = null;
 let aiocSectionTracker = null;
+let aiocStickyBar = null;
 let matchStatus = { state: null, msg: '' };
 let currentFlashPhase = '';
 let progressHideTimeout = null;
@@ -456,7 +457,6 @@ function updateSettingsStatus(isPresetLoaded = false) {
 
 function showSettingsStatus(state, msg, ramOnly = false) {
   const banner = document.querySelector('#settings-status-banner');
-  const topBanner = document.querySelector('#settings-unsaved-top');
 
   if (banner) {
     if (!state) {
@@ -468,19 +468,21 @@ function showSettingsStatus(state, msg, ramOnly = false) {
     }
   }
 
-  if (topBanner) {
+  if (aiocStickyBar) {
     if (state === 'warning') {
-      topBanner.hidden = false;
-      topBanner.className = 'alert-box alert-box--compact warning';
-      topBanner.innerHTML =
-        '<strong>⚠️ Unsaved changes</strong> — <a href="#btn-save-settings">jump to Save</a> before disconnecting.';
+      aiocStickyBar.setState({
+        type: 'warning',
+        message: 'Unsaved changes — save permanently before disconnecting.',
+        disabled: !hidDevice,
+      });
     } else if (ramOnly) {
-      topBanner.hidden = false;
-      topBanner.className = 'alert-box alert-box--compact info';
-      topBanner.innerHTML =
-        '<strong>Temporary settings active</strong> — resets on unplug unless you <a href="#btn-save-settings">save permanently</a>.';
+      aiocStickyBar.setState({
+        type: 'info',
+        message: 'Temporary settings active (resets on unplug).',
+        disabled: !hidDevice,
+      });
     } else {
-      topBanner.hidden = true;
+      aiocStickyBar.setState({ type: null, message: '', disabled: true });
     }
   }
 }
@@ -2573,6 +2575,14 @@ document.addEventListener('DOMContentLoaded', async () => {
       ? createSectionDirtyTracker('#hid-panel')
       : null;
   aiocSectionTracker?.snapshot();
+  aiocStickyBar =
+    typeof createStickySaveBar === 'function'
+      ? createStickySaveBar({
+          barId: 'aioc-sticky-save-bar',
+          targetPanelSelector: '#aioc-actions-panel',
+          saveButtonId: 'btn-save-settings',
+        })
+      : null;
 
   // Clear active presets on any manual config changes
   document.querySelectorAll('#hid-panel input, #hid-panel select').forEach((input) => {
