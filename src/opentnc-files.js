@@ -124,6 +124,26 @@
     }
   }
 
+  const LS_ERROR_RE = /^Can't\s+(list|open)/i;
+
+  function findLsError(rawText, lsPath = '') {
+    const expectedEcho = lsPath ? `ls ${lsPath}`.toLowerCase() : '';
+    for (const rawLine of rawText.split(/\n/)) {
+      const trimmed = rawLine.replace(/\r/g, '').trim();
+      if (!trimmed || trimmed === 'cmd:') continue;
+      if (
+        trimmed.toLowerCase() === 'ls' ||
+        (expectedEcho && trimmed.toLowerCase() === expectedEcho)
+      ) {
+        continue;
+      }
+      if (LS_ERROR_RE.test(trimmed) || /^Unknown command:/i.test(trimmed)) {
+        return trimmed;
+      }
+    }
+    return null;
+  }
+
   function parseLsOutput(rawText, dirPath) {
     const lines = rawText.split(/\n/);
     const entries = [];
@@ -137,7 +157,7 @@
       ) {
         continue;
       }
-      if (/^Can't\s+(list|open)/i.test(trimmed)) {
+      if (LS_ERROR_RE.test(trimmed)) {
         throw new Error(trimmed);
       }
 
@@ -533,7 +553,11 @@
     await withExpertMode(async () => {
       // LOAD refuses to overwrite existing files; remove first if present.
       const lsCheck = await client.sendCommand(`ls ${targetPath}`, { timeoutMs: 2500 });
-      if (!/Can't list/i.test(lsCheck)) {
+      const lsErr = findLsError(lsCheck, targetPath);
+      if (lsErr && /^Unknown command:/i.test(lsErr)) {
+        throw new Error(lsErr);
+      }
+      if (!lsErr) {
         const rmOut = await client.sendCommand(`rm ${targetPath}`, { timeoutMs: 2500 });
         if (/Can't unlink/i.test(rmOut)) {
           throw new Error(rmOut.trim());
