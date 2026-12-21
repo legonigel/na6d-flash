@@ -1242,21 +1242,9 @@ async function writeAllSettings(store = false) {
     await writeRegister(hidDevice, Register.FOXHUNT_MSG2, w2);
     await writeRegister(hidDevice, Register.FOXHUNT_MSG3, w3);
 
-    // USB ID Override
-    const vidStr = document.querySelector('#usb-vid').value.trim();
-    const pidStr = document.querySelector('#usb-pid').value.trim();
-    const vid = parseInt(
-      vidStr.startsWith('0x') || vidStr.startsWith('0X') ? vidStr : '0x' + vidStr,
-      16
-    );
-    const pid = parseInt(
-      pidStr.startsWith('0x') || pidStr.startsWith('0X') ? pidStr : '0x' + pidStr,
-      16
-    );
-    if (!isNaN(vid) && !isNaN(pid)) {
-      const usbidVal = ((pid & 0xffff) << 16) | (vid & 0xffff);
-      await writeRegister(hidDevice, Register.USBID, usbidVal);
-    }
+    // USB ID Override (uses validated vid/pid from above)
+    const usbidVal = ((pid & 0xffff) << 16) | (vid & 0xffff);
+    await writeRegister(hidDevice, Register.USBID, usbidVal);
 
     logDebug('Settings written to device RAM successfully.');
 
