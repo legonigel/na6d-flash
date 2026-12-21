@@ -1741,7 +1741,7 @@ async function connectDFU(isAutoRetry = false, bootloaderOnly = false) {
       }
       trackException(err, { module: 'dfu', action: 'connect_dfu' });
     }
-    disconnectDFU();
+    await disconnectDFU();
     if (btn) {
       btn.textContent = 'Connect AIOC for Update';
       btn.disabled = false;
@@ -2056,15 +2056,15 @@ async function leaveDFUMode() {
     try {
       if (deviceDisconnectedDuringFlash) {
         logSuccess('Device disconnected.', 'dfu-write');
-        disconnectDFU();
+        await disconnectDFU();
       } else {
         await dfuDevice.waitDisconnected(2500);
         logSuccess('Device disconnected.', 'dfu-write');
-        disconnectDFU();
+        await disconnectDFU();
       }
     } catch (err) {
       logWarning('Timeout waiting for device disconnect. Connection will be closed.', 'dfu-write');
-      disconnectDFU();
+      await disconnectDFU();
     }
   } catch (err) {
     logError(`Failed to exit Update Mode: ${err.message}`, 'dfu-write');
