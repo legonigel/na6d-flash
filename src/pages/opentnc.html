@@ -240,26 +240,27 @@ canonical: https://flash.na6d.com/opentnc
             <!-- UF2 Bootloader Guide (shown for RP2040 / RP2350 boards) -->
             <div id="uf2-bootloader-guide">
               <div id="uf2-connect-guide" class="device-info-box opentnc-guide">
-                <p class="opentnc-guide-title"><strong>How to enter Update Mode:</strong></p>
-                <ul class="opentnc-guide-list">
-                  <li id="serial-guide-item" class="opentnc-guide-item">
-                    <strong>Automatic (Chrome / Edge Desktop):</strong> Plug in your OpenTNC and
-                    click <em>Reboot OpenTNC into Update Mode (USB Serial)</em> above to
-                    automatically switch out of active modes and reboot into the USB bootloader
-                    drive.
-                  </li>
-                  <li class="opentnc-guide-item">
-                    <strong>Manual Button (Any Browser / Unresponsive Device):</strong> Unplug USB,
-                    hold down the <strong>BOOT / BOOTSEL</strong> button (inside the enclosure on
-                    the main board for the NA6D OpenTNC), plug the USB cable back in, then release.
-                    A drive named <code>RPI-RP2</code> (RP2040) or <code>RP2350</code> will appear.
-                  </li>
-                  <li>
-                    <strong>Already in Update Mode?</strong> If the <code>RPI-RP2</code> or
-                    <code>RP2350</code> drive is already mounted, skip Step 1 and go to Step 2 or
-                    Step 3.
-                  </li>
-                </ul>
+                <p class="opentnc-guide-title">
+                  <strong>Automatic (Chrome / Edge Desktop):</strong> Plug in your OpenTNC and click
+                  <em>Reboot OpenTNC into Update Mode (USB Serial)</em> above.
+                </p>
+                <details class="connect-guide-details">
+                  <summary>Manual BOOT / BOOTSEL button &amp; already-mounted drive</summary>
+                  <ul class="opentnc-guide-list">
+                    <li id="serial-guide-item" class="opentnc-guide-item">
+                      <strong>Manual Button (Any Browser / Unresponsive Device):</strong> Unplug
+                      USB, hold down the <strong>BOOT / BOOTSEL</strong> button (inside the
+                      enclosure on the main board for the NA6D OpenTNC), plug the USB cable back in,
+                      then release. A drive named <code>RPI-RP2</code> (RP2040) or
+                      <code>RP2350</code> will appear.
+                    </li>
+                    <li>
+                      <strong>Already in Update Mode?</strong> If the <code>RPI-RP2</code> or
+                      <code>RP2350</code> drive is already mounted, skip Step 1 and go to Step 2 or
+                      Step 3.
+                    </li>
+                  </ul>
+                </details>
               </div>
 
               <details class="details-spaced-top">
@@ -2286,28 +2287,49 @@ SUBSYSTEM=="usb", ATTR{idVendor}=="0483", ATTR{idProduct}=="df11", MODE="0666", 
             aria-live="polite"
             hidden
           ></div>
-          <div class="actions-grid">
-            <button id="btn-cfg-save" class="btn btn-accent" type="button" disabled>
-              Save Permanently to Flash
-            </button>
-            <button id="btn-cfg-save-stay" class="btn btn-secondary" type="button" disabled hidden>
-              Save to Flash (Stay in cmd:)
-            </button>
-            <button id="btn-cfg-apply-ram" class="btn btn-secondary" type="button" disabled>
-              Apply Temporarily (Resets on Reboot)
-            </button>
-            <button id="btn-cfg-reload" class="btn btn-secondary" type="button" disabled>
-              Reload from OpenTNC
-            </button>
-            <button id="btn-cfg-share-link" class="btn btn-primary" type="button">
-              Copy Shareable Link
-            </button>
-            <button id="btn-cfg-copy-diag" class="btn btn-secondary" type="button">
-              Copy Diagnostic Report
-            </button>
-            <button id="btn-cfg-reset" class="btn btn-danger" type="button" disabled>
-              Restore Factory Defaults
-            </button>
+          <div class="actions-panel">
+            <div class="actions-primary">
+              <button
+                id="btn-cfg-save"
+                class="btn btn-accent actions-primary-cta"
+                type="button"
+                disabled
+              >
+                Save Permanently to Flash
+              </button>
+              <div class="actions-primary-secondary">
+                <button
+                  id="btn-cfg-save-stay"
+                  class="btn btn-secondary"
+                  type="button"
+                  disabled
+                  hidden
+                >
+                  Save to Flash (Stay in cmd:)
+                </button>
+                <button id="btn-cfg-apply-ram" class="btn btn-secondary" type="button" disabled>
+                  Apply Temporarily (Resets on Reboot)
+                </button>
+                <button id="btn-cfg-reload" class="btn btn-secondary" type="button" disabled>
+                  Reload from OpenTNC
+                </button>
+              </div>
+            </div>
+            <div class="actions-secondary-row">
+              <div class="actions-group" aria-label="Share and Support">
+                <button id="btn-cfg-share-link" class="btn btn-secondary" type="button">
+                  Copy Shareable Link
+                </button>
+                <button id="btn-cfg-copy-diag" class="btn btn-secondary" type="button">
+                  Copy Diagnostic Report
+                </button>
+              </div>
+              <div class="actions-group" aria-label="Device Reset">
+                <button id="btn-cfg-reset" class="btn btn-danger" type="button" disabled>
+                  Restore Factory Defaults
+                </button>
+              </div>
+            </div>
           </div>
           <div class="support-diag-note">
             Need help? Copy a diagnostic report above and paste it into
@@ -2965,108 +2987,112 @@ SUBSYSTEM=="usb", ATTR{idVendor}=="0483", ATTR{idProduct}=="df11", MODE="0666", 
                   Start LED Lamp Test
                 </button>
               </div>
-              <div class="device-info-box opentnc-led-legend">
-                <strong>5-LED Order (Left → Right)</strong>
-                <ol class="opentnc-led-list">
-                  <li>
-                    <strong>RUN</strong> — Heartbeat / USB / RX Clip
-                    <span class="tooltip-container">
-                      <button
-                        type="button"
-                        class="tooltip-icon-btn"
-                        aria-describedby="tooltip-led-run"
-                        aria-label="RGB colors for RUN LED"
-                      >
-                        ?
-                      </button>
-                      <span id="tooltip-led-run" class="tooltip-text" role="tooltip">
-                        <strong>RGB LED Colors:</strong><br />
-                        • <strong>Green</strong> (1 Hz blink): Firmware running<br />
-                        • <strong>Blue</strong> (blink): USB data activity<br />
-                        • <strong>Red</strong> (long/solid): RX audio clipping (&gt;2 Vpp)
+              <details class="details-spaced-top">
+                <summary class="details-summary-compact details-summary-flush">
+                  5-LED Order &amp; RGB Color Legend (Left → Right)
+                </summary>
+                <div class="device-info-box opentnc-led-legend">
+                  <ol class="opentnc-led-list">
+                    <li>
+                      <strong>RUN</strong> — Heartbeat / USB / RX Clip
+                      <span class="tooltip-container">
+                        <button
+                          type="button"
+                          class="tooltip-icon-btn"
+                          aria-describedby="tooltip-led-run"
+                          aria-label="RGB colors for RUN LED"
+                        >
+                          ?
+                        </button>
+                        <span id="tooltip-led-run" class="tooltip-text" role="tooltip">
+                          <strong>RGB LED Colors:</strong><br />
+                          • <strong>Green</strong> (1 Hz blink): Firmware running<br />
+                          • <strong>Blue</strong> (blink): USB data activity<br />
+                          • <strong>Red</strong> (long/solid): RX audio clipping (&gt;2 Vpp)
+                        </span>
                       </span>
-                    </span>
-                  </li>
-                  <li>
-                    <strong>CONNECT</strong> — Link / KISS
-                    <span class="tooltip-container">
-                      <button
-                        type="button"
-                        class="tooltip-icon-btn"
-                        aria-describedby="tooltip-led-connect"
-                        aria-label="RGB colors for CONNECT LED"
-                      >
-                        ?
-                      </button>
-                      <span id="tooltip-led-connect" class="tooltip-text" role="tooltip">
-                        <strong>RGB LED Colors:</strong><br />
-                        • <strong>Red</strong>: Establishing connection<br />
-                        • <strong>Green</strong>: AX.25 connected<br />
-                        • <strong>Blue</strong>: FX.25 connected<br />
-                        • <strong>Yellow</strong>: Tearing down connection<br />
-                        • <strong>White</strong>: KISS mode
+                    </li>
+                    <li>
+                      <strong>CONNECT</strong> — Link / KISS
+                      <span class="tooltip-container">
+                        <button
+                          type="button"
+                          class="tooltip-icon-btn"
+                          aria-describedby="tooltip-led-connect"
+                          aria-label="RGB colors for CONNECT LED"
+                        >
+                          ?
+                        </button>
+                        <span id="tooltip-led-connect" class="tooltip-text" role="tooltip">
+                          <strong>RGB LED Colors:</strong><br />
+                          • <strong>Red</strong>: Establishing connection<br />
+                          • <strong>Green</strong>: AX.25 connected<br />
+                          • <strong>Blue</strong>: FX.25 connected<br />
+                          • <strong>Yellow</strong>: Tearing down connection<br />
+                          • <strong>White</strong>: KISS mode
+                        </span>
                       </span>
-                    </span>
-                  </li>
-                  <li>
-                    <strong>CARRIER</strong> — HDLC / Audio / Squelch
-                    <span class="tooltip-container">
-                      <button
-                        type="button"
-                        class="tooltip-icon-btn"
-                        aria-describedby="tooltip-led-carrier"
-                        aria-label="RGB colors for CARRIER LED"
-                      >
-                        ?
-                      </button>
-                      <span id="tooltip-led-carrier" class="tooltip-text" role="tooltip">
-                        <strong>RGB LED Colors:</strong><br />
-                        • <strong>Green</strong>: Valid HDLC carrier detected<br />
-                        • <strong>Red</strong>: Audio detected (CARRIER AUDIO)<br />
-                        • <strong>Blue</strong>: Squelch open (CARRIER SQUELCH)
+                    </li>
+                    <li>
+                      <strong>CARRIER</strong> — HDLC / Audio / Squelch
+                      <span class="tooltip-container">
+                        <button
+                          type="button"
+                          class="tooltip-icon-btn"
+                          aria-describedby="tooltip-led-carrier"
+                          aria-label="RGB colors for CARRIER LED"
+                        >
+                          ?
+                        </button>
+                        <span id="tooltip-led-carrier" class="tooltip-text" role="tooltip">
+                          <strong>RGB LED Colors:</strong><br />
+                          • <strong>Green</strong>: Valid HDLC carrier detected<br />
+                          • <strong>Red</strong>: Audio detected (CARRIER AUDIO)<br />
+                          • <strong>Blue</strong>: Squelch open (CARRIER SQUELCH)
+                        </span>
                       </span>
-                    </span>
-                  </li>
-                  <li>
-                    <strong>PACKET</strong> — RX / TX Queue
-                    <span class="tooltip-container">
-                      <button
-                        type="button"
-                        class="tooltip-icon-btn"
-                        aria-describedby="tooltip-led-packet"
-                        aria-label="RGB colors for PACKET LED"
-                      >
-                        ?
-                      </button>
-                      <span id="tooltip-led-packet" class="tooltip-text" role="tooltip">
-                        <strong>RGB LED Colors:</strong><br />
-                        • <strong>Green</strong> (blink): Valid AX.25 packet received<br />
-                        • <strong>Blue</strong> (blink): Valid FX.25 packet received<br />
-                        • <strong>Red</strong> (solid): AX.25 packet(s) queued to send
+                    </li>
+                    <li>
+                      <strong>PACKET</strong> — RX / TX Queue
+                      <span class="tooltip-container">
+                        <button
+                          type="button"
+                          class="tooltip-icon-btn"
+                          aria-describedby="tooltip-led-packet"
+                          aria-label="RGB colors for PACKET LED"
+                        >
+                          ?
+                        </button>
+                        <span id="tooltip-led-packet" class="tooltip-text" role="tooltip">
+                          <strong>RGB LED Colors:</strong><br />
+                          • <strong>Green</strong> (blink): Valid AX.25 packet received<br />
+                          • <strong>Blue</strong> (blink): Valid FX.25 packet received<br />
+                          • <strong>Red</strong> (solid): AX.25 packet(s) queued to send
+                        </span>
                       </span>
-                    </span>
-                  </li>
-                  <li>
-                    <strong>PTT</strong> — Transmitting
-                    <span class="tooltip-container">
-                      <button
-                        type="button"
-                        class="tooltip-icon-btn"
-                        aria-describedby="tooltip-led-ptt"
-                        aria-label="RGB colors for PTT LED"
-                      >
-                        ?
-                      </button>
-                      <span id="tooltip-led-ptt" class="tooltip-text" role="tooltip">
-                        <strong>RGB LED Colors:</strong><br />
-                        • <strong>Red</strong>: PTT + guard tones (TXDELAY / ABORT)<br />
-                        • <strong>Green</strong>: Transmitting AX.25 frame<br />
-                        • <strong>Blue</strong>: Transmitting FX.25 frame
+                    </li>
+                    <li>
+                      <strong>PTT</strong> — Transmitting
+                      <span class="tooltip-container">
+                        <button
+                          type="button"
+                          class="tooltip-icon-btn"
+                          aria-describedby="tooltip-led-ptt"
+                          aria-label="RGB colors for PTT LED"
+                        >
+                          ?
+                        </button>
+                        <span id="tooltip-led-ptt" class="tooltip-text" role="tooltip">
+                          <strong>RGB LED Colors:</strong><br />
+                          • <strong>Red</strong>: PTT + guard tones (TXDELAY / ABORT)<br />
+                          • <strong>Green</strong>: Transmitting AX.25 frame<br />
+                          • <strong>Blue</strong>: Transmitting FX.25 frame
+                        </span>
                       </span>
-                    </span>
-                  </li>
-                </ol>
-              </div>
+                    </li>
+                  </ol>
+                </div>
+              </details>
             </div>
 
             <!-- RX Packet Monitor & Counters -->

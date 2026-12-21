@@ -252,14 +252,17 @@ ATTRS{idVendor}=="1209", ATTRS{idProduct}=="7388", ENV{ID_MM_DEVICE_IGNORE}="1",
               <button id="preset-asl" class="btn-preset" aria-pressed="false">
                 AllStarLink (CM108 Emulation)
               </button>
-              <button id="preset-custom" class="btn-preset" aria-pressed="false">
-                Expand All Sections
-              </button>
             </div>
           </div>
 
+          <div class="sections-toolbar">
+            <button id="preset-custom" class="btn-link-compact" type="button" aria-pressed="false">
+              Expand All Sections
+            </button>
+          </div>
+
           <!-- PTT Configuration -->
-          <details class="details-spaced-top">
+          <details>
             <summary class="form-section-title details-summary-flush">Transmit PTT Sources</summary>
             <div class="details-content">
               <fieldset class="form-group-fieldset fieldset-spaced">
@@ -759,24 +762,36 @@ ATTRS{idVendor}=="1209", ATTRS{idProduct}=="7388", ENV{ID_MM_DEVICE_IGNORE}="1",
           ></div>
 
           <!-- Registers action buttons -->
-          <div class="actions-grid">
-            <button id="btn-read-settings" class="btn btn-secondary" disabled>
-              Reload from AIOC
-            </button>
-            <button id="btn-write-settings" class="btn btn-secondary" disabled>
-              Apply Temporarily (Resets on Unplug)
-            </button>
-            <button id="btn-save-settings" class="btn btn-accent" disabled>
-              Save Permanently to AIOC
-            </button>
-            <button id="btn-share-link" class="btn btn-primary">Copy Shareable Link</button>
-            <button id="btn-copy-diag-aioc" class="btn btn-secondary" type="button">
-              Copy Diagnostic Report
-            </button>
-            <button id="btn-load-defaults" class="btn btn-danger" disabled>
-              Restore Factory Defaults
-            </button>
-            <button id="btn-reboot-hid" class="btn btn-danger" disabled>Restart AIOC</button>
+          <div class="actions-panel">
+            <div class="actions-primary">
+              <button id="btn-save-settings" class="btn btn-accent actions-primary-cta" disabled>
+                Save Permanently to AIOC
+              </button>
+              <div class="actions-primary-secondary">
+                <button id="btn-write-settings" class="btn btn-secondary" disabled>
+                  Apply Temporarily (Resets on Unplug)
+                </button>
+                <button id="btn-read-settings" class="btn btn-secondary" disabled>
+                  Reload from AIOC
+                </button>
+              </div>
+            </div>
+            <div class="actions-secondary-row">
+              <div class="actions-group" aria-label="Share and Support">
+                <button id="btn-share-link" class="btn btn-secondary" type="button">
+                  Copy Shareable Link
+                </button>
+                <button id="btn-copy-diag-aioc" class="btn btn-secondary" type="button">
+                  Copy Diagnostic Report
+                </button>
+              </div>
+              <div class="actions-group" aria-label="Device Reset">
+                <button id="btn-load-defaults" class="btn btn-danger" disabled>
+                  Restore Factory Defaults
+                </button>
+                <button id="btn-reboot-hid" class="btn btn-danger" disabled>Restart AIOC</button>
+              </div>
+            </div>
           </div>
           <div class="support-diag-note">
             Need help? Copy a diagnostic report above and paste it into
@@ -832,32 +847,29 @@ ATTRS{idVendor}=="1209", ATTRS{idProduct}=="7388", ENV{ID_MM_DEVICE_IGNORE}="1",
             <!-- How to Connect Guide -->
             <div id="dfu-connect-guide" class="device-info-box connect-guide">
               <p class="connect-guide-lead">
-                <strong>Device not connected.</strong> Connect your AIOC in Update Mode to write
-                firmware.
+                <strong>Automatic (v1.2.0+):</strong> Click <em>Connect AIOC for Update</em>
+                above and select your AIOC in the browser prompt to reboot into Update Mode.
               </p>
-              <p class="connect-guide-heading"><strong>How to connect:</strong></p>
-              <ul class="connect-guide-list">
-                <li>
-                  <strong>Automatic (v1.2.0+ firmware):</strong> Click
-                  <em>Connect AIOC for Update</em> above and select your AIOC in the browser prompt.
-                  The app will automatically restart it into Update Mode.
-                </li>
-                <li>
-                  <strong>Manual (Older firmware or unresponsive AIOC):</strong> Unplug USB, short
-                  the two outermost <em>BOOT</em> pins with a paperclip or tweezers, and plug USB
-                  back in (green LED stays off in Update Mode; dim green in normal mode). Or keep
-                  them shorted and click <em>Restart AIOC</em> on the Configure AIOC tab.
-                </li>
-                <li>
-                  <strong>Windows users:</strong> May require the <strong>WinUSB</strong> driver via
-                  <a href="https://zadig.akeo.ie/" target="_blank" rel="noopener">Zadig</a> — see
-                  troubleshooting below if connection times out.
-                </li>
-              </ul>
-              <div class="connect-guide-tip">
-                <span aria-hidden="true">⚠️</span> <strong>Stuck in Update Mode?</strong> Unplug the
-                USB cable and plug it back in to reboot back to normal mode.
-              </div>
+              <details class="connect-guide-details">
+                <summary>Manual BOOT-pin method &amp; Windows driver notes</summary>
+                <ul class="connect-guide-list">
+                  <li>
+                    <strong>Manual (Older firmware or unresponsive AIOC):</strong> Unplug USB, short
+                    the two outermost <em>BOOT</em> pins with a paperclip or tweezers, and plug USB
+                    back in (green LED stays off in Update Mode; dim green in normal mode). Or keep
+                    them shorted and click <em>Restart AIOC</em> on the Configure AIOC tab.
+                  </li>
+                  <li>
+                    <strong>Windows users:</strong> May require the <strong>WinUSB</strong> driver
+                    via <a href="https://zadig.akeo.ie/" target="_blank" rel="noopener">Zadig</a> —
+                    see troubleshooting below if connection times out.
+                  </li>
+                </ul>
+                <div class="connect-guide-tip">
+                  <span aria-hidden="true">⚠️</span> <strong>Stuck in Update Mode?</strong> Unplug
+                  the USB cable and plug it back in to reboot back to normal mode.
+                </div>
+              </details>
             </div>
 
             <!-- Troubleshooting / Driver Guide -->

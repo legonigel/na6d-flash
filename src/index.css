@@ -645,72 +645,101 @@ button:disabled {
   }
 }
 
-/* Action Buttons Grid */
-.actions-grid {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 1rem;
+/* Config Action Panels (Grouped by Intent) */
+.actions-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
   margin-top: 2rem;
 }
 
-.actions-grid .btn {
+.actions-primary {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.actions-primary-cta {
+  width: 100%;
+}
+
+.actions-primary-secondary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 0.75rem;
+}
+
+.actions-secondary-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  padding-top: 1.25rem;
+  border-top: var(--border-width-thin) dashed rgb(42 43 42 / 25%);
+}
+
+.actions-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.actions-panel .btn {
   text-align: center;
-  font-size: 0.8rem;
-  padding: 0.8rem;
+  font-size: 0.82rem;
+  padding: 0.75rem 1rem;
 }
 
-#btn-read-settings {
-  grid-column: span 2;
+.actions-primary-cta.btn {
+  font-size: 0.92rem;
+  padding: 0.9rem 1.2rem;
 }
 
-#btn-write-settings {
-  grid-column: span 2;
+.actions-secondary-row .btn {
+  font-size: 0.78rem;
+  padding: 0.55rem 0.9rem;
+  box-shadow: 2px 2px 0 var(--color-charcoal);
 }
 
-#btn-save-settings {
-  grid-column: span 2;
+.sections-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 0.5rem;
 }
 
-#btn-share-link {
-  grid-column: span 2;
+.btn-link-compact {
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-blue);
+  text-decoration: underline;
+  cursor: pointer;
 }
 
-#btn-cfg-save {
-  grid-column: span 6;
-}
-
-#btn-cfg-apply-ram,
-#btn-cfg-reload,
-#btn-cfg-share-link,
-#btn-cfg-reset {
-  grid-column: span 3;
-}
-
-#btn-load-defaults {
-  grid-column: span 2;
-}
-
-#btn-reboot-hid {
-  grid-column: span 2;
-}
-
-@media (width <= 768px) {
-  .actions-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .actions-grid .btn {
-    grid-column: span 1 !important;
-  }
+.btn-link-compact:hover {
+  color: var(--color-orange);
 }
 
 @media (width <= 600px) {
-  .actions-grid {
+  .actions-primary-secondary {
     grid-template-columns: 1fr;
   }
 
-  .actions-grid .btn {
-    grid-column: span 1 !important;
+  .actions-secondary-row,
+  .actions-group {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .actions-secondary-row .btn {
+    width: 100%;
   }
 }
 
@@ -1940,6 +1969,20 @@ select:focus-visible {
   color: var(--text-secondary);
 }
 
+.connect-guide-details {
+  margin-top: 0.75rem;
+}
+
+.connect-guide-details summary {
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.connect-guide-details .connect-guide-list {
+  margin-top: 0.6rem;
+}
+
 .troubleshoot-details {
   margin-top: 1rem;
   margin-bottom: 2rem;
@@ -2236,8 +2279,10 @@ input.mono-input {
 
 .serial-console-header {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
+  gap: 0.5rem;
 }
 
 .serial-console-title {
@@ -2426,6 +2471,7 @@ input.serial-cmd-input {
 
 .serial-console-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
 }
 
