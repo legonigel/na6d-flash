@@ -1480,7 +1480,8 @@ select:focus-visible {
   border: var(--border-width-thin) solid var(--color-charcoal);
   margin-bottom: 1rem;
   white-space: pre-wrap;
-  word-break: break-all;
+  word-break: normal;
+  overflow-wrap: anywhere;
 }
 
 .vu-meter-container {
