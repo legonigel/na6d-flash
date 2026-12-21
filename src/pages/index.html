@@ -368,7 +368,11 @@ ATTRS{idVendor}=="1209", ATTRS{idProduct}=="7388", ENV{ID_MM_DEVICE_IGNORE}="1",
           <details>
             <summary class="form-section-title details-summary-flush">Audio Configuration</summary>
             <div class="details-content">
-              <div class="form-row">
+              <div class="alert-box info alert-box--compact">
+                <strong>Hardware Rev 1.2+ &amp; Firmware v1.4.0+ required:</strong> Digital RX Gain
+                and TX Audio Boost have no effect on earlier hardware revisions (Rev 1.0/1.1).
+              </div>
+              <div class="form-row details-form-row">
                 <div class="form-group">
                   <div class="label-wrapper">
                     <label for="audio-rx-gain">RX Audio Gain (From Radio)</label>
@@ -383,8 +387,8 @@ ATTRS{idVendor}=="1209", ATTRS{idProduct}=="7388", ENV{ID_MM_DEVICE_IGNORE}="1",
                       </button>
                       <span id="tooltip-audio-rx-gain" class="tooltip-text" role="tooltip"
                         >Sets the amplification level for audio incoming from your radio
-                        transceiver. 1x Gain is default. (aioc-util: --audio-rx-gain / Register:
-                        AUDIO_RX)</span
+                        transceiver. 1x Gain is default. Requires Hardware Rev &gt;= 1.2 and
+                        Firmware v1.4.0+. (aioc-util: --audio-rx-gain / Register: AUDIO_RX)</span
                       >
                     </span>
                   </div>
@@ -413,8 +417,9 @@ ATTRS{idVendor}=="1209", ATTRS{idProduct}=="7388", ENV{ID_MM_DEVICE_IGNORE}="1",
                       </button>
                       <span id="tooltip-audio-tx-boost" class="tooltip-text" role="tooltip"
                         >Applies a +20 dB boost to the audio sent to your radio's microphone input.
-                        Enable this if your transmit audio is too quiet. (aioc-util:
-                        --audio-tx-boost / Register: AUDIO_TX)</span
+                        Enable this if your transmit audio is too quiet. Requires Hardware Rev &gt;=
+                        1.2 and Firmware v1.4.0+. (aioc-util: --audio-tx-boost / Register:
+                        AUDIO_TX)</span
                       >
                     </span>
                   </div>
