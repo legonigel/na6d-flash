@@ -1803,7 +1803,7 @@ async function disconnectDFU(silent = false) {
 
 function enableDFUControls(enable) {
   const controls = document.querySelectorAll(
-    '#dfu-panel input, #dfu-panel select, #dfu-panel button:not(#btn-connect-dfu)'
+    '#dfu-panel input, #dfu-panel select, #dfu-panel button:not(#btn-connect-dfu):not([data-jump-tab]):not(#dfu-write-alert button):not(.troubleshoot-inline-btn)'
   );
   controls.forEach((el) => (el.disabled = !enable));
 
