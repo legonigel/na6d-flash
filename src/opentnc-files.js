@@ -693,6 +693,8 @@
             !/^cmd:$/i.test(l.trim())
         );
       const summary = lines.length > 0 ? `\n\nOutput:\n${lines.join('\n')}` : '';
+      await refreshFilesystem();
+      await window.refreshOpenTncConfig?.();
       showFilesAlert('success', `Executed ${filePath}.${summary}`);
       trackPostHog('opentnc_files_run');
     });

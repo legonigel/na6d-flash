@@ -1293,8 +1293,22 @@
     );
   }
 
+  async function refreshConfigFromDevice() {
+    if (!client.isConnected || isBusy) return false;
+    isBusy = true;
+    setUiEnabled(false);
+    try {
+      await loadConfigFromDevice();
+      return true;
+    } finally {
+      isBusy = false;
+      setUiEnabled(client.isConnected);
+    }
+  }
+
   window.disconnectOpenTncConfig = disconnectOpenTncConfig;
   window.hasOpenTncUnsavedChanges = hasUnsavedChanges;
+  window.refreshOpenTncConfig = refreshConfigFromDevice;
   window.syncOpenTncAutorunUi = ({ enabled, path }) => {
     if (!loadedState) return;
     loadedState.autorunEnabled = Boolean(enabled);
