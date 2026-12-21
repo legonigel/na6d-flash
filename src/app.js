@@ -329,8 +329,10 @@ function generateShareableLink() {
   if (activePresetBtn) {
     const presetId = activePresetBtn.id.replace('preset-', '');
     url.searchParams.set('preset', presetId);
-    // Since settings match this preset exactly, we don't need individual overrides!
-    return url.toString();
+    if (activePresetBtn.id !== 'preset-custom') {
+      // Since settings match this preset exactly, we don't need individual overrides!
+      return url.toString();
+    }
   }
 
   // 4. Custom Configuration (Individual overrides that differ from factory defaults)
