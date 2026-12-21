@@ -434,7 +434,7 @@ function updateSettingsStatus(isPresetLoaded = false) {
 
   const current = collectUISettings();
   if (areSettingsEqual(current, appliedSettings)) {
-    showSettingsStatus(matchStatus.state, matchStatus.msg);
+    showSettingsStatus(matchStatus.state, matchStatus.msg, Boolean(matchStatus.ramOnly));
   } else {
     if (isPresetLoaded) {
       showSettingsStatus(
@@ -451,7 +451,7 @@ function updateSettingsStatus(isPresetLoaded = false) {
   checkMatchingPreset();
 }
 
-function showSettingsStatus(state, msg) {
+function showSettingsStatus(state, msg, ramOnly = false) {
   const banner = document.querySelector('#settings-status-banner');
   const topBanner = document.querySelector('#settings-unsaved-top');
 
@@ -471,7 +471,7 @@ function showSettingsStatus(state, msg) {
       topBanner.className = 'alert-box alert-box--compact warning';
       topBanner.innerHTML =
         '<strong>⚠️ Unsaved changes</strong> — <a href="#btn-save-settings">jump to Save</a> before disconnecting.';
-    } else if (state === 'info' && msg && msg.includes('Temporarily')) {
+    } else if (ramOnly) {
       topBanner.hidden = false;
       topBanner.className = 'alert-box alert-box--compact info';
       topBanner.innerHTML =
@@ -1277,6 +1277,7 @@ async function writeAllSettings(store = false) {
       appliedSettings = collectUISettings();
       matchStatus = {
         state: 'info',
+        ramOnly: true,
         msg: '<strong>ℹ️ Temporarily Applied:</strong> Changes are active but will reset if the AIOC is unplugged. Click <em>Save Permanently to AIOC</em> to write them permanently.',
       };
       updateSettingsStatus();
@@ -1312,6 +1313,7 @@ async function loadDefaults() {
     await readAllSettings();
     matchStatus = {
       state: 'info',
+      ramOnly: true,
       msg: '<strong>ℹ️ Defaults Loaded:</strong> Factory defaults applied to form. Click <em>Save Permanently to AIOC</em> to write them permanently.',
     };
     updateSettingsStatus();
