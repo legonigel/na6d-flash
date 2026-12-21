@@ -7,13 +7,13 @@
       "date": "September 27, 2025",
       "recommended": true,
       "releaseUrl": "https://github.com/skuep/AIOC/releases/tag/v1.4.1",
+      "sha256": "ba689acc47c1d6a7664da4a13fdc9a8b404dfd70ce3ede4f72f87d95042d5e56",
+      "size": 128016,
       "highlights": [
         "Fixes incorrect status LED blinking speed.",
         "Reduces LED interrupt priority to prevent CPU starvation and interference with core functionality.",
         "Recommended version for all hardware revisions."
-      ],
-      "sha256": "ba689acc47c1d6a7664da4a13fdc9a8b404dfd70ce3ede4f72f87d95042d5e56",
-      "size": 128016
+      ]
     },
     {
       "version": "1.4.0",
@@ -22,15 +22,15 @@
       "date": "September 26, 2025",
       "recommended": false,
       "releaseUrl": "https://github.com/skuep/AIOC/releases/tag/v1.4.0",
+      "sha256": "986b314648e3dad9b949e73641c816ead8664c52ff22fae3aa47c5bb80bd314f",
+      "size": 128016,
       "highlights": [
         "<strong>Standalone Morse Beacon (Foxhunt mode)</strong>: Transmit Morse code messages at configurable intervals/WPM directly from the device.",
         "<strong>Volume/Gain Controls</strong>: Added digital TX/RX audio gain adjustments (requires Hardware Rev >= 1.2).",
         "<strong>macOS Compatibility</strong>: Fixed USB driver enumeration issues.",
         "<strong>Performance</strong>: Increased serial buffer sizes.",
         "<strong>Hardware Support</strong>: Added support for Hardware Revision 1.2."
-      ],
-      "sha256": "986b314648e3dad9b949e73641c816ead8664c52ff22fae3aa47c5bb80bd314f",
-      "size": 128016
+      ]
     },
     {
       "version": "1.3.0",
@@ -39,13 +39,13 @@
       "date": "Mid-2025",
       "recommended": false,
       "releaseUrl": "https://github.com/skuep/AIOC/releases/tag/v1.3.0",
+      "sha256": "520544ba2c53110abf1fba11beb3f001bec388ec72f3139da2063f2347ed35c7",
+      "size": 128016,
       "highlights": [
         "<strong>WebHID Configuration Support</strong>: Introduced support for configuring the device directly from the browser.",
         "<strong>CM108 Emulation</strong>: Added CM108-compatible HID endpoint for PTT (Push-to-Talk) control, offering driver-less compatibility with Direwolf, AllStarLink, etc.",
         "<strong>Stability</strong>: Improved USB descriptor compatibility and resolved buffer bugs."
-      ],
-      "sha256": "520544ba2c53110abf1fba11beb3f001bec388ec72f3139da2063f2347ed35c7",
-      "size": 128016
+      ]
     },
     {
       "version": "1.2.0",
@@ -54,13 +54,13 @@
       "date": "Early 2023",
       "recommended": false,
       "releaseUrl": "https://github.com/skuep/AIOC/releases/tag/v1.2.0",
+      "sha256": "f47b606e99f1aac677ea1018b19c8861d865257abfb769597f77ebda09221a3e",
+      "size": 39688,
       "highlights": [
         "<strong>CM108 PTT</strong>: Initial support for CM108 emulation.",
         "<strong>CHIRP Programming Fix</strong>: Resolved a bug where the radio would remain stuck in PTT transmit mode after programming with CHIRP.",
         "<strong>Audio Stability</strong>: Improved sound card clock synchronization."
-      ],
-      "sha256": "f47b606e99f1aac677ea1018b19c8861d865257abfb769597f77ebda09221a3e",
-      "size": 39688
+      ]
     },
     {
       "version": "1.1.1",
@@ -69,9 +69,9 @@
       "date": "February 24, 2023",
       "recommended": false,
       "releaseUrl": "https://github.com/skuep/AIOC/releases/tag/v1.1.1",
-      "highlights": [],
       "sha256": "6da1a4967f32cd1cc1800c13ea22bf4add8ffe5db25d9f2b586fb19c16bc2caa",
-      "size": 37472
+      "size": 37472,
+      "highlights": []
     }
   ],
   "opentnc": [
