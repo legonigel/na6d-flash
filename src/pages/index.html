@@ -5,9 +5,8 @@ canonical: https://flash.na6d.com/
 ---
 
 <template id="head">
-  <!-- Async Load Main Stylesheet -->
-  <link rel="stylesheet" href="index.css" media="print" onload="this.media = 'all'" />
-  <noscript><link rel="stylesheet" href="index.css" /></noscript>
+  <!-- Main Stylesheet -->
+  <link rel="stylesheet" href="index.css" />
 
   <!-- External libraries copied locally -->
   <script src="dfu.js" defer></script>
@@ -840,8 +839,7 @@ ATTRS{idVendor}=="1209", ATTRS{idProduct}=="7388", ENV{ID_MM_DEVICE_IGNORE}="1",
             <!-- Connected DFU Device summary -->
             <div
               id="dfu-device-info"
-              class="device-info-box device-info-box--compact"
-              style="display: none"
+              class="device-info-box device-info-box--compact is-hidden"
             ></div>
 
             <!-- How to Connect Guide -->
@@ -1081,7 +1079,7 @@ ATTRS{idVendor}=="1209", ATTRS{idProduct}=="7388", ENV{ID_MM_DEVICE_IGNORE}="1",
             hidden
           ></div>
 
-          <div id="dfu-progress-container" style="display: none">
+          <div id="dfu-progress-container" class="is-hidden">
             <div
               id="dfu-progress-status"
               class="dfu-progress-status"
@@ -1384,7 +1382,7 @@ ATTRS{idVendor}=="1209", ATTRS{idProduct}=="7388", ENV{ID_MM_DEVICE_IGNORE}="1",
                   </button>
                 </div>
 
-                <div id="pins-monitor-hid" class="cos-pins-list" style="display: none">
+                <div id="pins-monitor-hid" class="cos-pins-list is-hidden">
                   <span
                     id="pin-hid-gpio1"
                     class="pin-indicator pin-indicator--fixed"
