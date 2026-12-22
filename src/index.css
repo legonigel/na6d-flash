@@ -122,6 +122,13 @@ body {
   border-bottom: var(--border-width-thin) solid var(--color-charcoal);
 }
 
+.header-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  flex-shrink: 0;
+}
+
 .header-logo-link {
   display: block;
   flex-shrink: 0;
@@ -134,6 +141,32 @@ body {
   max-width: 100%;
   border: none !important;
   background: transparent !important;
+}
+
+.header-brand-divider {
+  width: var(--border-width-thin);
+  height: 2.15rem;
+  background-color: var(--color-charcoal);
+  flex-shrink: 0;
+  margin-top: 0.5rem;
+}
+
+.header-subsite-link {
+  font-family: var(--font-sans);
+  font-size: 1.55rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-charcoal);
+  text-decoration: none;
+  margin-top: 0.5rem;
+  transition: color var(--transition-fast);
+}
+
+.header-subsite-link:hover,
+.header-subsite-link:focus-visible {
+  color: var(--color-orange);
 }
 
 /* Page Title Section */
@@ -1705,6 +1738,24 @@ select:focus-visible {
 }
 
 @media (width <= 640px) {
+  .header-brand {
+    gap: 0.7rem;
+  }
+
+  .header-logo {
+    width: 140px;
+  }
+
+  .header-brand-divider {
+    height: 1.85rem;
+    margin-top: 0.4rem;
+  }
+
+  .header-subsite-link {
+    font-size: 1.3rem;
+    margin-top: 0.4rem;
+  }
+
   .device-switcher {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

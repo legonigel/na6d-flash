@@ -214,17 +214,27 @@
     <div class="container">
       <!-- Header -->
       <header class="site-header">
-        <a href="https://na6d.com/" class="header-logo-link">
-          <img
-            src="/logo.svg"
-            alt="NA6D Logo"
-            width="170"
-            height="72"
-            loading="eager"
-            fetchpriority="high"
-            class="header-logo"
-          />
-        </a>
+        <div class="header-brand">
+          <a
+            href="https://na6d.com/"
+            class="header-logo-link"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Visit NA6D.com (opens in a new tab)"
+          >
+            <img
+              src="/logo.svg"
+              alt="NA6D Logo"
+              width="170"
+              height="72"
+              loading="eager"
+              fetchpriority="high"
+              class="header-logo"
+            />
+          </a>
+          <span class="header-brand-divider" aria-hidden="true"></span>
+          <a href="/" class="header-subsite-link" title="NA6D Flash Home">Flash</a>
+        </div>
         <nav class="device-switcher" aria-label="Device Switcher">
           <a href="/" class="device-switch-btn{{active_aioc}}" {{aria_current_aioc}}>
             <span class="device-switch-name">AIOC</span>
