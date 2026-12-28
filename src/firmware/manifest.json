@@ -7,13 +7,13 @@
       "date": "September 27, 2025",
       "recommended": true,
       "releaseUrl": "https://github.com/skuep/AIOC/releases/tag/v1.4.1",
+      "sha256": "ba689acc47c1d6a7664da4a13fdc9a8b404dfd70ce3ede4f72f87d95042d5e56",
+      "size": 128016,
       "highlights": [
         "Fixes incorrect status LED blinking speed.",
         "Reduces LED interrupt priority to prevent CPU starvation and interference with core functionality.",
         "Recommended version for all hardware revisions."
-      ],
-      "sha256": "ba689acc47c1d6a7664da4a13fdc9a8b404dfd70ce3ede4f72f87d95042d5e56",
-      "size": 128016
+      ]
     },
     {
       "version": "1.4.0",
@@ -22,15 +22,15 @@
       "date": "September 26, 2025",
       "recommended": false,
       "releaseUrl": "https://github.com/skuep/AIOC/releases/tag/v1.4.0",
+      "sha256": "986b314648e3dad9b949e73641c816ead8664c52ff22fae3aa47c5bb80bd314f",
+      "size": 128016,
       "highlights": [
         "<strong>Standalone Morse Beacon (Foxhunt mode)</strong>: Transmit Morse code messages at configurable intervals/WPM directly from the device.",
         "<strong>Volume/Gain Controls</strong>: Added digital TX/RX audio gain adjustments (requires Hardware Rev >= 1.2).",
         "<strong>macOS Compatibility</strong>: Fixed USB driver enumeration issues.",
         "<strong>Performance</strong>: Increased serial buffer sizes.",
         "<strong>Hardware Support</strong>: Added support for Hardware Revision 1.2."
-      ],
-      "sha256": "986b314648e3dad9b949e73641c816ead8664c52ff22fae3aa47c5bb80bd314f",
-      "size": 128016
+      ]
     },
     {
       "version": "1.3.0",
@@ -39,13 +39,13 @@
       "date": "Mid-2025",
       "recommended": false,
       "releaseUrl": "https://github.com/skuep/AIOC/releases/tag/v1.3.0",
+      "sha256": "520544ba2c53110abf1fba11beb3f001bec388ec72f3139da2063f2347ed35c7",
+      "size": 128016,
       "highlights": [
         "<strong>WebHID Configuration Support</strong>: Introduced support for configuring the device directly from the browser.",
         "<strong>CM108 Emulation</strong>: Added CM108-compatible HID endpoint for PTT (Push-to-Talk) control, offering driver-less compatibility with Direwolf, AllStarLink, etc.",
         "<strong>Stability</strong>: Improved USB descriptor compatibility and resolved buffer bugs."
-      ],
-      "sha256": "520544ba2c53110abf1fba11beb3f001bec388ec72f3139da2063f2347ed35c7",
-      "size": 128016
+      ]
     },
     {
       "version": "1.2.0",
@@ -54,13 +54,13 @@
       "date": "Early 2023",
       "recommended": false,
       "releaseUrl": "https://github.com/skuep/AIOC/releases/tag/v1.2.0",
+      "sha256": "f47b606e99f1aac677ea1018b19c8861d865257abfb769597f77ebda09221a3e",
+      "size": 39688,
       "highlights": [
         "<strong>CM108 PTT</strong>: Initial support for CM108 emulation.",
         "<strong>CHIRP Programming Fix</strong>: Resolved a bug where the radio would remain stuck in PTT transmit mode after programming with CHIRP.",
         "<strong>Audio Stability</strong>: Improved sound card clock synchronization."
-      ],
-      "sha256": "f47b606e99f1aac677ea1018b19c8861d865257abfb769597f77ebda09221a3e",
-      "size": 39688
+      ]
     },
     {
       "version": "1.1.1",
@@ -69,18 +69,65 @@
       "date": "February 24, 2023",
       "recommended": false,
       "releaseUrl": "https://github.com/skuep/AIOC/releases/tag/v1.1.1",
-      "highlights": [],
       "sha256": "6da1a4967f32cd1cc1800c13ea22bf4add8ffe5db25d9f2b586fb19c16bc2caa",
-      "size": 37472
+      "size": 37472,
+      "highlights": []
     }
   ],
   "opentnc": [
+    {
+      "version": "v8.4",
+      "tag": "V8.4",
+      "date": "December 27, 2026",
+      "isoDate": "2026-12-27",
+      "recommended": true,
+      "releaseUrl": "https://gitlab.com/davidplatt/opentnc",
+      "boards": {
+        "pico-w": "firmware/opentnc/OpenTNC-Pico-w-V8.4-20261227.uf2",
+        "na6d": "firmware/opentnc/OpenTNC-Pico-V8.4-20261227.uf2",
+        "pico": "firmware/opentnc/OpenTNC-Pico-V8.4-20261227.uf2",
+        "pico2-w": "firmware/opentnc/OpenTNC-Pico2-w-V8.4-20261227.uf2",
+        "pico2": "firmware/opentnc/OpenTNC-Pico2-V8.4-20261227.uf2",
+        "kf7psm": "firmware/opentnc/OpenTNC-KF7PSM-V8.4-20261227.uf2",
+        "blackpill": "firmware/opentnc/OpenTNC-BlackPill-V8.4-20261227.dfu"
+      },
+      "boardMeta": {
+        "pico-w": {
+          "sha256": "9ed45986554c2400c0006b2b7a386bfe29bca2f1d935f5da662ded7f08d4eed7",
+          "size": 1462784
+        },
+        "na6d": {
+          "sha256": "1e1b43fffd3173576c36ebf6afe86470dcb3aef0fe9141478592dcf30033d1bd",
+          "size": 806912
+        },
+        "pico": {
+          "sha256": "1e1b43fffd3173576c36ebf6afe86470dcb3aef0fe9141478592dcf30033d1bd",
+          "size": 806912
+        },
+        "pico2-w": {
+          "sha256": "6fc04346c0d2f345bddca0cb02849b0a0e33178be5c50e8b910a70ebc5d2ef28",
+          "size": 1418752
+        },
+        "pico2": {
+          "sha256": "9e4d27eb9a5d280b55846fd569e6e6a070dda26b2e10f55a4fbfc073247aaf62",
+          "size": 774656
+        },
+        "kf7psm": {
+          "sha256": "6abee9d6b32cebf03220df4be1f98f55200edba3a8e6c6ead08126d41e7fb6ae",
+          "size": 804352
+        },
+        "blackpill": {
+          "sha256": "911bea37adb8af428ca08cc2910ec0e571cd11245cd812399cf2b6965a7066a7",
+          "size": 271805
+        }
+      }
+    },
     {
       "version": "v8.3",
       "tag": "V8.3",
       "date": "December 2, 2026",
       "isoDate": "2026-12-02",
-      "recommended": true,
+      "recommended": false,
       "releaseUrl": "https://gitlab.com/davidplatt/opentnc",
       "boards": {
         "pico-w": "firmware/opentnc/OpenTNC-Pico-w-V8.3-20261202.uf2",
@@ -213,53 +260,6 @@
         "blackpill": {
           "sha256": "2d270f2990be8c39377ddc8b250cb0aeb98868705956be9635dd59ee58349278",
           "size": 258677
-        }
-      }
-    },
-    {
-      "version": "v8.0.2",
-      "tag": "V8.0.2",
-      "date": "November 1, 2026",
-      "isoDate": "2026-11-01",
-      "recommended": false,
-      "releaseUrl": "https://gitlab.com/davidplatt/opentnc",
-      "boards": {
-        "pico-w": "firmware/opentnc/OpenTNC-Pico-w-V8.0.2-20261031.uf2",
-        "na6d": "firmware/opentnc/OpenTNC-Pico-V8.0.2-20261031.uf2",
-        "pico": "firmware/opentnc/OpenTNC-Pico-V8.0.2-20261031.uf2",
-        "pico2-w": "firmware/opentnc/OpenTNC-Pico2-w-V8.0.2-20261101.uf2",
-        "pico2": "firmware/opentnc/OpenTNC-Pico2-V8.0.2-20261101.uf2",
-        "kf7psm": "firmware/opentnc/OpenTNC-KF7PSM-V8.0.2-20261031.uf2",
-        "blackpill": "firmware/opentnc/OpenTNC-BlackPill-V8.0.2-20261031.dfu"
-      },
-      "boardMeta": {
-        "pico-w": {
-          "sha256": "d470c16b9ea4abcdb4e126b8c755daa14ca9f30aeacfcf41c4ca4186e6687b2a",
-          "size": 1327104
-        },
-        "na6d": {
-          "sha256": "0d7b5837bbc9fa644cd42dda08d01f2c5720cd877923da179a312bb1c93e49c5",
-          "size": 669696
-        },
-        "pico": {
-          "sha256": "0d7b5837bbc9fa644cd42dda08d01f2c5720cd877923da179a312bb1c93e49c5",
-          "size": 669696
-        },
-        "pico2-w": {
-          "sha256": "ed07edbee35a7d11ae709c06fbdd9647e70730fd3b09f6519364bf991a77bcda",
-          "size": 1286656
-        },
-        "pico2": {
-          "sha256": "fc09746d2ff3fae69b21972ae7e4ab5d8c4366a02e9580f7be0d50d3168a88d3",
-          "size": 643072
-        },
-        "kf7psm": {
-          "sha256": "0452391575ba8ac430fae545fc7cf4e8d46e0ae179fb08d9ae0790e8bf10e84c",
-          "size": 658432
-        },
-        "blackpill": {
-          "sha256": "966b65248ba61096e1d6cbd627eba9a19eda7a45f91d44472973d879c865d84f",
-          "size": 257557
         }
       }
     },
