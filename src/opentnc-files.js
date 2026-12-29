@@ -338,7 +338,7 @@
       });
       nameTd.appendChild(nameBtn);
 
-      if (entry.type === 'file' && autorunState.enabled && autorunState.path === fullPath) {
+      if (autorunState.enabled && autorunState.path === fullPath) {
         const tag = document.createElement('span');
         tag.className = 'files-autorun-badge';
         tag.textContent = 'AUTORUN';
@@ -365,6 +365,14 @@
 
       if (entry.type === 'dir') {
         addActionBtn('Open', 'btn-secondary', () => navigateToDir(fullPath));
+        if (fullPath.length <= 31) {
+          addActionBtn(
+            'Run at Boot',
+            'btn-secondary',
+            () => setAutorunTarget(fullPath, true),
+            'Run all command files in this directory 10s after boot (v8.4+)'
+          );
+        }
         addActionBtn('Rename', 'btn-secondary', () => renameEntry(fullPath, entry.name));
         addActionBtn('Delete', 'btn-danger', () => deleteEntry(fullPath, true));
       } else {
@@ -379,7 +387,7 @@
           addActionBtn(
             'Run at Boot',
             'btn-secondary',
-            () => setAutorunFile(fullPath),
+            () => setAutorunTarget(fullPath, false),
             'Run automatically 10s after boot'
           );
         }
@@ -726,7 +734,8 @@
     });
   }
 
-  const AUTORUN_ERROR_RE = /Unknown command:|Syntax:|Incorrect|Can't\b|Too long|Error\b|Failed/i;
+  const AUTORUN_ERROR_RE =
+    /Unknown command:|Syntax:|Incorrect|Can't\b|Too long|Error\b|Failed|is not a file/i;
 
   async function applyAutorunCommand(autorunCmd) {
     await withExpertMode(async () => {
@@ -746,30 +755,30 @@
     });
   }
 
-  async function setAutorunFile(filePath) {
+  async function setAutorunTarget(targetPath, isDir = false) {
     showFilesAlert(null, '');
-    const pathErr = validateStoragePath(filePath, {
+    const pathErr = validateStoragePath(targetPath, {
       maxLength: 31,
       label: 'AUTORun path',
+      allowDirectory: isDir,
     });
     if (pathErr) {
       showFilesAlert('error', pathErr);
       return;
     }
-    if (
-      !window.confirm(
-        `Set "${filePath}" as the boot Autorun script and save to parameter flash (SAVE!)?\n\nOpenTNC will execute this file 10 seconds after each boot.`
-      )
-    ) {
+    const confirmMsg = isDir
+      ? `Set directory "${targetPath}" as the boot Autorun path and save to parameter flash (SAVE!)?\n\nOn OpenTNC v8.4+, all command files inside this directory will execute 10 seconds after each boot (order is not guaranteed; subdirectories are ignored).`
+      : `Set "${targetPath}" as the boot Autorun script and save to parameter flash (SAVE!)?\n\nOpenTNC will execute this file 10 seconds after each boot.`;
+    if (!window.confirm(confirmMsg)) {
       return;
     }
 
     await runBusyTask('Saving Autorun...', async () => {
-      await applyAutorunCommand(`autorun ${filePath}`);
-      if (!autorunState.enabled || autorunState.path !== filePath) {
-        throw new Error(`OpenTNC did not enable Autorun for ${filePath}.`);
+      await applyAutorunCommand(`autorun ${targetPath}`);
+      if (!autorunState.enabled || autorunState.path !== targetPath) {
+        throw new Error(`OpenTNC did not enable Autorun for ${targetPath}.`);
       }
-      showFilesAlert('success', `Boot Autorun enabled for ${filePath} and saved.`);
+      showFilesAlert('success', `Boot Autorun enabled for ${targetPath} and saved.`);
       trackPostHog('opentnc_files_autorun_set');
     });
   }

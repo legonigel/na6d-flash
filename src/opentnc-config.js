@@ -15,6 +15,7 @@
   let g3ruhSupported = true;
   let il2pSupported = true;
   let autorunSupported = true;
+  let xidSupported = true;
   let kissUsesNowSyntax = false; // true for V8+ "KISS (off|on|now)", false for legacy "KISS (on|off|auto)"
   let ramOnlyApplied = false;
   let isBusy = false;
@@ -142,6 +143,7 @@
     { key: 'pulse', id: 'cfg-pulse', cmd: 'PULSE', type: 'select', g3ruh: true },
 
     { key: 'ax25version', id: 'cfg-ax25version', cmd: 'AX25Version', type: 'select' },
+    { key: 'xid', id: 'cfg-xid', cmd: 'XID', type: 'select', xid: true },
     { key: 'paclen', id: 'cfg-paclen', cmd: 'Paclen', type: 'int', min: 32, max: 256 },
     { key: 'maxframe', id: 'cfg-maxframe', cmd: 'MAXframe', type: 'int', min: 1, max: 4 },
     { key: 'maxxframe', id: 'cfg-maxxframe', cmd: 'MAXXframe', type: 'int', min: 1, max: 7 },
@@ -444,7 +446,7 @@
     state.pactimeMode = getVal('cfg-pactime-mode');
     state.pactimeVal = parseInt(getVal('cfg-pactime-val'), 10);
     state.autorunEnabled = Boolean(document.getElementById('cfg-autorun-enabled')?.checked);
-    state.autorunPath = getVal('cfg-autorun-path').trim();
+    state.autorunPath = getVal('cfg-autorun-path').trim().replace(/\/+$/, '');
 
     return state;
   }
@@ -478,6 +480,9 @@
 
     const il2pRow = document.getElementById('cfg-il2p-row');
     if (il2pRow) il2pRow.hidden = !il2pSupported;
+
+    const xidGroup = document.getElementById('cfg-xid-group');
+    if (xidGroup) xidGroup.hidden = !xidSupported;
 
     const autorunRow = document.getElementById('cfg-autorun-row');
     if (autorunRow) autorunRow.hidden = !autorunSupported;
@@ -658,6 +663,7 @@
     g3ruhSupported = parsed.state.baud !== undefined;
     il2pSupported = parsed.state.il2p !== undefined;
     autorunSupported = parsed.state.autorunEnabled !== undefined;
+    xidSupported = parsed.state.xid !== undefined;
     loadedState = parsed.state;
     loadedStats = parsed.stats;
     ramOnlyApplied = false;
@@ -808,6 +814,7 @@
     g3ruhSupported = true;
     il2pSupported = true;
     autorunSupported = true;
+    xidSupported = true;
     resetDisconnectedState();
   }
 
@@ -877,13 +884,14 @@
           mounts,
           maxLength: 31,
           label: 'AUTORun path',
+          allowDirectory: true,
         });
         if (pathErr) {
           return pathErr;
         }
       }
       if (state.autorunEnabled && !state.autorunPath) {
-        return 'AUTORun cannot be enabled without a script path (e.g. /flash/startup.cfg).';
+        return 'AUTORun cannot be enabled without a script or directory path (e.g. /flash/startup.cfg or /flash/startup).';
       }
     }
     return null;
@@ -902,6 +910,7 @@
     for (const field of orderedSimple) {
       if (field.g3ruh && !g3ruhSupported) continue;
       if (field.il2p && !il2pSupported) continue;
+      if (field.xid && !xidSupported) continue;
       if (!changed.has(field.key)) continue;
       const val = current[field.key];
       const arg = field.type === 'bool' ? (val ? 'on' : 'off') : String(val);
@@ -1176,6 +1185,7 @@
       if (field.key === 'mycall') continue;
       if (field.g3ruh && !g3ruhSupported) continue;
       if (field.il2p && !il2pSupported) continue;
+      if (field.xid && !xidSupported) continue;
       const raw = params.get(field.key);
       if (raw === null) continue;
       const el = document.getElementById(field.id);
@@ -1263,6 +1273,7 @@
       if (field.key === 'mycall') continue;
       if (field.g3ruh && !g3ruhSupported) continue;
       if (field.il2p && !il2pSupported) continue;
+      if (field.xid && !xidSupported) continue;
       const val = state[field.key];
       if (val === undefined || val === null) continue;
       if (field.type === 'bool') {

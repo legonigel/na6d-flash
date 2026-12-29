@@ -349,10 +349,12 @@ function parseOpenTncMounts(rawText) {
 
 function validateOpenTncStoragePath(
   path,
-  { mounts = ['/flash'], maxLength = null, label = 'Path' } = {}
+  { mounts = ['/flash'], maxLength = null, label = 'Path', allowDirectory = false } = {}
 ) {
   const activeMounts = Array.isArray(mounts) && mounts.length > 0 ? mounts : ['/flash'];
-  const examplePath = `${activeMounts[0]}/startup.cfg`;
+  const examplePath = allowDirectory
+    ? `${activeMounts[0]}/startup.cfg or ${activeMounts[0]}/startup`
+    : `${activeMounts[0]}/startup.cfg`;
 
   if (!path || typeof path !== 'string') {
     return `${label} must be inside a mounted filesystem (${activeMounts.map((m) => `${m}/...`).join(' or ')}, e.g. ${examplePath}).`;
@@ -361,13 +363,17 @@ function validateOpenTncStoragePath(
     return `${label} cannot contain spaces.`;
   }
   if (path.endsWith('/')) {
-    return `${label} must point to a file, not a directory (cannot end with "/").`;
+    return allowDirectory
+      ? `${label} cannot end with "/".`
+      : `${label} must point to a file, not a directory (cannot end with "/").`;
   }
   if (path.includes('//') || /(^|\/)\.\.?(\/|$)/.test(path)) {
     return `${label} cannot contain empty or relative ("." / "..") path segments.`;
   }
   const matchedMount = activeMounts.find(
-    (mount) => path.startsWith(`${mount}/`) && path.length > mount.length + 1
+    (mount) =>
+      (allowDirectory && path === mount) ||
+      (path.startsWith(`${mount}/`) && path.length > mount.length + 1)
   );
   if (!matchedMount) {
     const mountList = activeMounts.map((m) => `"${m}/"`).join(' or ');

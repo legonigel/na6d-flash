@@ -1241,6 +1241,31 @@ SUBSYSTEM=="usb", ATTR{idVendor}=="0483", ATTR{idProduct}=="df11", MODE="0666", 
                     <option value="2.2">2.2</option>
                   </select>
                 </div>
+                <div class="form-group" id="cfg-xid-group">
+                  <div class="label-wrapper">
+                    <label for="cfg-xid">AX.25 v2.2 XID Timing</label>
+                    <span class="tooltip-container">
+                      <button
+                        type="button"
+                        class="tooltip-icon-btn"
+                        aria-describedby="tooltip-cfg-xid"
+                        aria-label="More information about AX.25 v2.2 XID Timing"
+                      >
+                        ?
+                      </button>
+                      <span id="tooltip-cfg-xid" class="tooltip-text" role="tooltip"
+                        >When to send the AX.25 v2.2 XID negotiation frame on outbound connections
+                        (requires v8.4+):<br />• After: send XID after SABME (default)<br />•
+                        Before: send XID before SABME (for compatibility with certain other AX.25
+                        v2.2 TNCs)<br />(Command: XID)</span
+                      >
+                    </span>
+                  </div>
+                  <select id="cfg-xid" aria-describedby="tooltip-cfg-xid" disabled>
+                    <option value="After" selected>After SABME (Default)</option>
+                    <option value="Before">Before SABME</option>
+                  </select>
+                </div>
                 <div class="form-group">
                   <div class="label-wrapper">
                     <label for="cfg-paclen">PACLEN (32–256 bytes)</label>
@@ -1919,20 +1944,21 @@ SUBSYSTEM=="usb", ATTR{idVendor}=="0483", ATTR{idProduct}=="df11", MODE="0666", 
               <div class="form-row" id="cfg-autorun-row">
                 <div class="form-group">
                   <div class="label-wrapper">
-                    <label for="cfg-autorun-path">Boot Autorun Script (AUTORUN)</label>
+                    <label for="cfg-autorun-path">Boot Autorun Path (AUTORUN)</label>
                     <span class="tooltip-container">
                       <button
                         type="button"
                         class="tooltip-icon-btn"
                         aria-describedby="tooltip-cfg-autorun"
-                        aria-label="More information about Boot Autorun Script"
+                        aria-label="More information about Boot Autorun Path"
                       >
                         ?
                       </button>
                       <span id="tooltip-cfg-autorun" class="tooltip-text" role="tooltip"
-                        >Optional script on internal storage (e.g. <code>/flash/startup.cfg</code>)
-                        executed 10 seconds after boot with full console privileges (requires v8.3+
-                        on RP2040/RP2350 and SAVE! to persist). No spaces; max 31 characters.<br />(Command:
+                        >Optional script file or directory (v8.4+) on internal storage (e.g.
+                        <code>/flash/startup.cfg</code> or <code>/flash/startup</code>) executed 10
+                        seconds after boot with full console privileges (requires v8.3+ on
+                        RP2040/RP2350 and SAVE! to persist). No spaces; max 31 characters.<br />(Command:
                         AUTORun)</span
                       >
                     </span>
@@ -1942,7 +1968,7 @@ SUBSYSTEM=="usb", ATTR{idVendor}=="0483", ATTR{idProduct}=="df11", MODE="0666", 
                     id="cfg-autorun-path"
                     aria-describedby="tooltip-cfg-autorun"
                     maxlength="31"
-                    placeholder="/flash/startup.cfg"
+                    placeholder="/flash/startup.cfg or /flash/startup"
                     disabled
                   />
                 </div>
